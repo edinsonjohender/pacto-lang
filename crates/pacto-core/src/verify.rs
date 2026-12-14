@@ -184,40 +184,9 @@ impl Builder<'_> {
     }
 }
 
-/// How many uses of `effect` one call stands for, or why that cannot be said.
-fn uses_of(call: &Call, effect: &str) -> Result<u64, String> {
-    let callee = &call.callee;
-    if !callee.effects.iter().any(|had| had == effect) {
-        return Ok(0);
-    }
-    if call.in_loop {
-        return Err(format!("`{}` is called inside a loop: its uses of `{effect}` are not bounded", callee.id));
-    }
-    match callee.quotas.iter().find(|quota| quota.effect == effect) {
-        _ if callee.external => Ok(1),
-        Some(quota) => Ok(quota.max),
-        None => Err(format!("`{}` has effect `{effect}` and no quota for it", callee.id)),
-    }
-}
-
-/// What cannot be counted at all, before asking the solver anything.
-fn unbounded(op: &Operation, body: &Body) -> Vec<Diagnostic> {
-    let pairs = op.quotas.iter().flat_map(|quota| body.calls.iter().map(move |call| (quota, call)));
-    let failed = pairs.filter_map(|(quota, call)| uses_of(call, &quota.effect).err().map(|detail| (quota, detail)));
-    failed.map(|(quota, detail)| Diagnostic::new("E0560", detail).on(format!("{}.quota.{}", op.id, quota.effect))).collect()
-}
-
 fn obligations(op: &Operation, body: &Body) -> Vec<Obligation> {
     let mut builder = Builder { op, found: Vec::new() };
-    for quota in &op.quotas {
-        let spent = |call: &Call| {
-            uses_of(call, &quota.effect).ok().filter(|uses| *uses > 0).map(|uses| format!("(ite {} {uses} 0)", smt::and(&call.when)))
-        };
-        let total: Vec<String> = body.calls.iter().filter_map(spent).collect();
-        let goal = format!("(<= (+ 0 0 {}) {})", total.join(" "), quota.max);
-        let detail = format!("may use `{}` more than {} time(s) in one call", quota.effect, quota.max);
-        builder.push("E0560", &format!("{}.quota.{}", op.id, quota.effect), detail, &[], goal, &[]);
-    }
+    builder.found.extend(crate::quota::obligations(op, body));
     for check in &body.checks {
         builder.push_showing(check.code, &op.id, check.detail.clone(), &check.when, check.goal.clone(), &check.show);
     }
@@ -293,7 +262,7 @@ pub fn verify_counted(op: &Operation, body: &Body, solver: &dyn Prover) -> (Vec<
     let count = found.len();
     let symbols: Vec<(String, Sort)> = consts(op).into_iter().chain(body.fresh.iter().cloned()).collect();
     let base: Vec<String> = assumptions(op).into_iter().chain(body.facts.iter().cloned()).collect();
-    let mut errors = unbounded(op, body);
+    let mut errors = crate::quota::unbounded(op, body);
     errors.extend(crate::atomic::unbounded(op, body));
     errors.extend(solve(&symbols, &base, found, solver));
     if !op.handles_secrets() {

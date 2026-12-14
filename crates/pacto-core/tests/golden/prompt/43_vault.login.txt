@@ -3,6 +3,8 @@ You are implementing one operation of a Pacto specification. A verifier, not a p
 ## Contract of `login`
 effects: time, log
 secret: pin, stored
+quota: log <= 1
+quota: log >= 1
 where: tries < 3
 reveals: pin == stored
 ensures: left == 2 - tries

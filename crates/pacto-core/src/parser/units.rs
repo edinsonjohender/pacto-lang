@@ -59,12 +59,11 @@ impl Parser {
         Ok(RunDef { op, args, results: self.names("a name for a result")? })
     }
 
-    /// `accounts(from) = debited`
+    /// `source = debited`
     fn save(&mut self) -> Res<SaveDef> {
-        let store = self.ident("a store")?;
-        let keys = self.names("a key")?;
+        let target = self.ident("what was loaded")?;
         self.expect_sym("=")?;
-        Ok(SaveDef { store, keys, value: self.ident("a result")? })
+        Ok(SaveDef { target, value: self.ident("a result")? })
     }
 
     /// One clause of an atomic operation. `false` when what follows is not one.

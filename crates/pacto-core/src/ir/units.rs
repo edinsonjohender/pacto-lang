@@ -26,10 +26,10 @@ pub struct Load {
     pub missing: String,
 }
 
+/// What was loaded under the name `load` is replaced by `value`, under the same key.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Save {
-    pub store: String,
-    pub keys: Vec<String>,
+    pub load: String,
     pub value: String,
 }
 
@@ -54,6 +54,47 @@ pub struct Atomic {
     pub loads: Vec<Load>,
     pub run: Run,
     pub saves: Vec<Save>,
+}
+
+/// The uses of `effect` in one call of the operation: at most `max` and at least `min`, however it ends.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Quota {
+    pub effect: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<u64>,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub min: u64,
+}
+
+fn is_zero(number: &u64) -> bool {
+    *number == 0
+}
+
+/// One rule on writes left aside on purpose: `several_writes` or `write_before_error`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Excuse {
+    pub risk: String,
+    pub reason: String,
+}
+
+pub(super) fn excuses(op: &ast::Op) -> Vec<Excuse> {
+    op.non_atomic.iter().map(|excuse| Excuse { risk: excuse.risk.text.clone(), reason: excuse.reason.text.clone() }).collect()
+}
+
+/// One entry per effect: the two bounds a contract may give for it, together.
+pub(super) fn quotas(op: &ast::Op) -> Vec<Quota> {
+    let mut found: Vec<Quota> = Vec::new();
+    for def in &op.quotas {
+        let at = found.iter().position(|quota| quota.effect == def.effect.text).unwrap_or(found.len());
+        if at == found.len() {
+            found.push(Quota { effect: def.effect.text.clone(), max: None, min: 0 });
+        }
+        match def.at_least {
+            true => found[at].min = def.bound,
+            false => found[at].max = Some(def.bound),
+        }
+    }
+    found
 }
 
 fn names(names: &[ast::Name]) -> Vec<String> {
@@ -93,7 +134,7 @@ pub(super) fn atomics(world: &World, file: &ast::File) -> Vec<Atomic> {
             keys: names(&load.keys),
             missing: missing(load).unwrap_or_default(),
         };
-        let save = |save: &ast::SaveDef| Save { store: save.store.text.clone(), keys: names(&save.keys), value: save.value.text.clone() };
+        let save = |save: &ast::SaveDef| Save { load: save.target.text.clone(), value: save.value.text.clone() };
         Some(Atomic {
             inputs: def.inputs.iter().flat_map(|param| vars(world, file, &id, param)).collect(),
             outputs: def.outputs.iter().map(|param| param.name.text.clone()).collect(),

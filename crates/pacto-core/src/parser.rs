@@ -4,6 +4,7 @@ use crate::ast::*;
 use crate::diag::{Diagnostic, Span};
 use crate::lexer::{lex, Tok, Token};
 
+mod clauses;
 mod units;
 
 type Res<T> = Result<T, Diagnostic>;
@@ -239,7 +240,7 @@ impl Parser {
             grants: Vec::new(),
             quotas: Vec::new(),
             modes: Vec::new(),
-            non_atomic: None,
+            non_atomic: Vec::new(),
             inputs,
             outputs,
             uses: Vec::new(),
@@ -279,54 +280,6 @@ impl Parser {
             items.push(item(self)?);
         }
         Ok(items)
-    }
-
-    /// `storage`, or `storage(read)`: an effect and, for some, how it is used.
-    fn effect(&mut self, modes: &mut Vec<(Name, Name)>) -> Res<Name> {
-        let effect = self.ident("an effect")?;
-        if self.eat(&Tok::Sym("(")) {
-            modes.push((effect.clone(), self.ident("`read` or `write`")?));
-            self.expect_sym(")")?;
-        }
-        Ok(effect)
-    }
-
-    /// `"why this may stop halfway"`
-    fn reason(&mut self) -> Res<Name> {
-        let span = self.span();
-        let Tok::Str(text) = self.peek().clone() else { return Err(self.unexpected("a reason in quotes")) };
-        self.bump();
-        Ok(Name { text, span })
-    }
-
-    /// `effect <= N`
-    fn quota(&mut self) -> Res<(Name, u64)> {
-        let effect = self.ident("an effect")?;
-        self.expect_sym("<=")?;
-        let Tok::Int(max) = *self.peek() else { return Err(self.unexpected("a number")) };
-        self.bump();
-        Ok((effect, max))
-    }
-
-    fn clause(&mut self, keyword: &str, op: &mut Op) -> Res<()> {
-        match keyword {
-            "uses" => op.uses.extend(self.list(|parser| parser.path("an operation name"))?),
-            "effects" => op.effects.extend(self.list(|parser| parser.effect(&mut op.modes))?),
-            "non_atomic" => op.non_atomic = Some(self.reason()?),
-            "needs" => op.needs.extend(self.list(|parser| parser.path("a capability"))?),
-            "grants" => op.grants.extend(self.list(|parser| parser.path("a capability"))?),
-            "quota" => op.quotas.extend(self.list(Self::quota)?),
-            "reveals" => op.reveals.push(self.expr()?),
-            "requires" => op.requires.push(self.expr()?),
-            "ensures" => op.ensures.push(self.expr()?),
-            "never" => op.never.push(self.expr()?),
-            _ => {
-                let name = self.ident("an error name")?;
-                self.expect_kw("when")?;
-                op.errors.push(ErrorCase { name, when: self.expr()? });
-            }
-        }
-        Ok(())
     }
 
     fn expr(&mut self) -> Res<Expr> {

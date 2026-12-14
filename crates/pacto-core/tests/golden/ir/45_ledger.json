@@ -674,7 +674,12 @@
         "storage"
       ],
       "writes": true,
-      "non_atomic": "the audit record is advisory; an entry without one is repaired by the nightly job",
+      "non_atomic": [
+        {
+          "risk": "several_writes",
+          "reason": "the audit record is advisory; an entry without one is repaired by the nightly job"
+        }
+      ],
       "requires": [],
       "ensures": [],
       "never": [],
@@ -829,7 +834,12 @@
             "storage"
           ],
           "writes": true,
-          "non_atomic": "the audit record is advisory; an entry without one is repaired by the nightly job",
+          "non_atomic": [
+            {
+              "risk": "several_writes",
+              "reason": "the audit record is advisory; an entry without one is repaired by the nightly job"
+            }
+          ],
           "requires": [],
           "ensures": [],
           "never": [],
@@ -840,7 +850,12 @@
         "storage"
       ],
       "writes": true,
-      "non_atomic": "inherits the risk of settle",
+      "non_atomic": [
+        {
+          "risk": "several_writes",
+          "reason": "inherits the risk of settle"
+        }
+      ],
       "requires": [],
       "ensures": [],
       "never": [],

@@ -1,7 +1,7 @@
 //! A shell for the stores of `bank`, kept in memory, and what the generated `transfer` does with it.
 
 use bank::bank::{open_session, transfer, Account, Stores, Teller, Transaction};
-use bank::errors::Error;
+use bank::errors::{Error, StoreFailure};
 use std::collections::BTreeMap;
 
 type Key = (u16, u32);
@@ -10,6 +10,9 @@ type Key = (u16, u32);
 struct Memory {
     accounts: BTreeMap<Key, Account>,
     refuse_commit: bool,
+    broken: bool,
+    /// Every key asked for, in the order it was asked.
+    asked: Vec<Key>,
     begun: u32,
     committed: u32,
 }
@@ -29,21 +32,27 @@ impl Stores for Memory {
 }
 
 impl Transaction for Pending<'_> {
-    fn load_accounts(&mut self, branch: u16, number: u32) -> Option<Account> {
-        self.saved.get(&(branch, number)).or_else(|| self.memory.accounts.get(&(branch, number))).copied()
+    fn load_accounts(&mut self, branch: u16, number: u32) -> Result<Option<Account>, StoreFailure> {
+        if self.memory.broken {
+            return Err(StoreFailure);
+        }
+        self.memory.asked.push((branch, number));
+        Ok(self.saved.get(&(branch, number)).or_else(|| self.memory.accounts.get(&(branch, number))).copied())
     }
 
-    fn save_accounts(&mut self, branch: u16, number: u32, value: Account) {
+    fn save_accounts(&mut self, branch: u16, number: u32, value: Account) -> Result<(), StoreFailure> {
+        self.memory.asked.push((branch, number));
         self.saved.insert((branch, number), value);
+        Ok(())
     }
 
-    fn commit(self) -> bool {
+    fn commit(self) -> Result<(), StoreFailure> {
         if self.memory.refuse_commit {
-            return false;
+            return Err(StoreFailure);
         }
         self.memory.committed += 1;
         self.memory.accounts.extend(self.saved);
-        true
+        Ok(())
     }
 }
 
@@ -96,5 +105,25 @@ fn a_transaction_that_does_not_commit_changes_nothing() {
     let (mut memory, teller) = bank();
     memory.refuse_commit = true;
     assert_eq!(transfer(&mut memory, &teller, 1, 10, 20, 100), Err(Error::Aborted));
+    assert_eq!(balances(&memory), (500, 900));
+}
+
+#[test]
+fn a_store_that_fails_is_not_an_account_that_is_missing() {
+    let (mut memory, teller) = bank();
+    memory.broken = true;
+    assert_eq!(transfer(&mut memory, &teller, 1, 10, 20, 100), Err(Error::Unavailable));
+    assert_eq!((balances(&memory), memory.committed), ((500, 900), 0));
+}
+
+#[test]
+fn entries_are_asked_for_in_key_order_whichever_way_the_money_goes() {
+    let (mut memory, teller) = bank();
+    assert_eq!(transfer(&mut memory, &teller, 1, 10, 20, 100), Ok(400));
+    let forward = std::mem::take(&mut memory.asked);
+    assert_eq!(transfer(&mut memory, &teller, 1, 20, 10, 100), Ok(900));
+    // Two loads, then two saves: the lower key first both times, so two transfers cannot wait on each other.
+    assert_eq!(forward, [(1, 10), (1, 20), (1, 10), (1, 20)]);
+    assert_eq!(memory.asked, forward);
     assert_eq!(balances(&memory), (500, 900));
 }

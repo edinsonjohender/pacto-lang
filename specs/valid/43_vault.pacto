@@ -25,6 +25,7 @@ op is_expired(issued: u64 where value <= 4_000_000_000, ttl: u64 where value <= 
 op login(pin: secret u32, stored: secret u32, tries: u8 where value < 3) -> (left: u8)
   uses: check_pin, now, audit
   effects: time, log
+  quota: log >= 1, log <= 1
   reveals: pin == stored
   ensures: left == 2 - tries
   error: WrongPin when pin != stored

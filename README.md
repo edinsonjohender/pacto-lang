@@ -116,8 +116,8 @@ Either way the model sees only the contract of the operation it is implementing 
 | `entity` / `invariant` | A record with named fields, and conditions that hold for every value of it |
 | `extern op` / `effects` | The outside world as contracts the shell implements; every operation declares exactly the effects it has |
 | `secret` / `reveals` | Values that must not influence anything public, and the one thing that may be learned about them |
-| `quota` | A proved bound on how many times one call uses an effect |
-| `storage(read)` / `storage(write)`, `non_atomic` | An operation that writes does it at most once and never before an error, unless the contract takes the risk with a reason |
+| `quota` | Proved bounds on how many times one call uses an effect: at most, and at least |
+| `storage(read)` / `storage(write)`, `non_atomic` | An operation that writes does it at most once and never before an error, unless the contract leaves that rule aside with a reason. The result of a write must be used |
 | `store` / `atomic op` | Entities found by key, and operations with no body that Pacto writes around one proved operation: load, run, save, in one transaction |
 | `capability` / `needs` / `grants` | Something a caller has to hold to invoke an operation, and the operations that hand it out |
 

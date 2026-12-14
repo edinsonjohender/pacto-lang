@@ -37,7 +37,8 @@ fn differ(atomic: &Atomic, a: &[String], b: &[String], detail: String) -> Obliga
     obligation(atomic, ALIASED, atomic.id.clone(), detail, smt::not(&smt::and(&equal)))
 }
 
-/// Loaded twice, an entry would be changed as two separate values; saved twice, one change would be lost.
+/// Loaded twice, an entry would be changed as two separate values, and the last one saved would win.
+/// A save goes to the key of a load, so two saves differ whenever their loads do.
 fn aliasing(atomic: &Atomic) -> Vec<Obligation> {
     let mut found = Vec::new();
     for (index, load) in atomic.loads.iter().enumerate() {
@@ -45,15 +46,6 @@ fn aliasing(atomic: &Atomic) -> Vec<Obligation> {
             let detail =
                 format!("`{}` and `{}` may be the same entry of `{}`: require their keys to differ", other.name, load.name, load.store);
             found.push(differ(atomic, &other.keys, &load.keys, detail));
-        }
-    }
-    for (index, save) in atomic.saves.iter().enumerate() {
-        for other in atomic.saves[..index].iter().filter(|other| other.store == save.store) {
-            let detail = format!(
-                "`{}` and `{}` may be saved to the same entry of `{}`: require their keys to differ",
-                other.value, save.value, save.store
-            );
-            found.push(differ(atomic, &other.keys, &save.keys, detail));
         }
     }
     found

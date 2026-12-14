@@ -31,6 +31,14 @@ op fill(key: u32, times: u8) -> (saved: bool)
   uses: write
   effects: storage
   quota: storage <= 200
+op always(key: u32, amount: u64, urgent: bool) -> (saved: bool)
+  uses: write
+  effects: storage
+  quota: storage >= 1, storage <= 1
+op relay(key: u32, amount: u64, urgent: bool) -> (saved: bool)
+  uses: always, save_one
+  effects: storage
+  quota: storage >= 1
 ";
 
 fn store() -> Module {
@@ -216,4 +224,20 @@ fn a_layer_table_with_an_unknown_key_is_rejected() {
     let checked = commands::check(&dir, &Options::default());
     assert_eq!(checked.json["errors"][0]["code"], "E0003", "{}", checked.text);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_quota_can_ask_that_an_effect_is_used() {
+    let either = "if urgent {\n    write(host, key, amount)\n} else {\n    write(host, key, 0)\n}";
+    assert_eq!(run("always", either).errors, vec![]);
+    let sometimes = "if urgent {\n    write(host, key, amount)\n} else {\n    false\n}";
+    let report = run("always", sometimes);
+    assert_eq!(quota(&report), ["may end without using `storage` at least 1 time(s)"]);
+    assert_eq!(report.errors[0].counterexample.as_ref().unwrap()["urgent"], "false");
+    // What a callee promises counts: `always` uses it at least once, `save_one` promises nothing.
+    assert_eq!(run("relay", "always(host, key, amount, urgent)").errors, vec![]);
+    assert_eq!(quota(&run("relay", "save_one(host, key, amount, urgent)")), ["may end without using `storage` at least 1 time(s)"]);
+    // Asking for more than is allowed is a mistake in the contract.
+    let errors = pacto::compile("module m\nextern op write(key: u32) -> (saved: bool)\n  effects: storage\nop twice(key: u32) -> (saved: bool)\n  uses: write\n  effects: storage\n  quota: storage >= 2, storage <= 1\n").err().unwrap();
+    assert_eq!(errors[0].detail, "`quota` asks for at least 2 and at most 1 uses of `storage`");
 }

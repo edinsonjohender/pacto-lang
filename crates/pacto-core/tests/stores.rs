@@ -55,16 +55,22 @@ fn everything_loaded_has_an_error_for_when_it_is_not_there() {
 }
 
 #[test]
-fn what_the_proved_operation_returns_is_saved_once_or_not_returned() {
-    let (code, detail) = one(", accounts(branch, to) = credited", "");
+fn what_the_proved_operation_returns_replaces_something_that_was_loaded() {
+    let (code, detail) = one(", target = credited", "");
     assert_eq!(
         (code, detail.as_str()),
         ("E0460", "`credited` is returned by `runs` and saved 0 time(s): what changes is saved once, or not returned")
     );
-    let twice = broken("accounts(branch, to) = credited", "accounts(branch, to) = debited");
-    assert_eq!(twice.len(), 2, "{twice:?}");
-    let found = broken("accounts(branch, from) = debited", "accounts(branch, from) = source");
-    assert_eq!(found[0].1, "`source` is not a result of `runs` that `accounts` holds");
+    // A save names what was loaded: there is no key to get wrong, and no entry that was not read first.
+    let (_, detail) = one("saves: source = debited", "saves: amount = debited");
+    assert_eq!(detail, "`amount` is not something this operation loads");
+    let found = broken("target = credited", "source = credited");
+    assert_eq!(found[0].1, "`source` is saved twice");
+    let found = broken("saves: source = debited", "saves: source = left");
+    assert_eq!(found[0].1, "`left` is not a result of `runs` of the entity `source` holds");
+    // The old form, a store and a key written out, is no longer a save.
+    let old = parser::parse(&BANK.replace("saves: source = debited", "saves: accounts(branch, from) = debited"));
+    assert_eq!(old.err().map(|error| error.code), Some("E0102"));
 }
 
 #[test]
@@ -102,20 +108,27 @@ fn the_generated_code_returns_every_error_before_the_first_save() {
     let order = [
         at("return Err(Error::Rejected)"),
         at("stores.begin()"),
-        at("load_accounts(branch, from).ok_or(Error::UnknownAccount)?"),
-        at("load_accounts(branch, to).ok_or(Error::UnknownAccount)?"),
+        at("order_accounts.sort_by_key(|&index| [(branch, from,), (branch, to,)][index]);"),
+        at("0 => transaction.load_accounts(branch, from),"),
+        at("_ => transaction.load_accounts(branch, to),"),
+        at(".map_err(|_| Error::Unavailable)?;"),
+        at("let source = source.ok_or(Error::UnknownAccount)?;"),
+        at("let target = target.ok_or(Error::UnknownAccount)?;"),
         at("crate::proved::bank::move_money(source, target, amount)?"),
-        at("save_accounts(branch, from, debited)"),
-        at("save_accounts(branch, to, credited)"),
-        at("transaction.commit()"),
+        at("0 => transaction.save_accounts(branch, from, debited),"),
+        at("_ => transaction.save_accounts(branch, to, credited),"),
+        at("transaction.commit().map_err(|_| Error::Aborted)?;"),
         at("Ok(left)"),
     ];
     assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{body}");
     assert!(body.contains("_held0: &crate::bank::Teller"));
     assert!(public.contains("Stores, Transaction}"));
     let proved = surface::proved_module(&module, &["true".to_string(), "todo!()".to_string()]);
-    assert!(proved.contains("fn load_accounts(&mut self, branch: u16, number: u32) -> Option<crate::proved::bank::Account>;"));
-    assert!(surface::errors_module(&[], true).contains("    Aborted,\n"));
+    assert!(proved.contains(
+        "fn load_accounts(&mut self, branch: u16, number: u32) -> Result<Option<crate::proved::bank::Account>, crate::errors::StoreFailure>;"
+    ));
+    let errors = surface::errors_module(&[], true);
+    assert!(errors.contains("    Aborted,\n") && errors.contains("    Unavailable,\n") && errors.contains("pub struct StoreFailure;"));
     assert!(!surface::errors_module(&[], false).contains("Aborted"));
 }
 

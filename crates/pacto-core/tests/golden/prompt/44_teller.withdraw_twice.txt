@@ -3,7 +3,7 @@ You are implementing one operation of a Pacto specification. A verifier, not a p
 ## Contract of `withdraw_twice`
 effects: storage(write)
 quota: storage <= 4
-non_atomic: "each withdrawal is complete on its own; if the second fails, one was made and done is false"
+non_atomic: several_writes "each withdrawal is complete on its own; if the second fails, one was made and done is false"
 needs: teller.Session
 where: amount > 0 && amount <= 1000000000
 
@@ -14,7 +14,9 @@ pub fn withdraw_twice<H: Host>(host: &mut H, account: u32, amount: u64) -> bool
 This operation reaches the outside world only through `host`, its first parameter. Pass it as the first argument to every operation you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.
 
 ## Storage
-The contract marks this operation `non_atomic`: "each withdrawal is complete on its own; if the second fails, one was made and done is false". It may write to storage more than once; nothing guarantees every write happens.
+This operation writes to storage. Use the result of every call that writes: it says whether the write happened.
+The contract lets it write more than once: "each withdrawal is complete on its own; if the second fails, one was made and done is false".
+Write only after every check that returns an error: on a path that returns an error nothing may have been written.
 
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.

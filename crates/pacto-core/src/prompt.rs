@@ -100,16 +100,7 @@ fn boundaries(op: &Operation) -> String {
              you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.\n",
         );
     }
-    match (&op.non_atomic, op.writes && !op.external) {
-        (_, false) => {}
-        (Some(reason), true) => text.push_str(&format!(
-            "\n## Storage\nThe contract marks this operation `non_atomic`: \"{reason}\". It may write to storage more than once; nothing guarantees every write happens.\n"
-        )),
-        (None, true) => text.push_str(
-            "\n## Storage\nThis operation writes to storage. In one call, make at most one call to an operation whose contract says `effects: storage(write)`, \
-             and make it only after every check that returns an error: on a path that returns an error nothing may have been written.\n",
-        ),
-    }
+    text.push_str(&storage(op));
     if op.handles_secrets() {
         let reveal = match op.reveals.is_empty() {
             true => "Nothing about them may be revealed.".to_string(),
@@ -158,4 +149,26 @@ pub fn parse_output(text: &str) -> Result<Proposal, Diagnostic> {
         return Err(Diagnostic::new("E0701", "the answer contains no JSON object"));
     };
     serde_json::from_str(object).map_err(|error| Diagnostic::new("E0701", format!("invalid JSON answer: {error}")))
+}
+
+/// What a body that writes to storage has to respect, and what its contract left aside.
+fn storage(op: &Operation) -> String {
+    if !op.writes || op.external {
+        return String::new();
+    }
+    let aside = |name: &str| op.non_atomic.iter().find(|excuse| excuse.risk == name);
+    let mut text =
+        "\n## Storage\nThis operation writes to storage. Use the result of every call that writes: it says whether the write happened.\n"
+            .to_string();
+    match aside("several_writes") {
+        Some(excuse) => text.push_str(&format!("The contract lets it write more than once: \"{}\".\n", excuse.reason)),
+        None => text.push_str("In one call, make at most one call to an operation whose contract says `effects: storage(write)`.\n"),
+    }
+    match aside("write_before_error") {
+        Some(excuse) => text.push_str(&format!("The contract lets it return an error after writing: \"{}\".\n", excuse.reason)),
+        None => text.push_str(
+            "Write only after every check that returns an error: on a path that returns an error nothing may have been written.\n",
+        ),
+    }
+    text
 }

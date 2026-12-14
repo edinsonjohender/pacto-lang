@@ -146,15 +146,18 @@ impl<'a> Rules<'a> {
         results
     }
 
-    /// Every entity `runs` returns is saved exactly once, in a store of that entity.
-    fn saves(&mut self, def: &AtomicDef, inputs: &Scope, results: &Scope) -> Vec<&'a StoreDef> {
-        let mut stores = Vec::new();
-        for save in &def.saves {
-            let Some(store) = self.keyed(&save.store, &save.keys, inputs) else { continue };
-            stores.push(store);
-            let held = self.entity_of(store);
-            if results.get(&save.value.text).is_none_or(|kind| Some(kind) != held.as_ref()) {
-                let detail = format!("`{}` is not a result of `runs` that `{}` holds", save.value.text, save.store.text);
+    /// Every entity `runs` returns replaces one thing that was loaded, and nothing loaded is replaced twice.
+    fn saves(&mut self, def: &AtomicDef, scope: &Scope, results: &Scope) {
+        for (index, save) in def.saves.iter().enumerate() {
+            if !def.loads.iter().any(|load| load.name.text == save.target.text) {
+                self.wrong(&save.target, format!("`{}` is not something this operation loads", save.target.text));
+                continue;
+            }
+            if def.saves[..index].iter().any(|earlier| earlier.target.text == save.target.text) {
+                self.wrong(&save.target, format!("`{}` is saved twice", save.target.text));
+            }
+            if results.get(&save.value.text).is_none_or(|kind| Some(kind) != scope.get(&save.target.text)) {
+                let detail = format!("`{}` is not a result of `runs` of the entity `{}` holds", save.value.text, save.target.text);
                 self.wrong(&save.value, detail);
             }
         }
@@ -166,7 +169,6 @@ impl<'a> Rules<'a> {
                 self.wrong(&def.runs[0].op, detail);
             }
         }
-        stores
     }
 
     /// Something loaded may not be there, and the contract says which error that is.
@@ -219,7 +221,7 @@ impl<'a> Rules<'a> {
             self.declare(&mut scope, &load.name, held);
         }
         let results = self.run(def, &scope);
-        stores.extend(self.saves(def, &inputs, &results));
+        self.saves(def, &scope, &results);
         self.missing(def);
         self.outputs(def, &results);
         let held = self.capabilities(&def.needs);

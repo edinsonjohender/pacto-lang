@@ -9,7 +9,7 @@ use crate::world::World;
 use serde::Serialize;
 
 mod units;
-pub use units::{Atomic, Load, Run, Save, Store};
+pub use units::{Atomic, Excuse, Load, Quota, Run, Save, Store};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Module {
@@ -41,13 +41,6 @@ pub struct Entity {
     pub name: String,
     pub fields: Vec<Var>,
     pub invariants: Vec<Clause>,
-}
-
-/// At most `max` uses of `effect` in one call of the operation.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Quota {
-    pub effect: String,
-    pub max: u64,
 }
 
 /// Says that a variable is one field of a parameter that is an entity.
@@ -98,9 +91,9 @@ pub struct Operation {
     /// May write to storage, itself or through what it uses.
     #[serde(skip_serializing_if = "is_false")]
     pub writes: bool,
-    /// The reason the contract gives for writes that can stop halfway.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub non_atomic: Option<String>,
+    /// The rules on writes the contract leaves aside, each with its reason.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub non_atomic: Vec<Excuse>,
     /// What may be learned about the secret inputs from the public outputs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reveals: Vec<Clause>,
@@ -366,11 +359,11 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
         external: op.external,
         effects: op.effects.iter().map(|effect| effect.text.clone()).collect(),
         writes: world.writes(file, op),
-        non_atomic: op.non_atomic.as_ref().map(|reason| reason.text.clone()),
+        non_atomic: units::excuses(op),
         reveals: clauses(&format!("{id}.reveals"), &op.reveals),
         needs: op.needs.iter().filter_map(|name| world.capability(file, &name.text)).collect(),
         grants: op.grants.iter().filter_map(|name| world.capability(file, &name.text)).collect(),
-        quotas: op.quotas.iter().map(|(effect, max)| Quota { effect: effect.text.clone(), max: *max }).collect(),
+        quotas: units::quotas(op),
         requires: clauses(&format!("{id}.requires"), &op.requires),
         ensures: clauses(&format!("{id}.ensures"), &op.ensures),
         never: clauses(&format!("{id}.never"), &op.never),

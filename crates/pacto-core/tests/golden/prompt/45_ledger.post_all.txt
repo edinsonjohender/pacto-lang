@@ -11,7 +11,9 @@ pub fn post_all<H: Host>(host: &mut H, first: u32, second: u32, amount: u64, bot
 This operation reaches the outside world only through `host`, its first parameter. Pass it as the first argument to every operation you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.
 
 ## Storage
-This operation writes to storage. In one call, make at most one call to an operation whose contract says `effects: storage(write)`, and make it only after every check that returns an error: on a path that returns an error nothing may have been written.
+This operation writes to storage. Use the result of every call that writes: it says whether the write happened.
+In one call, make at most one call to an operation whose contract says `effects: storage(write)`.
+Write only after every check that returns an error: on a path that returns an error nothing may have been written.
 
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.

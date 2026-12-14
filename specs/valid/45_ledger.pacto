@@ -30,10 +30,10 @@ op post_all(first: u32, second: u32, amount: u64 where value <= 1_000_000, both:
 op settle(id: u32, amount: u64 where value <= 1_000_000) -> (saved: bool)
   uses: write_entry, write_audit
   effects: storage(write)
-  non_atomic: "the audit record is advisory; an entry without one is repaired by the nightly job"
+  non_atomic: several_writes "the audit record is advisory; an entry without one is repaired by the nightly job"
 
 // Built on an operation that may stop halfway, so it may too, and has to say so.
 op close(id: u32) -> (saved: bool)
   uses: settle
   effects: storage(write)
-  non_atomic: "inherits the risk of settle"
+  non_atomic: several_writes "inherits the risk of settle"

@@ -135,11 +135,10 @@ pub struct RunDef {
     pub results: Vec<Name>,
 }
 
-/// `accounts(from) = debited`
+/// `source = debited`: what was loaded as `source` is replaced, under the key it was loaded from.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SaveDef {
-    pub store: Name,
-    pub keys: Vec<Name>,
+    pub target: Name,
     pub value: Name,
 }
 
@@ -158,6 +157,21 @@ pub struct AtomicDef {
     pub missing: Vec<(Name, Name)>,
 }
 
+/// `several_writes "reason"`: one rule on writes, left aside on purpose.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Excuse {
+    pub risk: Name,
+    pub reason: Name,
+}
+
+/// `effect <= N`, or `effect >= N` when `at_least`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuotaDef {
+    pub effect: Name,
+    pub at_least: bool,
+    pub bound: u64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Op {
     pub name: Name,
@@ -167,15 +181,15 @@ pub struct Op {
     pub effects: Vec<Name>,
     /// `storage(read)`, `storage(write)`: the effect and what was written between the parentheses.
     pub modes: Vec<(Name, Name)>,
-    /// The reason given for writing to storage in a way that can stop halfway.
-    pub non_atomic: Option<Name>,
+    /// The rules on writes this operation leaves aside on purpose, each with its reason.
+    pub non_atomic: Vec<Excuse>,
     /// What the operation is allowed to let out about its secret inputs.
     pub reveals: Vec<Expr>,
     /// Capabilities a caller must hold, and capabilities handed out when outputs are returned.
     pub needs: Vec<Name>,
     pub grants: Vec<Name>,
-    /// At most this many uses of an effect in one call.
-    pub quotas: Vec<(Name, u64)>,
+    /// How many uses of an effect one call may, or must, make.
+    pub quotas: Vec<QuotaDef>,
     pub inputs: Vec<Param>,
     pub outputs: Vec<Param>,
     /// Operations the implementation is allowed to call.

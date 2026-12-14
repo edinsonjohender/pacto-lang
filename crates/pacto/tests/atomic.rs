@@ -66,7 +66,7 @@ fn what_cannot_be_counted_as_one_write_is_a_risk() {
     let module = pacto::compile(
         &std::fs::read_to_string(root().join("specs/valid/45_ledger.pacto"))
             .unwrap()
-            .replace("\n  non_atomic: \"inherits the risk of settle\"", ""),
+            .replace("\n  non_atomic: several_writes \"inherits the risk of settle\"", ""),
     )
     .unwrap();
     let close = module.ops.iter().find(|op| op.name == "close").unwrap();
@@ -115,8 +115,8 @@ fn check_lists_every_exception_with_its_reason() {
     assert!(checked.ok, "{}", checked.text);
     assert!(checked
         .text
-        .contains("non_atomic: ledger.settle: \"the audit record is advisory; an entry without one is repaired by the nightly job\"\n"));
-    assert!(checked.text.contains("non_atomic: ledger.close: \"inherits the risk of settle\"\n"));
+        .contains("non_atomic: ledger.settle: several_writes: \"the audit record is advisory; an entry without one is repaired by the nightly job\"\n"));
+    assert!(checked.text.contains("non_atomic: ledger.close: several_writes: \"inherits the risk of settle\"\n"));
     assert_eq!(checked.json["exceptions"].as_array().unwrap().len(), 2);
     // Built with a body for `settle` that writes once: the locked check says the exception is not needed.
     let fixtures = dir.join("fx");
@@ -150,4 +150,41 @@ fn the_level_is_read_from_pacto_toml() {
         .unwrap();
     assert_eq!(commands::check(&dir, &Options::default()).json["errors"][0]["code"], "E0003");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn each_rule_has_its_own_exception() {
+    // A `settle` that can also fail, written after both writes.
+    let text = std::fs::read_to_string(root().join("specs/valid/45_ledger.pacto")).unwrap();
+    let line = "  non_atomic: several_writes \"the audit record is advisory; an entry without one is repaired by the nightly job\"\n";
+    assert!(text.contains(line));
+    let late = "let entry: bool = write_entry(host, id, amount);\nlet audit: bool = write_audit(host, id);\nif amount > 500_000 {\n    return Err(SettleError::TooLarge);\n}\nOk(entry && audit)";
+    let judged = |aside: &str| {
+        let module = pacto::compile(&text.replace(line, &format!("{aside}  error: TooLarge when amount > 500_000\n"))).unwrap();
+        let op = module.ops.iter().find(|op| op.name == "settle").unwrap();
+        let report = judge(op, late, &Solver::locate().unwrap(), &Limits::default());
+        report.errors.iter().map(|error| error.code).collect::<Vec<_>>()
+    };
+    // Each exception leaves aside its own rule and no other.
+    assert_eq!(judged(""), ["E0570", "E0571"]);
+    assert_eq!(judged("  non_atomic: several_writes \"the audit is advisory\"\n"), ["E0571"]);
+    assert_eq!(judged("  non_atomic: write_before_error \"the entry is kept and reported\"\n"), ["E0570"]);
+    assert_eq!(
+        judged("  non_atomic: several_writes \"the audit is advisory\", write_before_error \"the entry is kept\"\n"),
+        Vec::<&str>::new()
+    );
+}
+
+#[test]
+fn the_result_of_a_write_is_used() {
+    let named = "let entry: bool = write_entry(host, id, amount);\nlet _audit: bool = write_audit(host, id);\nentry";
+    assert_eq!(
+        found(&run("settle", named)),
+        [("E0574", "the result of `write_audit` is thrown away: it says whether the write happened, and the body must use it")]
+    );
+    // `let _ =` and a call as a statement were already outside what a body may contain.
+    let wild = "let entry: bool = write_entry(host, id, amount);\nlet _ = write_audit(host, id);\nentry";
+    assert_eq!(run("settle", wild).errors.iter().map(|e| e.code).collect::<Vec<_>>(), ["E0802"]);
+    // A read may be ignored: nothing happened that the caller has to know about.
+    assert_eq!(run("post", &format!("{CHECK}{WRITE}Ok(saved && before <= amount)")).errors, vec![]);
 }

@@ -118,6 +118,10 @@ fn mutants(body: &str) -> Vec<(String, String)> {
         if line.trim_end().ends_with(';') {
             with(index, String::new(), "statement removed".to_string());
         }
+        // A call to the outside made twice: what "at most one write" is there to refuse.
+        if line.trim_end().ends_with(';') && line.contains("(host") {
+            with(index, format!("{line}\n{line}"), "call repeated".to_string());
+        }
         for (at, len) in numbers(line) {
             let Ok(value) = line[at..at + len].parse::<u64>() else { continue };
             with(index, format!("{}{}{}", &line[..at], value + 1, &line[at + len..]), format!("{value} to {}", value + 1));
@@ -129,7 +133,8 @@ fn mutants(body: &str) -> Vec<(String, String)> {
 #[test]
 fn a_changed_body_is_rejected_unless_it_still_meets_the_contract() {
     let solver = Solver::locate().unwrap();
-    let (mut total, mut by_proof, mut by_writes, mut survivors) = (0, 0, 0, Vec::new());
+    let (mut total, mut by_proof, mut survivors) = (0, 0, Vec::new());
+    let mut by_rule = std::collections::BTreeMap::new();
     for (op, body) in accepted() {
         assert!(prove(&op, &body, &solver, &Limits::default()).accepted(), "{}", op.id);
         for (what, mutant) in mutants(&body).into_iter().chain(moved(&body)) {
@@ -140,14 +145,16 @@ fn a_changed_body_is_rejected_unless_it_still_meets_the_contract() {
                 // E05xx: the solver refuted an obligation. Anything else never reached it.
                 Some(error) => {
                     by_proof += usize::from(error.code.starts_with("E05"));
-                    by_writes += usize::from(pacto_core::atomic::RISKS.contains(&error.code));
+                    if ["E0560", "E0570", "E0571", "E0574"].contains(&error.code) {
+                        *by_rule.entry(error.code).or_insert(0) += 1;
+                    }
                 }
             }
         }
     }
     let early = total - by_proof - survivors.len();
     let counts = format!(
-        "{total} mutants: {by_proof} refuted by the solver ({by_writes} of them by the rules on writes), {early} rejected before it, {} accepted",
+        "{total} mutants: {by_proof} refuted by the solver, {early} rejected before it, {} accepted; by the rules on effects: {by_rule:?}",
         survivors.len()
     );
     let listing = format!("{counts}\n{}\n", survivors.join("\n"));

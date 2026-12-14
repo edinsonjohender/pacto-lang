@@ -16,6 +16,9 @@ mod calls;
 mod expr;
 mod loops;
 mod records;
+mod unused;
+
+pub use unused::dropped_writes;
 
 use calls::bind_pattern;
 use expr::{fit, is_compound, unify};

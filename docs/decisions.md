@@ -60,13 +60,18 @@ What was decided while building the MVP, and why.
 | Granting a capability | Needs an `error` clause or a `needs` | An operation that can do neither hands the capability to anyone who calls it |
 | Reading and writing | `storage(read)` and `storage(write)`; an external `storage` is a write, an operation with a body is what its dependencies make it | The prudent default for what is already written, and nothing to keep in step by hand |
 | Half-finished writes | Two proved rules for operations that write: at most one write per call (`E0570`), none on a path that returns an error (`E0571`) | They are the two ways an operation over a store without transactions leaves it between states, and both are counts over the paths the verifier already has |
-| The exception | `non_atomic: "reason"`, in the contract only, listed by `pacto check`, and reported when it is not needed | A rule with no way out gets worked around; a way out in the body would be taken by the generator. In the contract it is a decision a person made and can be asked about |
+| The exception | `non_atomic: rule "reason"`, one per rule (`several_writes`, `write_before_error`), in the contract only, listed by `pacto check`, and reported when it is not needed | A rule with no way out gets worked around; a way out in the body would be taken by the generator. In the contract it is a decision a person made and can be asked about |
 | Level | `[atomicity] level = "deny"` or `"warn"` in `pacto.toml`, `deny` by default | An existing project can turn the rule on without stopping; a new one gets the strict form |
 | Identity | A `store` gives an entity a key of one or more plain values; identity exists only there | Entities stay plain values everywhere else, so every proof about them is unchanged. `transfer(a, a)` becomes a question about keys, which the solver answers (`E0573`) |
 | Atomic operations | No body: Pacto writes load, run, save and commit around one proved operation with no effects | A shape that is generated needs no proof and no generator. The two rules of `E0570`/`E0571` hold by construction, and the proved operation stays pure |
 | A key that is not there | A declared `error: Name when missing x`, required for every load | The caller gets a named error from the catalog, and a contract cannot forget the case |
 | Who opens a transaction | Every store declares `needs`; the atomic operation must hold it | The same capability mechanism, enforced by the Rust compiler at the public surface |
 | Commit can fail | `commit` returns `bool`; `false` is the surface error `Aborted` | A real store can refuse a commit. Hiding that would make "all or nothing" a claim about the shell |
+| What a save names | What was loaded (`source = debited`), never a store and a key | With keys written out, a save to the wrong key passed every rule. Now there is no key to get wrong, and a swap is a sentence a person reads |
+| A store that fails | `load`, `save` and `commit` answer `Result`; a failure is `Unavailable` or `Aborted` | A failed read reported as "not there" makes callers create what already exists |
+| Order of loads | By store name, then by key, at run time | Two operations over the same entries ask for them in one order, which is the usual way to avoid waiting on each other |
+| A least for an effect | `quota: effect >= N`, owed on every path, errors included | The case that asked for it is an audit record of every attempt; a least owed only on success would not say that |
+| Using the result of a write | Required, as a check on the shape of the body (`E0574`) | Cheap and catches the common slip. It does not prove the result matters: `ok \|\| true` passes |
 | A chain of calls too deep to follow | Taken to write | Not knowing must never read as "does not write" |
 
 ## Still open

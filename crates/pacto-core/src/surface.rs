@@ -11,7 +11,7 @@ use crate::rustgen::{self, GENERATED};
 use std::collections::BTreeSet;
 
 mod units;
-pub use units::ABORTED;
+pub use units::{ABORTED, UNAVAILABLE};
 
 /// The error the public surface returns for a call outside the contract.
 pub const REJECTED: &str = "Rejected";
@@ -311,12 +311,17 @@ pub fn public_module(module: &Module) -> String {
 
 /// The single list of errors of a project, with a stable code for each, and the one the surface adds.
 pub fn errors_module(catalog: &[String], transactions: bool) -> String {
+    format!("{}{}", errors_enum(catalog, transactions), if transactions { units::STORE_FAILURE } else { "" })
+}
+
+fn errors_enum(catalog: &[String], transactions: bool) -> String {
     let mut names: Vec<&str> = catalog.iter().map(String::as_str).collect();
-    let added = [REJECTED].into_iter().chain(transactions.then_some(ABORTED));
+    let added = [REJECTED].into_iter().chain([ABORTED, UNAVAILABLE].into_iter().filter(|_| transactions));
     names.extend(added.filter(|name| !catalog.iter().any(|known| known == name)));
     let doc = |name: &str| match name {
         REJECTED => "    /// The call does not meet what the contract requires of the caller. No proved code ran.\n",
         ABORTED => "    /// The transaction could not be committed. Nothing was saved.\n",
+        UNAVAILABLE => "    /// A store failed while the transaction was open. It was not committed.\n",
         _ => "",
     };
     let arms: String = names.iter().map(|name| format!("            Error::{name} => \"{name}\",\n")).collect();

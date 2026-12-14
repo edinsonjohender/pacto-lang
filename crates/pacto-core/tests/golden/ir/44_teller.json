@@ -665,7 +665,12 @@
         "storage"
       ],
       "writes": true,
-      "non_atomic": "each withdrawal is complete on its own; if the second fails, one was made and done is false",
+      "non_atomic": [
+        {
+          "risk": "several_writes",
+          "reason": "each withdrawal is complete on its own; if the second fails, one was made and done is false"
+        }
+      ],
       "needs": [
         "teller.Session"
       ],

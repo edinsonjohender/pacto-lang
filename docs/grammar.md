@@ -35,8 +35,10 @@ param      := IDENT ":" "secret"? type_ref     // also the form of an entity's f
 
 clause     := "uses" ":" name ("," name)*
             | "effects" ":" EFFECT ("," EFFECT)*
-            | "quota" ":" EFFECT "<=" INTEGER ("," EFFECT "<=" INTEGER)*
-            | "non_atomic" ":" STRING            // a reason, in double quotes, on one line
+            | "quota" ":" bound ("," bound)*
+            | "non_atomic" ":" excuse ("," excuse)*
+bound      := EFFECT ("<=" | ">=") INTEGER
+excuse     := ("several_writes" | "write_before_error") STRING   // the rule left aside, and a reason in double quotes, on one line
             | "needs" ":" name ("," name)*
             | "grants" ":" name ("," name)*
             | "requires" ":" expr
@@ -167,13 +169,14 @@ A call to an operation that writes counts as one write. A call to one that is `n
 op settle(id: u32, amount: u64) -> (saved: bool)
   uses: write_entry, write_audit
   effects: storage(write)
-  non_atomic: "the audit record is advisory; an entry without one is repaired by the nightly job"
+  non_atomic: several_writes "the audit record is advisory; an entry without one is repaired by the nightly job"
 ```
 
+- Each of the two rules has its own exception: `several_writes` leaves `E0570` aside and `write_before_error` leaves `E0571` aside. Leaving one aside says nothing about the other; both can be written, separated by a comma.
 - The reason is required (`E0450`), and so is something to excuse: an operation that does not write cannot say it.
 - It is a clause of the contract. Nothing in a body can silence the two rules.
 - `pacto check` lists every `non_atomic` with its reason: the one place to read what was left without the guarantee, and why.
-- If the accepted body writes at most once and never before an error, the proof says the exception is not needed (`W0572`, a note). `pacto check --locked` repeats it.
+- If the accepted body does nothing an exception would excuse, the proof says that exception is not needed (`W0572`, a note). `pacto check --locked` repeats it.
 - The reason is part of the prompt, so whoever writes the body knows there is no guarantee to keep.
 
 A project can lower the two rules from errors to notes:
@@ -184,6 +187,10 @@ level = "warn"    # "deny" is the default
 ```
 
 With `warn` the body is accepted and the finding is reported as a note with its counterexample.
+
+### The result of a write
+
+A call that writes returns something, and the body has to use it (`E0574`): it may not be a `let` whose name starts with `_`. A call as a statement and `let _ =` were already outside what a body may contain. This is a check on the shape of the body: it sees that the result is named and read, not that it changes what the operation returns. `let ok = write(..); ok || true` passes it.
 
 What this does not give: a transaction. One write that fails is still a failed write, two operations called one after the other by the shell are two writes, and nothing is said about two callers at once.
 
@@ -198,7 +205,7 @@ atomic_clause := "needs" ":" name ("," name)*
                | "requires" ":" expr
                | "loads" ":" IDENT "=" IDENT "(" IDENT ("," IDENT)* ")" ("," ...)*
                | "runs" ":" name "(" IDENT ("," IDENT)* ")" "->" "(" IDENT ("," IDENT)* ")"
-               | "saves" ":" IDENT "(" IDENT ("," IDENT)* ")" "=" IDENT ("," ...)*
+               | "saves" ":" IDENT "=" IDENT ("," ...)*          // what was loaded = a result of `runs`
                | "error" ":" IDENT "when" "missing" IDENT
 ```
 
@@ -214,19 +221,23 @@ atomic op transfer(branch: u16, from: u32, to: u32, amount: u64) -> (left: u64)
   requires: from != to
   loads: source = accounts(branch, from), target = accounts(branch, to)
   runs: move_money(source, target, amount) -> (debited, credited, left)
-  saves: accounts(branch, from) = debited, accounts(branch, to) = credited
+  saves: source = debited, target = credited
   error: UnknownAccount when missing source
   error: UnknownAccount when missing target
 ```
 
 An atomic operation has no body and no generator writes one: Pacto writes it whole. It opens a transaction, loads, runs one proved operation, saves, and commits. Every error is returned before the first save, so there is nothing to prove about its shape.
 
+A save names what was loaded, not a key: `source = debited` puts `debited` where `source` came from. There is no key to get wrong and no entry is written that was not read first. Which result replaces which entry is still what the contract states: `source = credited` is accepted, and reads as what it is.
+
+Entries of one store are asked for, and saved, in the order of their keys, whatever the order of the arguments; stores are taken in the order of their names. Two transfers between the same two accounts in opposite directions ask for the same entry first.
+
 Checked on the contract (`E0460`, `E0430`):
 
 - The key of a store is one or more plain values. Keys and arguments are inputs of the atomic operation.
 - `runs` names exactly one operation with a body, no effects and no `grants`.
 - Everything loaded has exactly one `error: Name when missing it`. The error is in the project's catalog.
-- Every entity `runs` returns is saved exactly once. Its plain results may be returned as outputs.
+- Every entity `runs` returns is saved exactly once, in place of something loaded from a store of that entity, and nothing loaded is replaced twice. Its plain results may be returned as outputs.
 - A store declares `needs`, and an atomic operation holds what its stores and the operation it runs need.
 - In a layer that lists its effects, an atomic operation counts as `storage` (`E0440`).
 
@@ -234,21 +245,40 @@ Proved for every input, with a counterexample:
 
 | What | Code |
 | --- | --- |
-| Two loads, or two saves, of one store never have equal keys | `E0573` |
+| Two loads of one store never have equal keys | `E0573` |
 | The operation it runs is called inside its `requires` and refined types, given the inputs and the invariants of what was loaded | `E0524` |
 | Some input satisfies the contract | `E0501` |
 
-The shell implements, per module with stores, `Stores` (`begin`) and `Transaction` (`load_<store>`, `save_<store>`, `commit`). A transaction dropped without `commit` leaves the stores as they were. When `commit` answers `false` the caller gets `Aborted`, an error the surface adds.
+The shell implements, per module with stores, `Stores` (`begin`) and `Transaction`:
 
-Not covered: what two transactions do to each other is the store's isolation, not something a contract states; a save under a key that was not loaded replaces whatever was there; an atomic operation runs one operation and cannot call a host.
+| Method | Answers | Becomes |
+| --- | --- | --- |
+| `load_<store>(key..)` | `Ok(Some(entity))`, `Ok(None)` when nothing is there, `Err(StoreFailure)` when the store could not answer | the declared `missing` error for `Ok(None)`; `Unavailable` for `Err` |
+| `save_<store>(key.., value)` | `Ok(())` or `Err(StoreFailure)` | `Unavailable` for `Err` |
+| `commit()` | `Ok(())` or `Err(StoreFailure)` | `Aborted` for `Err` |
+
+A transaction dropped without `commit` leaves the stores as they were. `Unavailable` and `Aborted` are errors the surface adds; neither can be mistaken for an entry that is not there.
+
+Not covered: what two transactions do to each other is the store's isolation, not something a contract states, and the order of keys only helps a store that locks in the order it is asked; an entry cannot be created or deleted, only replaced; an atomic operation runs one operation and cannot call a host.
 
 ## Quotas
 
-`quota: storage <= 2` says that one call of the operation uses the effect at most that many times. The verifier proves it for every input (`E0560`), counting along each path: two branches with one call each use one.
+`quota: storage <= 2` says that one call of the operation uses the effect at most that many times. `quota: log >= 1` says that it uses it at least that many times, however the call ends: with outputs or with an error. Both can be given for one effect. The verifier proves them for every input (`E0560`), counting along each path: two branches with one call each use one.
+
+```
+op login(pin: secret u32, stored: secret u32, tries: u8 where value < 3) -> (left: u8)
+  uses: check_pin, now, audit
+  effects: time, log
+  quota: log >= 1, log <= 1       // every attempt is audited, once
+```
+
+For the most:
 
 - A call to an external operation with the effect counts one.
 - A call to another operation with the effect counts its whole quota. If it has none, the caller's quota cannot be proved.
 - A call inside a loop cannot be counted.
+
+For the least, what is not known counts as none: a call inside a loop, and a call to an operation that promises no least. A call to an external operation counts one, and a call to an operation with `>= N` counts N.
 
 This is the only budget Pacto proves. Time and memory are not modelled.
 

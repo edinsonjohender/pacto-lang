@@ -32,6 +32,6 @@ atomic op transfer(branch: u16, from: u32, to: u32, amount: u64) -> (left: u64)
   requires: from != to
   loads: source = accounts(branch, from), target = accounts(branch, to)
   runs: move_money(source, target, amount) -> (debited, credited, left)
-  saves: accounts(branch, from) = debited, accounts(branch, to) = credited
+  saves: source = debited, target = credited
   error: UnknownAccount when missing source
   error: UnknownAccount when missing target

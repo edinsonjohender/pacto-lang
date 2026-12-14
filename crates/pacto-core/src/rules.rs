@@ -86,19 +86,44 @@ fn storage(file: &File, op: &Op, world: &World, errors: &mut Vec<Diagnostic>) {
         };
         errors.push(Diagnostic::new("E0420", detail).at(mode.span));
     }
-    let Some(reason) = &op.non_atomic else { return };
-    if reason.text.trim().is_empty() {
-        errors.push(Diagnostic::new("E0450", "`non_atomic` needs a reason: say why stopping halfway is acceptable here").at(reason.span));
+    for (index, excuse) in op.non_atomic.iter().enumerate() {
+        let reason = &excuse.reason;
+        if !crate::atomic::NAMES.contains(&excuse.risk.text.as_str()) {
+            let detail = format!(
+                "`non_atomic` names the rule it leaves aside, `several_writes` or `write_before_error`: `{}` is neither",
+                excuse.risk.text
+            );
+            errors.push(Diagnostic::new("E0450", detail).at(excuse.risk.span));
+        }
+        if op.non_atomic[..index].iter().any(|earlier| earlier.risk.text == excuse.risk.text) {
+            errors.push(Diagnostic::new("E0450", format!("`{}` is left aside twice", excuse.risk.text)).at(excuse.risk.span));
+        }
+        if reason.text.trim().is_empty() {
+            errors
+                .push(Diagnostic::new("E0450", "`non_atomic` needs a reason: say why stopping halfway is acceptable here").at(reason.span));
+        }
+        if op.external || !writes {
+            let detail = format!("`{}` does not write to storage through other operations: `non_atomic` excuses nothing", op.name.text);
+            errors.push(Diagnostic::new("E0450", detail).at(reason.span));
+        }
     }
-    if op.external || !writes {
-        let detail = format!("`{}` does not write to storage through other operations: `non_atomic` excuses nothing", op.name.text);
-        errors.push(Diagnostic::new("E0450", detail).at(reason.span));
+}
+
+/// A quota that asks for more uses than it allows can be kept by no body.
+fn bounds(op: &Op, errors: &mut Vec<Diagnostic>) {
+    for least in op.quotas.iter().filter(|quota| quota.at_least) {
+        let most = op.quotas.iter().find(|quota| !quota.at_least && quota.effect.text == least.effect.text);
+        if let Some(most) = most.filter(|most| most.bound < least.bound) {
+            let detail = format!("`quota` asks for at least {} and at most {} uses of `{}`", least.bound, most.bound, least.effect.text);
+            errors.push(Diagnostic::new("E0420", detail).at(least.effect.span));
+        }
     }
 }
 
 pub fn check(file: &File, op: &Op, world: &World) -> Vec<Diagnostic> {
     let mut errors = Vec::new();
     storage(file, op, world, &mut errors);
+    bounds(op, &mut errors);
     refusals(file, op, world, &mut errors);
     hosts(op, &mut errors);
     grants(op, &mut errors);

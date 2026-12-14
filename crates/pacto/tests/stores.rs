@@ -25,13 +25,7 @@ fn the_contract_as_written_is_proved() {
 fn two_names_for_one_entry_are_found_with_the_input_that_makes_them_one() {
     let found = proved("  requires: from != to\n", "");
     let details: Vec<&str> = found.iter().map(|(_, detail, _)| detail.as_str()).collect();
-    assert_eq!(
-        details,
-        [
-            "`source` and `target` may be the same entry of `accounts`: require their keys to differ",
-            "`debited` and `credited` may be saved to the same entry of `accounts`: require their keys to differ"
-        ]
-    );
+    assert_eq!(details, ["`source` and `target` may be the same entry of `accounts`: require their keys to differ"]);
     assert!(found.iter().all(|(code, _, _)| *code == "E0573"));
     let example = found[0].2.clone().unwrap();
     assert!(example.contains(r#""from": "0""#) && example.contains(r#""to": "0""#), "{example}");
@@ -46,14 +40,14 @@ fn a_composite_key_differs_when_any_of_its_parts_does() {
   requires: branch != other
   loads: source = accounts(branch, number), target = accounts(other, number)
   runs: move_money(source, target, amount) -> (debited, credited, left)
-  saves: accounts(branch, number) = debited, accounts(other, number) = credited
+  saves: source = debited, target = credited
   error: UnknownAccount when missing source
   error: UnknownAccount when missing target
 ";
     let whole = &BANK[BANK.find("atomic op transfer").unwrap()..];
     assert_eq!(proved(whole, between), vec![]);
     let found = proved(whole, &between.replace("  requires: branch != other\n", ""));
-    assert_eq!(found.iter().map(|(code, _, _)| *code).collect::<Vec<_>>(), ["E0573", "E0573"]);
+    assert_eq!(found.iter().map(|(code, _, _)| *code).collect::<Vec<_>>(), ["E0573"]);
 }
 
 #[test]
@@ -105,6 +99,28 @@ fn the_generated_transfer_is_all_or_nothing_against_a_real_shell() {
     let run =
         std::process::Command::new("cargo").args(["test", "-q", "-p", "bank-shell", "--test", "bank"]).current_dir(&dir).output().unwrap();
     let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
-    assert!(run.status.success() && text.contains("5 passed"), "{text}");
+    assert!(run.status.success() && text.contains("7 passed"), "{text}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_swap_of_what_is_saved_is_a_sentence_of_the_contract_not_a_key_that_went_unnoticed() {
+    // With keys written out, `accounts(branch, from) = credited` passed every rule and nothing tied it
+    // to what was loaded. Now the contract says `source = credited` in so many words. It is still
+    // accepted: which result replaces which entry is what the contract is there to state.
+    let swapped = proved("saves: source = debited, target = credited", "saves: source = credited, target = debited");
+    assert_eq!(swapped, vec![]);
+}
+
+#[test]
+fn what_the_operation_it_runs_needs_the_atomic_operation_must_hold() {
+    let text = BANK.replace("capability Teller", "capability Teller\ncapability Auditor").replacen(
+        "  ensures: debited.balance + credited",
+        "  needs: Auditor\n  ensures: debited.balance + credited",
+        1,
+    );
+    let errors = pacto::compile(&text).err().unwrap();
+    let details: Vec<&str> = errors.iter().map(|error| error.detail.as_str()).collect();
+    assert_eq!(details, ["`transfer` runs `move_money`, which needs `bank.Auditor`; declare `needs: bank.Auditor`"]);
+    assert_eq!(errors[0].code, "E0430");
 }

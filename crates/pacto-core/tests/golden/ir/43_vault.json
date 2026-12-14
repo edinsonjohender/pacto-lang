@@ -630,6 +630,13 @@
           }
         }
       ],
+      "quotas": [
+        {
+          "effect": "log",
+          "max": 1,
+          "min": 1
+        }
+      ],
       "requires": [],
       "ensures": [
         {

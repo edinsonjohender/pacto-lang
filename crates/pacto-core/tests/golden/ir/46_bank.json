@@ -1162,19 +1162,11 @@
       },
       "saves": [
         {
-          "store": "accounts",
-          "keys": [
-            "branch",
-            "from"
-          ],
+          "load": "source",
           "value": "debited"
         },
         {
-          "store": "accounts",
-          "keys": [
-            "branch",
-            "to"
-          ],
+          "load": "target",
           "value": "credited"
         }
       ]

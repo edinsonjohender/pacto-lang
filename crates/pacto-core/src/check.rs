@@ -267,14 +267,16 @@ impl<'a> Checker<'a> {
                 wrong("E0430", &op.name, detail);
             }
         }
-        for (effect, _) in op.quotas.iter().filter(|(effect, _)| !op.effects.iter().any(|had| had.text == effect.text)) {
-            wrong("E0420", effect, format!("`quota` on `{}`, an effect `{}` does not have", effect.text, op.name.text));
+        for quota in op.quotas.iter().filter(|quota| !op.effects.iter().any(|had| had.text == quota.effect.text)) {
+            wrong("E0420", &quota.effect, format!("`quota` on `{}`, an effect `{}` does not have", quota.effect.text, op.name.text));
         }
     }
 
     fn op(&mut self, op: &Op) {
         self.unique(op.effects.iter(), "effect");
-        self.unique(op.quotas.iter().map(|(effect, _)| effect), "quota");
+        for at_least in [false, true] {
+            self.unique(op.quotas.iter().filter(|quota| quota.at_least == at_least).map(|quota| &quota.effect), "quota");
+        }
         self.effects(self.file, op);
         self.capabilities(self.file, op);
         self.errors.extend(crate::rules::check(self.file, op, self.world));
