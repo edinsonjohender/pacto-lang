@@ -38,6 +38,7 @@ pub fn to_json(name: &str, project: &Project, state: &Status) -> Value {
             "shared": unit.shared,
             "types": unit.types,
             "entities": unit.module.entities,
+            "external": unit.module.externals.iter().map(|op| json!({ "id": op.id, "signature": rustgen::signature(op), "contract": rustgen::contract(op) })).collect::<Vec<_>>(),
             "operations": unit.module.ops.iter().map(|op| op_json(project, state, op)).collect::<Vec<_>>(),
         })
     };
@@ -75,6 +76,12 @@ pub fn to_text(name: &str, project: &Project, state: &Status) -> String {
             text.push_str(&format!("  entity {} {{ {} }}\n", entity.name, fields.join(", ")));
             for clause in entity.fields.iter().flat_map(|field| &field.refinements).chain(&entity.invariants) {
                 text.push_str(&format!("      invariant: {}\n", clause.text));
+            }
+        }
+        for op in &unit.module.externals {
+            text.push_str(&format!("  {}   [external: the shell provides it]\n", rustgen::signature(op)));
+            for line in rustgen::contract(op) {
+                text.push_str(&format!("      {line}\n"));
             }
         }
         for op in &unit.module.ops {

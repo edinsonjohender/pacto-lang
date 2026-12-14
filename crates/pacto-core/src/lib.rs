@@ -9,6 +9,7 @@ pub mod ast;
 pub mod body;
 pub mod check;
 pub mod diag;
+pub mod flow;
 pub mod guard;
 pub mod ir;
 pub mod judge;
@@ -20,6 +21,7 @@ pub mod project;
 pub mod prompt;
 pub mod rustgen;
 pub mod smt;
+pub mod surface;
 pub mod verify;
 pub mod world;
 

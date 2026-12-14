@@ -1,0 +1,683 @@
+{
+  "id": "vault",
+  "externals": [
+    {
+      "id": "vault.now",
+      "name": "now",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "vault.now.seconds",
+          "name": "seconds",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "vault.now.seconds.where.0",
+              "text": "seconds <= 4000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "seconds"
+                  },
+                  "rhs": {
+                    "int": 4000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "uses": [],
+      "external": true,
+      "effects": [
+        "time"
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "vault.audit",
+      "name": "audit",
+      "inputs": [
+        {
+          "id": "vault.audit.event",
+          "name": "event",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "vault.audit.at",
+          "name": "at",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vault.audit.done",
+          "name": "done",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "external": true,
+      "effects": [
+        "log"
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    }
+  ],
+  "ops": [
+    {
+      "id": "vault.check_pin",
+      "name": "check_pin",
+      "inputs": [
+        {
+          "id": "vault.check_pin.pin",
+          "name": "pin",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        },
+        {
+          "id": "vault.check_pin.stored",
+          "name": "stored",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        },
+        {
+          "id": "vault.check_pin.tries",
+          "name": "tries",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "vault.check_pin.tries.where.0",
+              "text": "tries < 3",
+              "term": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "tries"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vault.check_pin.left",
+          "name": "left",
+          "type": "u8",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "reveals": [
+        {
+          "id": "vault.check_pin.reveals.0",
+          "text": "pin == stored",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "pin"
+              },
+              "rhs": {
+                "var": "stored"
+              }
+            }
+          }
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "vault.check_pin.ensures.0",
+          "text": "left == 2 - tries",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "left"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "int": 2
+                  },
+                  "rhs": {
+                    "var": "tries"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "vault.check_pin.error.WrongPin",
+          "name": "WrongPin",
+          "when": {
+            "id": "vault.check_pin.error.WrongPin",
+            "text": "pin != stored",
+            "term": {
+              "bin": {
+                "op": "!=",
+                "lhs": {
+                  "var": "pin"
+                },
+                "rhs": {
+                  "var": "stored"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "vault.mask",
+      "name": "mask",
+      "inputs": [
+        {
+          "id": "vault.mask.pin",
+          "name": "pin",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vault.mask.masked",
+          "name": "masked",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        },
+        {
+          "id": "vault.mask.digits",
+          "name": "digits",
+          "type": "u8",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "vault.mask.ensures.0",
+          "text": "masked == pin % 100",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "masked"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "%",
+                  "lhs": {
+                    "var": "pin"
+                  },
+                  "rhs": {
+                    "int": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "vault.mask.ensures.1",
+          "text": "digits == 4",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "digits"
+              },
+              "rhs": {
+                "int": 4
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "vault.is_expired",
+      "name": "is_expired",
+      "inputs": [
+        {
+          "id": "vault.is_expired.issued",
+          "name": "issued",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "vault.is_expired.issued.where.0",
+              "text": "issued <= 4000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "issued"
+                  },
+                  "rhs": {
+                    "int": 4000000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "vault.is_expired.ttl",
+          "name": "ttl",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "vault.is_expired.ttl.where.0",
+              "text": "ttl <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ttl"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vault.is_expired.expired",
+          "name": "expired",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "vault.now",
+          "name": "now",
+          "inputs": [],
+          "outputs": [
+            {
+              "id": "vault.now.seconds",
+              "name": "seconds",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "vault.now.seconds.where.0",
+                  "text": "seconds <= 4000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "seconds"
+                      },
+                      "rhs": {
+                        "int": 4000000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "time"
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "time"
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "vault.login",
+      "name": "login",
+      "inputs": [
+        {
+          "id": "vault.login.pin",
+          "name": "pin",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        },
+        {
+          "id": "vault.login.stored",
+          "name": "stored",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        },
+        {
+          "id": "vault.login.tries",
+          "name": "tries",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "vault.login.tries.where.0",
+              "text": "tries < 3",
+              "term": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "tries"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vault.login.left",
+          "name": "left",
+          "type": "u8",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "vault.check_pin",
+          "name": "check_pin",
+          "inputs": [
+            {
+              "id": "vault.check_pin.pin",
+              "name": "pin",
+              "type": "u32",
+              "refinements": [],
+              "secret": true
+            },
+            {
+              "id": "vault.check_pin.stored",
+              "name": "stored",
+              "type": "u32",
+              "refinements": [],
+              "secret": true
+            },
+            {
+              "id": "vault.check_pin.tries",
+              "name": "tries",
+              "type": "u8",
+              "refinements": [
+                {
+                  "id": "vault.check_pin.tries.where.0",
+                  "text": "tries < 3",
+                  "term": {
+                    "bin": {
+                      "op": "<",
+                      "lhs": {
+                        "var": "tries"
+                      },
+                      "rhs": {
+                        "int": 3
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "vault.check_pin.left",
+              "name": "left",
+              "type": "u8",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "reveals": [
+            {
+              "id": "vault.check_pin.reveals.0",
+              "text": "pin == stored",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "pin"
+                  },
+                  "rhs": {
+                    "var": "stored"
+                  }
+                }
+              }
+            }
+          ],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "vault.check_pin.ensures.0",
+              "text": "left == 2 - tries",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "int": 2
+                      },
+                      "rhs": {
+                        "var": "tries"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": [
+            {
+              "id": "vault.check_pin.error.WrongPin",
+              "name": "WrongPin",
+              "when": {
+                "id": "vault.check_pin.error.WrongPin",
+                "text": "pin != stored",
+                "term": {
+                  "bin": {
+                    "op": "!=",
+                    "lhs": {
+                      "var": "pin"
+                    },
+                    "rhs": {
+                      "var": "stored"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "vault.now",
+          "name": "now",
+          "inputs": [],
+          "outputs": [
+            {
+              "id": "vault.now.seconds",
+              "name": "seconds",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "vault.now.seconds.where.0",
+                  "text": "seconds <= 4000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "seconds"
+                      },
+                      "rhs": {
+                        "int": 4000000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "time"
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        },
+        {
+          "id": "vault.audit",
+          "name": "audit",
+          "inputs": [
+            {
+              "id": "vault.audit.event",
+              "name": "event",
+              "type": "u32",
+              "refinements": []
+            },
+            {
+              "id": "vault.audit.at",
+              "name": "at",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "vault.audit.done",
+              "name": "done",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "log"
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "time",
+        "log"
+      ],
+      "reveals": [
+        {
+          "id": "vault.login.reveals.0",
+          "text": "pin == stored",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "pin"
+              },
+              "rhs": {
+                "var": "stored"
+              }
+            }
+          }
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "vault.login.ensures.0",
+          "text": "left == 2 - tries",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "left"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "int": 2
+                  },
+                  "rhs": {
+                    "var": "tries"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "vault.login.error.WrongPin",
+          "name": "WrongPin",
+          "when": {
+            "id": "vault.login.error.WrongPin",
+            "text": "pin != stored",
+            "term": {
+              "bin": {
+                "op": "!=",
+                "lhs": {
+                  "var": "pin"
+                },
+                "rhs": {
+                  "var": "stored"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Core grammar (MVP)
 
-Covers pure functions: refined types, entities with invariants, operations and contracts. No effects, capabilities or budgets.
+Covers refined types, entities with invariants, operations and contracts, declared effects and secrets. No capabilities or budgets.
 
 ## Lexical structure
 
@@ -15,7 +15,7 @@ Covers pure functions: refined types, entities with invariants, operations and c
 
 ```
 file       := "module" IDENT item*
-item       := type | entity | op | error_decl
+item       := type | entity | op | extern_op | error_decl
 name       := IDENT ("." IDENT)?               // `Amount`, or `money.Amount` from another module
 
 type       := "type" IDENT "=" BASE ("where" expr)?
@@ -27,11 +27,14 @@ field      := IDENT ":" type_ref               // an integer or a boolean, never
 invariant  := "invariant" ":" expr             // over the field names
 
 op         := "op" IDENT "(" params? ")" "->" "(" params ")" clause*
+extern_op  := "extern" op                      // a contract the shell implements
 params     := param ("," param)*
-param      := IDENT ":" type_ref
+param      := IDENT ":" "secret"? type_ref     // also the form of an entity's field
 
 clause     := "uses" ":" name ("," name)*
+            | "effects" ":" EFFECT ("," EFFECT)*
             | "requires" ":" expr
+            | "reveals" ":" expr
             | "ensures" ":" expr
             | "never" ":" expr
             | "error" ":" IDENT "when" expr
@@ -92,7 +95,9 @@ A project is a directory with a `pacto.toml` and one module per file under `cont
 | `contracts/shared/` | human | Modules meant to be used by others |
 | `contracts/errors/` | human | The error catalog: the only place where `error Name` may appear (`E0211`) |
 | `impl/` | Pacto | The generated Rust crate. Editing it by hand is an error (`E0731`) |
-| `shell/` | human | Ordinary Rust that calls `impl`. Not verified |
+| `impl/src/proved/` | Pacto | What the verifier accepted, as it was proved. Not reachable from outside the crate |
+| `impl/src/<module>.rs` | Pacto | The public surface: each operation evaluates its `where` and `requires` on the inputs and answers `Error::Rejected` for a call outside the contract, then runs the proved code |
+| `shell/` | human | Ordinary Rust that calls `impl` and implements its hosts. Not verified |
 | `pacto.lock` | Pacto | For each operation, the hash of its contract and of its accepted body; for each generated file, its hash. Committed |
 | `.pacto/` | Pacto | Attempts and metrics. Not committed |
 
@@ -106,6 +111,53 @@ Rules that hold only in a project:
 - **No secrets in the repository.** `pacto check` fails on strings shaped like credentials (`E0810`), on values in `.env.example`, and on a `.env` that git does not ignore (`E0811`). This is a lint on shapes, not a proof.
 
 `pacto map` prints the project as an agent should read it: modules, types, the error catalog, and every operation with its signature, its contract, what it uses, what uses it and whether it is implemented. It never shows a body.
+
+## Effects
+
+An operation is pure unless it says otherwise. The outside world enters a project as **external operations**: contracts with no implementation, which the shell provides.
+
+```
+extern op now() -> (seconds: u64 where value <= 4_000_000_000)
+  effects: time
+
+op is_expired(issued: u64, ttl: u64) -> (expired: bool)
+  uses: now
+  effects: time
+```
+
+- The effects are a fixed list: `time`, `random`, `network`, `files`, `storage`, `secrets`, `log`.
+- An external operation declares the effect it stands for. It has no `uses`, no `reveals` and no `error`: a failure is one of its outputs.
+- Every other operation declares **exactly** the effects of the operations it uses, no fewer and no more (`E0420`). Since a body can only call what `uses` lists, an operation with no `effects` line touches nothing.
+- In Rust, an operation with effects takes the host as its first parameter and passes it on: `now(host)`. Generated code has no other way out.
+- Nothing is assumed about an external operation beyond its contract. Two calls are two values.
+- The generated crate checks every result the host returns against that contract before proved code sees it, and stops if it does not hold.
+
+## Secrets
+
+`secret` marks a value that must not influence anything public. `reveals` states what may be learned about the secrets anyway.
+
+```
+op check_pin(pin: secret u32, stored: secret u32, tries: u8 where value < 3) -> (left: u8)
+  reveals: pin == stored
+  ensures: left == 2 - tries
+  error: WrongPin when pin != stored
+```
+
+The verifier proves, for every implementation (`E0550`): take two runs with the same public inputs, different secrets, and the same value for every `reveals` expression. Then
+
+- every output not marked `secret` is the same,
+- the same error is returned, or none in both,
+- every external operation is called in both runs or in neither, with the same public arguments.
+
+What this does and does not cover:
+
+- It covers values, including what leaks through control flow (`if secret { 3 } else { 4 }`).
+- A public result of an external operation is taken to be public, whatever was passed to it. Marking it is the author's decision.
+- It does not cover time, memory or anything else outside the values of the program.
+- An operation that handles secrets may not contain loops.
+- A caller is proved from what its callee may reveal; to pass that on, the caller declares it too.
+
+In a project a secret crosses the public surface as `Secret<T>`: no `Display`, a `Debug` that prints `[secret]`, and one method, `expose`, to read it from hand-written code.
 
 ## Loops in generated bodies
 

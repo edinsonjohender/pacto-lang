@@ -86,11 +86,18 @@ impl<'a> Exec<'a> {
             return Err(outside(format!("`{}` outside return position", show(call))));
         }
         let op = self.callee(call).ok_or_else(|| Diagnostic::new("E0412", format!("`{name}` is not listed under `uses`")))?;
-        let params = ir::slots(&op.inputs).len();
-        if call.args.len() != params {
-            return Err(outside(format!("`{}` passes {} arguments; `{name}` takes {params}", show(call), call.args.len())));
+        let mut given: Vec<&Expr> = call.args.iter().collect();
+        if !op.hosts().is_empty() {
+            // An operation with effects takes the host first. It is not a value: nothing is proved about it.
+            if given.first().map(show) != Some("host".to_string()) {
+                return Err(outside(format!("`{name}` has effects: pass `host` as its first argument")));
+            }
+            given.remove(0);
         }
-        let given: Vec<&Expr> = call.args.iter().collect();
+        let params = ir::slots(&op.inputs).len();
+        if given.len() != params {
+            return Err(outside(format!("`{}` passes {} arguments; `{name}` takes {params}", show(call), given.len())));
+        }
         let args = self.flatten(&given, &op.inputs, state)?;
         let bind = |goal: &str| verify::bind(&op.inputs, &args, goal);
         let pre = verify::precondition(op);
@@ -100,7 +107,10 @@ impl<'a> Exec<'a> {
         }
         let errors = op.errors.iter().enumerate().map(|(index, case)| (case.name.clone(), bind(&verify::error_condition(op, index))));
         let (ok, errors) = (bind(&verify::no_error(op)), errors.collect());
-        Ok(Called { op, error_enum: rustgen::error_enum_path(self.op, op), ok, errors, outputs: self.results(op, &args) })
+        let outputs = self.results(op, &args);
+        let results = outputs.iter().flatten().map(|(_, value)| value.smt.clone()).collect();
+        self.body.calls.push(verify::Call { callee: op.clone(), when: state.alive.clone(), args, results });
+        Ok(Called { op, error_enum: rustgen::error_enum_path(self.op, op), ok, errors, outputs })
     }
 
     /// Fresh symbols for the outputs of a call, constrained by the callee's contract.

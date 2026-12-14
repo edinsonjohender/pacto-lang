@@ -15,7 +15,7 @@ const LEVELS: &[&[BinOp]] = &[
     &[BinOp::Mul, BinOp::Div, BinOp::Rem],
 ];
 const COMPARISON_LEVEL: usize = 2;
-const CLAUSE_ORDER: &[&str] = &["uses", "requires", "ensures", "never", "error"];
+const CLAUSE_ORDER: &[&str] = &["uses", "effects", "requires", "reveals", "ensures", "never", "error"];
 
 pub fn parse(src: &str) -> Res<File> {
     let mut parser = Parser { tokens: lex(src)?, pos: 0 };
@@ -109,12 +109,17 @@ impl Parser {
                 Tok::Kw("type") => file.types.push(self.type_def()?),
                 Tok::Kw("entity") => file.entities.push(self.entity()?),
                 Tok::Kw("op") => file.ops.push(self.op()?),
+                Tok::Kw("extern") => {
+                    self.bump();
+                    let op = self.op()?;
+                    file.ops.push(Op { external: true, ..op });
+                }
                 Tok::Kw("error") => {
                     self.bump();
                     file.errors.push(self.ident("an error name")?);
                 }
                 Tok::Eof => return Ok(file),
-                _ => return Err(self.unexpected("`type`, `entity`, `op` or `error`")),
+                _ => return Err(self.unexpected("`type`, `entity`, `op`, `extern op` or `error`")),
             }
         }
     }
@@ -166,9 +171,15 @@ impl Parser {
     }
 
     fn field(&mut self) -> Res<Param> {
-        let name = self.ident("a field name")?;
+        self.typed("a field name")
+    }
+
+    /// `name: type`, or `name: secret type`.
+    fn typed(&mut self, what: &str) -> Res<Param> {
+        let name = self.ident(what)?;
         self.expect_sym(":")?;
-        Ok(Param { name, ty: self.type_ref()? })
+        let secret = self.eat(&Tok::Kw("secret"));
+        Ok(Param { name, secret, ty: self.type_ref()? })
     }
 
     fn type_ref(&mut self) -> Res<TypeRef> {
@@ -183,9 +194,7 @@ impl Parser {
     fn params(&mut self) -> Res<Vec<Param>> {
         let mut params = Vec::new();
         loop {
-            let name = self.ident("a parameter name")?;
-            self.expect_sym(":")?;
-            params.push(Param { name, ty: self.type_ref()? });
+            params.push(self.typed("a parameter name")?);
             if !self.eat(&Tok::Sym(",")) {
                 return Ok(params);
             }
@@ -204,6 +213,9 @@ impl Parser {
         self.expect_sym(")")?;
         let mut op = Op {
             name,
+            external: false,
+            effects: Vec::new(),
+            reveals: Vec::new(),
             inputs,
             outputs,
             uses: Vec::new(),
@@ -244,6 +256,13 @@ impl Parser {
                     break;
                 }
             },
+            "effects" => loop {
+                op.effects.push(self.ident("an effect")?);
+                if !self.eat(&Tok::Sym(",")) {
+                    break;
+                }
+            },
+            "reveals" => op.reveals.push(self.expr()?),
             "requires" => op.requires.push(self.expr()?),
             "ensures" => op.ensures.push(self.expr()?),
             "never" => op.never.push(self.expr()?),

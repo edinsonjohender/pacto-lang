@@ -184,6 +184,6 @@ fn a_changed_entity_leaves_generated_code_behind_until_the_next_build() {
     assert_eq!(behind.json["errors"][0]["file"], "impl/src/accounts.rs");
     assert!(build(&dir).ok);
     assert!(commands::check(&dir, &locked).ok);
-    assert!(std::fs::read_to_string(dir.join("impl/src/accounts.rs")).unwrap().contains("pub struct Card"));
+    assert!(std::fs::read_to_string(dir.join("impl/src/proved/accounts.rs")).unwrap().contains("pub struct Card"));
     let _ = std::fs::remove_dir_all(&dir);
 }

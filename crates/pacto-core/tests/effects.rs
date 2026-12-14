@@ -1,0 +1,106 @@
+//! Effects and secrets in the front end and in the generated crate. No solver here.
+
+use pacto_core::project::{self, Rules, Source};
+use pacto_core::{rustgen, surface};
+
+const HEAD: &str = "module vault
+extern op now() -> (seconds: u64 where value <= 4_000_000_000)
+  effects: time
+extern op audit(event: u32) -> (done: bool)
+  effects: log
+";
+
+fn codes(rest: &str) -> Vec<&'static str> {
+    pacto_core::compile(&format!("{HEAD}{rest}")).err().unwrap_or_default().iter().map(|e| e.code).collect()
+}
+
+fn details(rest: &str) -> Vec<String> {
+    pacto_core::compile(&format!("{HEAD}{rest}")).err().unwrap_or_default().iter().map(|e| e.detail.clone()).collect()
+}
+
+#[test]
+fn an_operation_declares_exactly_the_effects_it_has() {
+    let ok = "op age(born: u64) -> (seconds: u64)\n  uses: now\n  effects: time\n";
+    assert_eq!(codes(ok), Vec::<&str>::new());
+    // Missing: the error names the effect and where it comes from.
+    let missing = details("op age(born: u64) -> (seconds: u64)\n  uses: now\n");
+    assert_eq!(missing, ["`age` has effect `time` through `now`; declare it with `effects: time`"]);
+    // Through another operation of the project, not only directly.
+    let through =
+        "op age(born: u64) -> (seconds: u64)\n  uses: now\n  effects: time\nop report(born: u64) -> (seconds: u64)\n  uses: age\n";
+    assert_eq!(details(through), ["`report` has effect `time` through `age`; declare it with `effects: time`"]);
+    // Too many is as wrong as too few.
+    assert_eq!(codes("op age(born: u64) -> (seconds: u64)\n  uses: now\n  effects: time, network\n"), ["E0420"]);
+    assert_eq!(codes("op double(a: u8) -> (r: u16)\n  effects: log\n"), ["E0420"]);
+    assert_eq!(codes("op age(born: u64) -> (seconds: u64)\n  uses: now\n  effects: weather\n"), ["E0420", "E0420"]);
+}
+
+#[test]
+fn what_an_external_operation_can_and_cannot_say() {
+    assert_eq!(codes("extern op read(key: u32) -> (content: u64)\n"), ["E0420"]);
+    assert_eq!(codes("extern op read(key: u32) -> (content: u64)\n  uses: now\n  effects: storage, time\n"), ["E0420"]);
+    assert_eq!(codes("extern op read(key: u32) -> (content: u64)\n  effects: storage\n  error: Missing when key == 0\n"), ["E0420"]);
+    assert_eq!(
+        codes("extern op read(key: u32) -> (found: bool, content: u64)\n  effects: storage\n  ensures: !found ==> content == 0\n"),
+        Vec::<&str>::new()
+    );
+}
+
+#[test]
+fn secrets_are_marked_on_values_and_survive_lowering() {
+    let module = pacto_core::compile(&format!(
+        "{HEAD}entity Card\n  number: secret u64\n  limit: u32\nop check(pin: secret u32, card: Card, tries: u8) -> (ok: bool, token: secret u64)\n  uses: audit\n  effects: log\n  reveals: pin == 0\n"
+    ))
+    .unwrap();
+    let op = &module.ops[0];
+    let secret: Vec<&str> = op.inputs.iter().chain(&op.outputs).filter(|var| var.secret).map(|var| var.name.as_str()).collect();
+    assert_eq!(secret, ["pin", "card.number", "token"]);
+    assert_eq!(op.reveals[0].id, "vault.check.reveals.0");
+    assert_eq!(rustgen::contract(op), ["effects: log", "secret: pin, card.number, token", "reveals: pin == 0"]);
+    // Externals are not operations to implement, and the host an operation needs follows from what it uses.
+    assert_eq!(module.externals.iter().map(|op| op.name.as_str()).collect::<Vec<_>>(), ["now", "audit"]);
+    assert_eq!(rustgen::signature(op), "pub fn check<H: Host>(host: &mut H, pin: u32, card: Card, tries: u8) -> (bool, u64)");
+    // `secret` goes on a value, not on a whole entity.
+    assert_eq!(codes("entity Card\n  number: u64\nop f(card: secret Card) -> (r: u8)\n"), ["E0214"]);
+}
+
+#[test]
+fn the_public_surface_checks_the_call_and_wraps_the_secrets() {
+    let module = pacto_core::compile(&format!(
+        "{HEAD}op check(pin: secret u32, tries: u8 where value < 3) -> (left: u8, token: secret u64)\n  uses: audit\n  effects: log\n  requires: tries != 1\n  error: Locked when tries == 2\n"
+    ))
+    .unwrap();
+    let public = surface::public_module(&module);
+    assert!(
+        public.contains("pub fn check<H: Host>(host: &mut H, pin: Secret<u32>, tries: u8) -> Result<(u8, Secret<u64>), Error> {"),
+        "{public}"
+    );
+    assert!(public.contains("    let pin = pin.0;\n    if !guard::holds(&[\n        guard::lt(guard::int(tries as i128), guard::int(3)),\n        guard::ne(guard::int(tries as i128), guard::int(1)),\n    ]) {\n        return Err(Error::Rejected);\n    }\n"), "{public}");
+    assert!(public.contains("    let (left, token) = proved::check(host, pin, tries)?;\n    Ok((left, Secret(token)))\n"), "{public}");
+    assert!(public.contains("pub use crate::proved::vault::{CheckError, Host};"), "{public}");
+    // Behind it: the host as a trait, and each external result checked before proved code sees it.
+    let proved = surface::proved_module(&module, &["Ok((0, 0))".to_string()]);
+    assert!(
+        proved.contains("pub trait Host {\n    /// effects: time\n    /// where: seconds <= 4000000000\n    fn now(&mut self) -> u64;\n"),
+        "{proved}"
+    );
+    assert!(proved.contains("    let seconds = host.now();\n    assert!(guard::holds(&[\n        guard::le(guard::int(seconds as i128), guard::int(4000000000)),\n    ]), \"the host broke the contract of `vault.now`\");\n    seconds\n"), "{proved}");
+}
+
+#[test]
+fn every_project_can_refuse_a_call() {
+    assert!(surface::errors_module(&[]).contains("    Rejected,\n"));
+    let declared = surface::errors_module(&["Rejected".to_string(), "Locked".to_string()]);
+    assert_eq!(declared.matches("    Rejected,\n").count(), 1);
+    assert!(syn::parse_file(surface::SECRET).is_ok());
+    assert!(!surface::SECRET.contains("Display for"));
+}
+
+#[test]
+fn a_module_cannot_take_a_name_of_the_generated_crate() {
+    let file = |path: &str, text: &str| Source { path: path.to_string(), text: text.to_string() };
+    let compiled = project::compile(&[file("guard.pacto", "module guard\nop f(a: u8) -> (r: u8)\n")], &Rules::default());
+    assert_eq!(compiled.unwrap_err().iter().map(|e| e.code).collect::<Vec<_>>(), ["E0210"]);
+    let catalog_only = project::compile(&[file("errors/errors.pacto", "module errors\nerror Locked\n")], &Rules::default());
+    assert!(catalog_only.is_ok());
+}

@@ -1,0 +1,30 @@
+module vault
+
+// The outside world, as contracts. The shell implements these; every result is checked.
+extern op now() -> (seconds: u64 where value <= 4_000_000_000)
+  effects: time
+
+extern op audit(event: u32, at: u64) -> (done: bool)
+  effects: log
+
+// The only thing a caller learns about the two secrets is whether they are equal.
+op check_pin(pin: secret u32, stored: secret u32, tries: u8 where value < 3) -> (left: u8)
+  reveals: pin == stored
+  ensures: left == 2 - tries
+  error: WrongPin when pin != stored
+
+op mask(pin: secret u32) -> (masked: secret u32, digits: u8)
+  ensures: masked == pin % 100
+  ensures: digits == 4
+
+op is_expired(issued: u64 where value <= 4_000_000_000, ttl: u64 where value <= 86_400) -> (expired: bool)
+  uses: now
+  effects: time
+
+// Records every attempt. The audit log receives the outcome, never the pin.
+op login(pin: secret u32, stored: secret u32, tries: u8 where value < 3) -> (left: u8)
+  uses: check_pin, now, audit
+  effects: time, log
+  reveals: pin == stored
+  ensures: left == 2 - tries
+  error: WrongPin when pin != stored

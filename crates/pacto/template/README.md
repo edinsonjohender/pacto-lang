@@ -8,7 +8,7 @@ A Pacto project. Every directory has one owner:
 | `contracts/shared/` | you | Types and operations meant to be used by other modules |
 | `contracts/errors/` | you | The single list of errors operations may return |
 | `impl/` | Pacto | Generated Rust, proved against the contracts. Never edited by hand |
-| `shell/` | you | Ordinary Rust: input, output, logging. Everything that touches the outside world |
+| `shell/` | you | Ordinary Rust: input, output, logging. Everything that touches the outside world. A call outside a contract is answered with `Error::Rejected` |
 | `pacto.lock` | Pacto | What was accepted for each operation. Committed |
 | `.pacto/` | Pacto | Attempts and metrics. Not committed |
 

@@ -84,7 +84,7 @@ cargo run -p shop-shell -- 1000 300 250
 | --- | --- | --- |
 | `contracts/` | you | One module per file. `shared/` holds what other modules reuse; `errors/` holds the single list of errors |
 | `impl/` | Pacto | Generated Rust, proved against the contracts. Never edited by hand |
-| `shell/` | you | Ordinary Rust: input, output, logging |
+| `shell/` | you | Ordinary Rust: input, output, logging. It can call an operation with anything: a call outside the contract is refused |
 | `pacto.lock` | Pacto | What was accepted for each operation. Committed |
 
 A module names things from another module in full, as `money.Amount` or `money.fee`. `pacto check` rejects an edit to `impl/`, a type or contract that repeats a shared one, an error that is not in the catalog, and anything shaped like a credential. Changing a contract makes every operation that depends on it stale until it is proved again.
@@ -114,6 +114,8 @@ Either way the model sees only the contract of the operation it is implementing 
 | `error: E when c` | The operation returns error `E` exactly when `c` holds |
 | `uses` | The other operations the implementation may call |
 | `entity` / `invariant` | A record with named fields, and conditions that hold for every value of it |
+| `extern op` / `effects` | The outside world as contracts the shell implements; every operation declares exactly the effects it has |
+| `secret` / `reveals` | Values that must not influence anything public, and the one thing that may be learned about them |
 
 Arithmetic in a contract is over mathematical integers. The implementation uses machine integers, so the verifier also proves that it never overflows and never divides by zero.
 
@@ -125,9 +127,12 @@ The full grammar and semantics are in [docs/grammar.md](docs/grammar.md).
 - Calls between operations, verified against the callee's contract alone.
 - `while` loops, verified by an invariant and a termination measure that the model writes above the loop.
 - Entities: records with invariants. State is a value that an operation takes and returns.
+- Effects: time, storage, network and the rest reach an operation only through a host the shell provides, and each result is checked against its contract.
+- Secrets: a proof that public outputs, errors and what is sent outside do not depend on them.
+- In a project, a public surface that refuses any call outside the contract before proved code runs.
 - Limits on generated code: 40 lines and cyclomatic complexity 10 per function.
 
-Not supported yet: stored state, effects, collections, strings, recursion, concurrency.
+Not supported yet: collections, strings, recursion, concurrency. Timing and other side channels are outside what is proved.
 
 ## Commands
 

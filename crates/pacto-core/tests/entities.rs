@@ -51,7 +51,7 @@ fn what_a_contract_cannot_do_with_an_entity() {
 #[test]
 fn the_generated_record_can_only_be_built_through_its_check() {
     let module = compile("op keep(account: Account) -> (after: Account)\n  ensures: after.balance == account.balance\n").unwrap();
-    let code = rustgen::crate_module(&module, &["account".to_string()], &[]);
+    let code = pacto_core::surface::proved_module(&module, &["account".to_string()]);
     assert!(code.contains("    pub(crate) balance: u64,\n    pub(crate) open: bool,\n"), "{code}");
     assert!(code.contains("pub fn new(balance: u64, open: bool) -> Option<Self>"), "{code}");
     assert!(code.contains("guard::le(guard::int(self.balance as i128), guard::int(1000)),"), "{code}");

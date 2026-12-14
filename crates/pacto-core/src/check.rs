@@ -5,6 +5,9 @@ use crate::diag::Diagnostic;
 use crate::world::World;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Everything an operation can touch outside its inputs and outputs.
+pub const EFFECTS: &[&str] = &["time", "random", "network", "files", "storage", "secrets", "log"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ty {
     Int,
@@ -145,6 +148,10 @@ impl<'a> Checker<'a> {
             let detail = "`where` cannot refine an entity; state the condition with `requires` or as an invariant";
             self.errors.push(Diagnostic::new("E0214", detail).at(param.ty.span));
         }
+        if param.secret {
+            let detail = "`secret` marks a value; mark the fields of the entity that are secret";
+            self.errors.push(Diagnostic::new("E0214", detail).at(param.ty.span));
+        }
         scope.insert(param.name.text.clone(), Some(Ty::Entity));
         for field in &entity.fields {
             scope.insert(format!("{}.{}", param.name.text, field.name.text), self.field_ty(home, field));
@@ -197,7 +204,47 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// The effects an operation has through what it uses, each with the operation it comes from.
+    fn inherited(&self, file: &File, op: &Op) -> BTreeMap<String, String> {
+        let mut found = BTreeMap::new();
+        for (name, used) in op.uses.iter().filter_map(|name| self.world.op(file, &name.text).map(|(_, used)| (name, used))) {
+            for effect in &used.effects {
+                found.entry(effect.text.clone()).or_insert_with(|| name.text.clone());
+            }
+        }
+        found
+    }
+
+    /// Effects are exact: an operation declares every effect it has, and no other.
+    fn effects(&mut self, file: &File, op: &Op) {
+        let mut wrong = |at: &Name, detail: String| self.errors.push(Diagnostic::new("E0420", detail).at(at.span));
+        for effect in op.effects.iter().filter(|effect| !EFFECTS.contains(&effect.text.as_str())) {
+            wrong(effect, format!("`{}` is not an effect; the effects are {}", effect.text, EFFECTS.join(", ")));
+        }
+        if op.external {
+            if op.effects.is_empty() {
+                wrong(&op.name, format!("external operation `{}` must say which effect it stands for", op.name.text));
+            }
+            if !op.uses.is_empty() || !op.reveals.is_empty() || !op.errors.is_empty() {
+                let detail = "has no implementation here: no `uses`, no `reveals`, and no `error` (a failure is one of its outputs)";
+                wrong(&op.name, format!("external operation `{}` {detail}", op.name.text));
+            }
+            return;
+        }
+        let inherited = self.inherited(file, op);
+        let declared: BTreeSet<&str> = op.effects.iter().map(|effect| effect.text.as_str()).collect();
+        let mut wrong = |at: &Name, detail: String| self.errors.push(Diagnostic::new("E0420", detail).at(at.span));
+        for (effect, source) in inherited.iter().filter(|(effect, _)| !declared.contains(effect.as_str())) {
+            wrong(&op.name, format!("`{}` has effect `{effect}` through `{source}`; declare it with `effects: {effect}`", op.name.text));
+        }
+        for effect in op.effects.iter().filter(|effect| EFFECTS.contains(&effect.text.as_str()) && !inherited.contains_key(&effect.text)) {
+            wrong(effect, format!("`{}` declares effect `{}`, which nothing it uses has", op.name.text, effect.text));
+        }
+    }
+
     fn op(&mut self, op: &Op) {
+        self.unique(op.effects.iter(), "effect");
+        self.effects(self.file, op);
         self.unique(op.inputs.iter().chain(&op.outputs).map(|p| &p.name), "parameter");
         self.unique(op.errors.iter().map(|e| &e.name), "error");
         self.in_catalog(op);
@@ -210,6 +257,11 @@ impl<'a> Checker<'a> {
         }
         for expr in op.ensures.iter().chain(&op.never) {
             self.expect(expr, Ty::Bool, &after);
+        }
+        for expr in &op.reveals {
+            if self.infer(expr, &before) == Some(Ty::Entity) {
+                self.errors.push(Diagnostic::new("E0214", "`reveals` names a value, not a whole entity").at(expr.span));
+            }
         }
     }
 

@@ -113,6 +113,10 @@ impl<'a> Exec<'a> {
 
     /// `while` by its invariant: true on entry, kept by every turn, and all that is known afterwards.
     pub(super) fn looping(&mut self, looped: &syn::ExprWhile, state: &mut State) -> Res<()> {
+        if self.op.handles_secrets() {
+            // Comparing two runs across a loop needs an invariant over both of them.
+            return Err(outside("a loop in an operation that handles secrets"));
+        }
         let invariants = annotations(&looped.attrs, "invariant")?;
         let [measure] = &annotations(&looped.attrs, "decreases")?[..] else {
             return Err(outside("a `while` loop needs exactly one `/// decreases: <expression>` line above it"));

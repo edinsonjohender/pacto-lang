@@ -1,0 +1,16 @@
+error[E0420]: effects do not match
+  → `age` has effect `time` through `now`; declare it with `effects: time`
+  at e0420_effects.pacto:7:4
+
+
+[
+  {
+    "code": "E0420",
+    "title": "effects do not match",
+    "detail": "`age` has effect `time` through `now`; declare it with `effects: time`",
+    "span": {
+      "line": 7,
+      "col": 4
+    }
+  }
+]

@@ -1,0 +1,8 @@
+module clock
+
+extern op now() -> (seconds: u64)
+  effects: time
+
+// Reads the clock without saying so.
+op age(born: u64) -> (seconds: u64)
+  uses: now

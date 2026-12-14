@@ -99,6 +99,8 @@ pub struct EntityDef {
 pub struct Param {
     pub name: Name,
     pub ty: TypeRef,
+    /// A value that must not reach anything public.
+    pub secret: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -110,6 +112,12 @@ pub struct ErrorCase {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Op {
     pub name: Name,
+    /// Implemented by hand outside the generated code; only its contract is known.
+    pub external: bool,
+    /// What the operation touches outside its own inputs and outputs.
+    pub effects: Vec<Name>,
+    /// What the operation is allowed to let out about its secret inputs.
+    pub reveals: Vec<Expr>,
     pub inputs: Vec<Param>,
     pub outputs: Vec<Param>,
     /// Operations the implementation is allowed to call.

@@ -53,6 +53,10 @@ fn a_new_project_is_checked_built_and_runs() {
     let refused = run(&["100", "300", "250"]);
     assert!(!refused.status.success());
     assert!(String::from_utf8_lossy(&refused.stderr).contains("error code=InsufficientBalance"));
+    // An amount of zero is outside the contract. The shell checks nothing: the generated crate refuses the call.
+    let outside = run(&["100", "0", "250"]);
+    assert!(!outside.status.success());
+    assert!(String::from_utf8_lossy(&outside.stderr).contains("error code=Rejected"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -68,12 +72,12 @@ fn init_never_overwrites() {
 #[test]
 fn an_edit_by_hand_is_detected_and_a_build_discards_it() {
     let dir = shop();
-    let file = dir.join("impl/src/money.rs");
+    let file = dir.join("impl/src/proved/money.rs");
     let original = std::fs::read_to_string(&file).unwrap();
     edit(&file, "amount * rate / 10_000", "amount * rate / 10_000 + 1");
     let checked = commands::check(&dir, &Options::default());
     assert_eq!(codes(&checked), ["E0731"]);
-    assert_eq!(checked.json["errors"][0]["file"], "impl/src/money.rs");
+    assert_eq!(checked.json["errors"][0]["file"], "impl/src/proved/money.rs");
     // The build puts the proved body back from the recorded attempt.
     let rebuilt = commands::build(&dir, &Options::default());
     assert!(rebuilt.ok, "{}", rebuilt.text);
@@ -91,11 +95,11 @@ fn an_edit_by_hand_is_detected_and_a_build_discards_it() {
 #[test]
 fn editing_the_lock_together_with_the_code_does_not_pass_a_locked_check() {
     let dir = shop();
-    let file = dir.join("impl/src/money.rs");
+    let file = dir.join("impl/src/proved/money.rs");
     edit(&file, "amount * rate / 10_000", "amount * rate / 10_000 + 1");
     let hash = |text: &str| pacto::lock::hash(text);
     let mut lock = pacto::lock::Lock::read(&dir);
-    lock.files.insert("impl/src/money.rs".to_string(), hash(&std::fs::read_to_string(&file).unwrap()));
+    lock.files.insert("impl/src/proved/money.rs".to_string(), hash(&std::fs::read_to_string(&file).unwrap()));
     lock.write(&dir).unwrap();
     // The file hash now matches, so the plain check sees nothing.
     assert!(commands::check(&dir, &Options::default()).ok);
@@ -118,6 +122,11 @@ fn a_file_pacto_did_not_generate_is_not_welcome_in_impl() {
     let checked = commands::check(&dir, &Options::default());
     assert_eq!(codes(&checked), ["E0731"]);
     assert_eq!(checked.json["errors"][0]["file"], "impl/src/helpers.rs");
+    // Next to the proved code as well.
+    std::fs::remove_file(dir.join("impl/src/helpers.rs")).unwrap();
+    std::fs::write(dir.join("impl/src/proved/helpers.rs"), "pub fn helper() {}\n").unwrap();
+    let checked = commands::check(&dir, &Options::default());
+    assert_eq!(checked.json["errors"][0]["file"], "impl/src/proved/helpers.rs");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

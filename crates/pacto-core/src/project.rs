@@ -113,6 +113,9 @@ fn placement(source: &Source, file: &ast::File, rules: &Rules) -> Vec<Diagnostic
 }
 
 /// Names that must be unique across the whole project: modules and catalog entries.
+/// Modules every generated crate has; `errors` is also one, and may only hold the catalog.
+const RESERVED: &[&str] = &["guard", "secret", "proved", "lib"];
+
 fn unique_across(files: &Parsed) -> Vec<Diagnostic> {
     let mut errors = Vec::new();
     let mut modules: BTreeMap<&str, &str> = BTreeMap::new();
@@ -120,6 +123,11 @@ fn unique_across(files: &Parsed) -> Vec<Diagnostic> {
     for (source, file) in files {
         if let Some(first) = modules.insert(&file.module.text, &source.path) {
             let detail = format!("module `{}` is already declared in `{first}`", file.module.text);
+            errors.push(Diagnostic::new("E0210", detail).at(file.module.span).in_file(&source.path));
+        }
+        let has_code = !(file.ops.is_empty() && file.entities.is_empty());
+        if RESERVED.contains(&file.module.text.as_str()) || (file.module.text == "errors" && has_code) {
+            let detail = format!("module name `{}` is taken by the generated crate", file.module.text);
             errors.push(Diagnostic::new("E0210", detail).at(file.module.span).in_file(&source.path));
         }
         for name in &file.errors {

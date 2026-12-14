@@ -110,6 +110,11 @@ pub(crate) fn implies(a: Truth, b: impl FnOnce() -> Truth) -> Truth {
 pub(crate) fn holds(conditions: &[Truth]) -> bool {
     conditions.iter().all(|condition| *condition == Some(true))
 }
+
+/// For conditions that must not hold: every one is known to be false.
+pub(crate) fn none(conditions: &[Truth]) -> bool {
+    conditions.iter().all(|condition| *condition == Some(false))
+}
 ";
 
 /// How a contract variable reads in Rust, and whether it is a boolean.

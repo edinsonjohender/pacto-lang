@@ -16,6 +16,19 @@ pub struct Body {
     pub fresh: Vec<(String, Sort)>,
     /// What the contracts of the called operations say about those symbols.
     pub facts: Vec<String>,
+    /// Every call to another operation, in the order the body makes them.
+    pub calls: Vec<Call>,
+}
+
+/// One call to another operation, as the verifier sees it.
+#[derive(Debug, Clone)]
+pub struct Call {
+    pub callee: Operation,
+    /// Conditions under which the call is made.
+    pub when: Vec<String>,
+    /// One expression per input variable of the callee, and one symbol per output variable.
+    pub args: Vec<String>,
+    pub results: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -43,13 +56,13 @@ pub struct Check {
     pub detail: String,
 }
 
-struct Obligation {
-    code: &'static str,
-    node: String,
-    detail: String,
-    query: Query,
+pub(crate) struct Obligation {
+    pub(crate) code: &'static str,
+    pub(crate) node: String,
+    pub(crate) detail: String,
+    pub(crate) query: Query,
     /// Labels for `query.show`, in the same order.
-    labels: Vec<String>,
+    pub(crate) labels: Vec<String>,
 }
 
 pub fn sort(var: &Var) -> Sort {
@@ -245,7 +258,17 @@ pub fn verify_counted(op: &Operation, body: &Body, solver: &dyn Prover) -> (Vec<
     let count = found.len();
     let symbols: Vec<(String, Sort)> = consts(op).into_iter().chain(body.fresh.iter().cloned()).collect();
     let base: Vec<String> = assumptions(op).into_iter().chain(body.facts.iter().cloned()).collect();
-    (solve(&symbols, &base, found, solver), count)
+    let mut errors = solve(&symbols, &base, found, solver);
+    if !op.handles_secrets() {
+        return (errors, count);
+    }
+    // A second run of the same body, to compare with the first.
+    let (primed, facts, flows) = crate::flow::obligations(op, body, &base);
+    let flow_count = flows.len();
+    let symbols: Vec<(String, Sort)> = symbols.into_iter().chain(primed).collect();
+    let base: Vec<String> = base.into_iter().chain(facts).collect();
+    errors.extend(solve(&symbols, &base, flows, solver));
+    (errors, count + flow_count)
 }
 
 /// Condition under which evaluating `term` does not divide by zero; `None` if it never divides.

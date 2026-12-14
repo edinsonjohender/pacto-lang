@@ -91,6 +91,29 @@ fn entities(op: &Operation) -> String {
     )
 }
 
+/// What an operation with effects or secrets has to know beyond its contract.
+fn boundaries(op: &Operation) -> String {
+    let mut text = String::new();
+    if !op.hosts().is_empty() {
+        text.push_str(
+            "\n## Effects\nThis operation reaches the outside world only through `host`, its first parameter. Pass it as the first argument to every operation \
+             you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.\n",
+        );
+    }
+    if op.handles_secrets() {
+        let reveal = match op.reveals.is_empty() {
+            true => "Nothing about them may be revealed.".to_string(),
+            false => "The only thing that may be learned about them is the value of each `reveals` expression.".to_string(),
+        };
+        text.push_str(&format!(
+            "\n## Secrets\nThe inputs listed under `secret:` are secret. {reveal} The verifier runs your code twice with different secrets and the same \
+             public inputs: every output not listed under `secret:`, which error is returned, whether an operation that takes `host` is called and every \
+             argument it receives that is not secret must come out the same. Do not branch on a secret to decide any of those. No loops.\n"
+        ));
+    }
+    text
+}
+
 /// Minimal context: the contract of this operation and nothing about the rest of the project.
 pub fn prompt(request: &Request) -> String {
     let op = request.op;
@@ -104,12 +127,13 @@ pub fn prompt(request: &Request) -> String {
     };
     format!(
         "You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.\n\n\
-         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}\n## Rules\n{RULES}{errors_rule}\n\
+         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}{}\n## Rules\n{RULES}{errors_rule}\n\
          - At most {} lines and cyclomatic complexity {}.\n\n## Output\n{OUTPUT}\n{}",
         op.name,
         rustgen::contract(op).join("\n"),
         rustgen::signature(op),
         entities(op),
+        boundaries(op),
         dependencies(op),
         request.limits.max_lines,
         request.limits.max_complexity,

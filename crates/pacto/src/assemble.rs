@@ -9,6 +9,8 @@ use crate::session::{self, spec_hash, Record};
 use crate::{metrics, rustgen};
 use pacto_core::diag::Diagnostic;
 use pacto_core::ir::Operation;
+use pacto_core::project::Unit;
+use pacto_core::surface;
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -85,30 +87,27 @@ fn manifest(workspace: &Workspace) -> String {
 
 /// Every generated file, by path from the project root.
 pub(crate) fn files(workspace: &Workspace, bodies: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    let catalog = &workspace.project.errors;
+    let source = |name: &str| format!("impl/src/{name}.rs");
     let mut files = BTreeMap::new();
     let mut modules: Vec<String> = Vec::new();
-    if !catalog.is_empty() {
-        modules.push("errors".to_string());
-        files.insert(module_file("errors"), rustgen::errors_module(catalog));
-    }
-    let units = &workspace.project.units;
-    let guarded = units.iter().any(|unit| !unit.module.entities.is_empty());
-    if guarded {
-        files.insert(module_file("guard"), pacto_core::guard::RUNTIME.to_string());
-    }
-    for unit in units.iter().filter(|unit| !unit.module.ops.is_empty() || !unit.module.entities.is_empty()) {
+    let has_code = |unit: &&Unit| !(unit.module.ops.is_empty() && unit.module.entities.is_empty() && unit.module.externals.is_empty());
+    for unit in workspace.project.units.iter().filter(has_code) {
         let chosen: Vec<String> = unit.module.ops.iter().map(|op| bodies[&op.id].clone()).collect();
         modules.push(unit.module.id.clone());
-        files.insert(module_file(&unit.module.id), rustgen::crate_module(&unit.module, &chosen, catalog));
+        files.insert(module_file(&unit.module.id), surface::proved_module(&unit.module, &chosen));
+        files.insert(source(&unit.module.id), surface::public_module(&unit.module));
     }
-    files.insert("impl/src/lib.rs".to_string(), rustgen::crate_root(&modules, guarded));
+    files.insert(source("errors"), surface::errors_module(&workspace.project.errors));
+    files.insert(source("guard"), pacto_core::guard::RUNTIME.to_string());
+    files.insert(source("secret"), surface::SECRET.to_string());
+    files.insert(source("proved"), surface::proved_root(&modules));
+    files.insert(source("lib"), surface::crate_root(&modules));
     files.insert("impl/Cargo.toml".to_string(), manifest(workspace));
     files
 }
 
 fn write(root: &Path, files: &BTreeMap<String, String>, previous: &Lock) -> std::io::Result<()> {
-    std::fs::create_dir_all(root.join("impl/src"))?;
+    std::fs::create_dir_all(root.join("impl/src/proved"))?;
     for (file, text) in files {
         std::fs::write(root.join(file), text)?;
     }

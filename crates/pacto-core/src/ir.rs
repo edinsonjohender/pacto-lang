@@ -14,7 +14,14 @@ pub struct Module {
     /// The entities the module declares. Absent from the serialized form when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entities: Vec<Entity>,
+    /// Operations with a contract and no implementation here: the shell supplies them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub externals: Vec<Operation>,
     pub ops: Vec<Operation>,
+}
+
+fn is_false(flag: &bool) -> bool {
+    !flag
 }
 
 /// A record type: its fields, with the conditions of their types, and its invariants over the field names.
@@ -67,6 +74,13 @@ pub struct Operation {
     /// The operations this one may call, with their whole contract: an operation is
     /// understood, and hashed, without reading the rest of the module.
     pub uses: Vec<Operation>,
+    #[serde(skip_serializing_if = "is_false")]
+    pub external: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<String>,
+    /// What may be learned about the secret inputs from the public outputs.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub reveals: Vec<Clause>,
     pub requires: Vec<Clause>,
     pub ensures: Vec<Clause>,
     pub never: Vec<Clause>,
@@ -84,6 +98,9 @@ pub struct Var {
     pub refinements: Vec<Clause>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub part: Option<Part>,
+    /// Must not influence anything public.
+    #[serde(skip_serializing_if = "is_false")]
+    pub secret: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -121,6 +138,18 @@ impl Operation {
     }
 
     /// Every clause of the operation, wherever it is declared.
+    /// The modules whose external operations this one reaches: the hosts it needs to run.
+    pub fn hosts(&self) -> std::collections::BTreeSet<String> {
+        if self.external {
+            return [self.module().to_string()].into();
+        }
+        self.uses.iter().flat_map(Operation::hosts).collect()
+    }
+
+    pub fn handles_secrets(&self) -> bool {
+        self.inputs.iter().any(|var| var.secret)
+    }
+
     pub fn clauses(&self) -> impl Iterator<Item = &Clause> {
         let refinements = self.inputs.iter().chain(&self.outputs).flat_map(|var| &var.refinements);
         let errors = self.errors.iter().map(|case| &case.when);
@@ -233,7 +262,7 @@ fn scalar(world: &World, file: &ast::File, parent: &str, param: &ast::Param, nam
     };
     let conditions = alias.and_then(|def| def.refinement.as_ref()).into_iter().chain(&param.ty.refinement);
     let refinements = conditions.enumerate().map(|(i, expr)| clause(format!("{id}.where.{i}"), expr, name)).collect();
-    Var { id, name: name.to_string(), ty, refinements, part: None }
+    Var { id, name: name.to_string(), ty, refinements, part: None, secret: param.secret }
 }
 
 /// An invariant, with its field names replaced by what `rename` says.
@@ -302,6 +331,9 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
         inputs: op.inputs.iter().flat_map(|p| vars(world, file, &id, p)).collect(),
         outputs: op.outputs.iter().flat_map(|p| vars(world, file, &id, p)).collect(),
         uses: used(world, file, op),
+        external: op.external,
+        effects: op.effects.iter().map(|effect| effect.text.clone()).collect(),
+        reveals: clauses(&format!("{id}.reveals"), &op.reveals),
         requires: clauses(&format!("{id}.requires"), &op.requires),
         ensures: clauses(&format!("{id}.ensures"), &op.ensures),
         never: clauses(&format!("{id}.never"), &op.never),
@@ -322,7 +354,7 @@ pub fn lower(file: &ast::File) -> Module {
 
 /// Lowers an already checked file of a project: aliases and dependencies may come from other modules.
 pub fn lower_in(file: &ast::File, world: &World) -> Module {
-    let ops = file.ops.iter().map(|op| operation(world, file, op)).collect();
+    let lowered = |external: bool| file.ops.iter().filter(move |op| op.external == external).map(|op| operation(world, file, op)).collect();
     let entities = file.entities.iter().map(|def| entity(world, file, def)).collect();
-    Module { id: file.module.text.clone(), entities, ops }
+    Module { id: file.module.text.clone(), entities, externals: lowered(true), ops: lowered(false) }
 }
