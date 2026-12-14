@@ -12,6 +12,7 @@ pub const KEYWORDS: &[&str] = &[
     "grants",
     "quota",
     "non_atomic",
+    "observes",
     "extern",
     "effects",
     "reveals",

@@ -3,9 +3,13 @@ You are implementing one operation of a Pacto specification. A verifier, not a p
 ## Contract of `withdraw`
 effects: storage(write)
 quota: storage <= 2
+observes: found, balance = teller.read_balance(account)
+observes: saved = teller.write_balance(account, balance - amount)
 needs: teller.Session
 where: amount > 0 && amount <= 1000000000
 where: left <= 1000000000
+ensures: done == (found && balance >= amount && saved)
+ensures: done ==> left == balance - amount
 
 ## Rust signature
 pub fn withdraw<H: Host>(host: &mut H, account: u32, amount: u64) -> (bool, u64)
@@ -17,6 +21,12 @@ This operation reaches the outside world only through `host`, its first paramete
 This operation writes to storage. Use the result of every call that writes: it says whether the write happened.
 In one call, make at most one call to an operation whose contract says `effects: storage(write)`.
 Write only after every check that returns an error: on a path that returns an error nothing may have been written.
+
+## Observed
+The contract calls what `teller.read_balance` answers `found`, `balance`. Call `teller.read_balance` at most once on any path, with exactly these arguments: (account). Every `ensures` and `error` that mentions `found`, `balance` is about the answer of that call, so make the call before you decide them.
+
+## Observed
+The contract calls what `teller.write_balance` answers `saved`. Call `teller.write_balance` at most once on any path, with exactly these arguments: (account, balance - amount). Every `ensures` and `error` that mentions `saved` is about the answer of that call, so make the call before you decide them.
 
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.

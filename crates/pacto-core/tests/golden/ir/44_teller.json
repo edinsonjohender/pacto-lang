@@ -386,6 +386,85 @@
         "storage"
       ],
       "writes": true,
+      "observes": [
+        {
+          "op": "teller.read_balance",
+          "args": [
+            {
+              "id": "teller.withdraw.observes.read_balance.0",
+              "text": "account",
+              "term": {
+                "var": "account"
+              }
+            }
+          ],
+          "vars": [
+            {
+              "id": "teller.withdraw.found",
+              "name": "found",
+              "type": "bool",
+              "refinements": []
+            },
+            {
+              "id": "teller.withdraw.balance",
+              "name": "balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "teller.withdraw.balance.where.0",
+                  "text": "balance <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "teller.write_balance",
+          "args": [
+            {
+              "id": "teller.withdraw.observes.write_balance.0",
+              "text": "account",
+              "term": {
+                "var": "account"
+              }
+            },
+            {
+              "id": "teller.withdraw.observes.write_balance.1",
+              "text": "balance - amount",
+              "term": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          ],
+          "vars": [
+            {
+              "id": "teller.withdraw.saved",
+              "name": "saved",
+              "type": "bool",
+              "refinements": []
+            }
+          ]
+        }
+      ],
       "needs": [
         "teller.Session"
       ],
@@ -396,7 +475,78 @@
         }
       ],
       "requires": [],
-      "ensures": [],
+      "ensures": [
+        {
+          "id": "teller.withdraw.ensures.0",
+          "text": "done == (found && balance >= amount && saved)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "done"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "var": "found"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": ">=",
+                          "lhs": {
+                            "var": "balance"
+                          },
+                          "rhs": {
+                            "var": "amount"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "saved"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "teller.withdraw.ensures.1",
+          "text": "done ==> left == balance - amount",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "var": "done"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "var": "amount"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
       "never": [],
       "errors": []
     },
@@ -646,6 +796,85 @@
             "storage"
           ],
           "writes": true,
+          "observes": [
+            {
+              "op": "teller.read_balance",
+              "args": [
+                {
+                  "id": "teller.withdraw.observes.read_balance.0",
+                  "text": "account",
+                  "term": {
+                    "var": "account"
+                  }
+                }
+              ],
+              "vars": [
+                {
+                  "id": "teller.withdraw.found",
+                  "name": "found",
+                  "type": "bool",
+                  "refinements": []
+                },
+                {
+                  "id": "teller.withdraw.balance",
+                  "name": "balance",
+                  "type": "u64",
+                  "refinements": [
+                    {
+                      "id": "teller.withdraw.balance.where.0",
+                      "text": "balance <= 1000000000",
+                      "term": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "balance"
+                          },
+                          "rhs": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "op": "teller.write_balance",
+              "args": [
+                {
+                  "id": "teller.withdraw.observes.write_balance.0",
+                  "text": "account",
+                  "term": {
+                    "var": "account"
+                  }
+                },
+                {
+                  "id": "teller.withdraw.observes.write_balance.1",
+                  "text": "balance - amount",
+                  "term": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "var": "amount"
+                      }
+                    }
+                  }
+                }
+              ],
+              "vars": [
+                {
+                  "id": "teller.withdraw.saved",
+                  "name": "saved",
+                  "type": "bool",
+                  "refinements": []
+                }
+              ]
+            }
+          ],
           "needs": [
             "teller.Session"
           ],
@@ -656,7 +885,78 @@
             }
           ],
           "requires": [],
-          "ensures": [],
+          "ensures": [
+            {
+              "id": "teller.withdraw.ensures.0",
+              "text": "done == (found && balance >= amount && saved)",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "done"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": "&&",
+                          "lhs": {
+                            "var": "found"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": ">=",
+                              "lhs": {
+                                "var": "balance"
+                              },
+                              "rhs": {
+                                "var": "amount"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "saved"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "teller.withdraw.ensures.1",
+              "text": "done ==> left == balance - amount",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "var": "done"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "left"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "-",
+                          "lhs": {
+                            "var": "balance"
+                          },
+                          "rhs": {
+                            "var": "amount"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
           "never": [],
           "errors": []
         }

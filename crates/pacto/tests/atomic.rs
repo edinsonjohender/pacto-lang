@@ -26,6 +26,17 @@ fn run(name: &str, body: &str) -> Report {
     run_with(name, body, &Limits::default())
 }
 
+/// What `settle` says about the answers of its two writes. Some tests are about writing once, which that forbids.
+const SETTLE_SAYS: &str =
+    "  observes: entry = write_entry(id, amount)\n  observes: audited = write_audit(id)\n  ensures: saved == (entry && audited)\n";
+
+/// The ledger with a `settle` that promises nothing about what it returns.
+fn silent_ledger() -> String {
+    let text = std::fs::read_to_string(root().join("specs/valid/45_ledger.pacto")).unwrap();
+    assert!(text.contains(SETTLE_SAYS));
+    text.replace(SETTLE_SAYS, "")
+}
+
 fn found(report: &Report) -> Vec<(&str, &str)> {
     report.errors.iter().map(|e| (e.code, e.detail.as_str())).collect()
 }
@@ -80,8 +91,10 @@ fn a_contract_can_take_the_risk_and_is_told_when_it_did_not_need_to() {
     let both = "let entry: bool = write_entry(host, id, amount);\nlet audit: bool = write_audit(host, id);\nentry && audit";
     let taken = run("settle", both);
     assert!(taken.accepted() && taken.notes.is_empty(), "{taken:?}");
-    let once = run("settle", "write_entry(host, id, amount)");
-    assert!(once.accepted());
+    let module = pacto::compile(&silent_ledger()).unwrap();
+    let settle = module.ops.iter().find(|op| op.name == "settle").unwrap();
+    let once = judge(settle, "write_entry(host, id, amount)", &Solver::locate().unwrap(), &Limits::default());
+    assert!(once.accepted(), "{once:?}");
     assert_eq!(once.notes.iter().map(|note| note.code).collect::<Vec<_>>(), ["W0572"]);
 }
 
@@ -130,6 +143,7 @@ fn check_lists_every_exception_with_its_reason() {
         std::fs::write(fixtures.join("ledger").join(&name).join("1.rs"), last).unwrap();
     }
     std::fs::write(fixtures.join("ledger/settle/1.rs"), "write_entry(host, id, amount)\n").unwrap();
+    std::fs::write(dir.join("contracts/ledger.pacto"), silent_ledger()).unwrap();
     let built = assemble::build(&dir, &Options { fixtures: Some(fixtures), ..Options::default() });
     assert!(built.ok, "{}", built.text);
     let locked = commands::check(&dir, &Options { locked: true, ..Options::default() });
@@ -155,7 +169,7 @@ fn the_level_is_read_from_pacto_toml() {
 #[test]
 fn each_rule_has_its_own_exception() {
     // A `settle` that can also fail, written after both writes.
-    let text = std::fs::read_to_string(root().join("specs/valid/45_ledger.pacto")).unwrap();
+    let text = silent_ledger();
     let line = "  non_atomic: several_writes \"the audit record is advisory; an entry without one is repaired by the nightly job\"\n";
     assert!(text.contains(line));
     let late = "let entry: bool = write_entry(host, id, amount);\nlet audit: bool = write_audit(host, id);\nif amount > 500_000 {\n    return Err(SettleError::TooLarge);\n}\nOk(entry && audit)";
@@ -178,13 +192,13 @@ fn each_rule_has_its_own_exception() {
 #[test]
 fn what_a_write_answered_changes_something() {
     let ignored =
-        [("E0574", "nothing this operation returns or does depends on the result of `write_audit`: it says whether the write happened")];
+        ("E0574", "nothing this operation returns or does depends on the result of `write_audit`: it says whether the write happened");
     // Named so that the compiler does not complain, and never read.
     let named = "let entry: bool = write_entry(host, id, amount);\nlet _audit: bool = write_audit(host, id);\nentry";
-    assert_eq!(found(&run("settle", named)), ignored);
+    assert!(found(&run("settle", named)).contains(&ignored));
     // Read, in a way that changes nothing: what a model wrote when told only to use the result.
     let evaded = "if !write_entry(host, id, amount) {\n    return false;\n}\nlet audited = write_audit(host, id);\naudited || true";
-    assert_eq!(found(&run("settle", evaded)), ignored);
+    assert!(found(&run("settle", evaded)).contains(&ignored));
     // Listened to in what is returned, or in whether the next write is made.
     assert_eq!(
         run("settle", "let entry: bool = write_entry(host, id, amount);\nlet audit: bool = write_audit(host, id);\nentry && audit").errors,

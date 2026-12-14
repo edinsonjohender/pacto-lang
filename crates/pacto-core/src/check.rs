@@ -5,6 +5,8 @@ use crate::diag::Diagnostic;
 use crate::world::World;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod observes;
+
 /// Everything an operation can touch outside its inputs and outputs.
 pub const EFFECTS: &[&str] = &["time", "random", "network", "files", "storage", "secrets", "log"];
 
@@ -285,10 +287,16 @@ impl<'a> Checker<'a> {
         self.in_catalog(op);
         let inputs = self.params(&op.inputs);
         let outputs = self.params(&op.outputs);
+        let seen = self.observed(op, &inputs);
         let before = Scope { inputs: &inputs, outputs: &outputs, outputs_visible: false, value: None };
-        let after = Scope { inputs: &inputs, outputs: &outputs, outputs_visible: true, value: None };
-        for expr in op.requires.iter().chain(op.errors.iter().map(|e| &e.when)) {
+        // An error and a guarantee are decided after the body ran: they may speak of what it observed.
+        let late = Scope { inputs: &seen, outputs: &outputs, outputs_visible: false, value: None };
+        let after = Scope { inputs: &seen, outputs: &outputs, outputs_visible: true, value: None };
+        for expr in &op.requires {
             self.expect(expr, Ty::Bool, &before);
+        }
+        for case in &op.errors {
+            self.expect(&case.when, Ty::Bool, &late);
         }
         for expr in op.ensures.iter().chain(&op.never) {
             self.expect(expr, Ty::Bool, &after);

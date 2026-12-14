@@ -132,3 +132,29 @@ fn a_host_that_receives_a_secret_says_what_it_gives_back() {
         Vec::<&str>::new()
     );
 }
+
+#[test]
+fn an_observation_names_plain_public_results_of_a_host_it_uses() {
+    let head = "module m\nextern op now() -> (seconds: u64)\n  effects: time\nextern op peek(key: u32) -> (pin: secret u32)\n  effects: storage(read)\nop pure(a: u64) -> (r: u64)\n";
+    let errors = |clauses: &str| {
+        let text = format!("{head}op f(a: u64) -> (r: bool)\n  uses: now, peek, pure\n  effects: time, storage\n{clauses}");
+        let file = pacto_core::parser::parse(&text).unwrap();
+        pacto_core::check::check(&file).into_iter().map(|error| (error.code, error.detail)).collect::<Vec<_>>()
+    };
+    assert_eq!(errors("  observes: at = now()\n  ensures: r == (at > a)\n"), vec![]);
+    let detail = |clauses: &str| errors(clauses).into_iter().map(|(_, detail)| detail).next().unwrap_or_default();
+    assert_eq!(detail("  observes: at = clock()\n"), "`clock` is not listed under `uses`");
+    assert_eq!(detail("  observes: x = pure(a)\n"), "`pure` has a body: only what the outside answers is observed");
+    assert_eq!(
+        detail("  observes: at = now()\n  observes: again = now()\n"),
+        "`now` is observed twice: one call to it can be named, not two"
+    );
+    assert_eq!(detail("  observes: at, more = now()\n"), "`now` takes 0 argument(s) and returns 1 result(s)");
+    assert_eq!(
+        detail("  observes: pin = peek(7)\n"),
+        "`pin` would name a result that is secret or an entity: only plain public results are observed"
+    );
+    assert_eq!(errors("  observes: a = now()\n")[0].0, "E0202");
+    // What was observed is not known before the call: `requires` cannot speak of it.
+    assert_eq!(errors("  observes: at = now()\n  requires: at > 0\n"), [("E0201", "`at` is neither an input nor an output".to_string())]);
+}

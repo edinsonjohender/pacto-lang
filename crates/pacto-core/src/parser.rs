@@ -19,7 +19,7 @@ const LEVELS: &[&[BinOp]] = &[
 ];
 const COMPARISON_LEVEL: usize = 2;
 const CLAUSE_ORDER: &[&str] =
-    &["uses", "effects", "quota", "non_atomic", "needs", "grants", "requires", "reveals", "ensures", "never", "error"];
+    &["uses", "effects", "quota", "non_atomic", "observes", "needs", "grants", "requires", "reveals", "ensures", "never", "error"];
 
 pub fn parse(src: &str) -> Res<File> {
     let mut parser = Parser { tokens: lex(src)?, pos: 0 };
@@ -241,6 +241,7 @@ impl Parser {
             quotas: Vec::new(),
             modes: Vec::new(),
             non_atomic: Vec::new(),
+            observes: Vec::new(),
             inputs,
             outputs,
             uses: Vec::new(),

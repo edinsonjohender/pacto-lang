@@ -19,6 +19,7 @@ pub mod judge;
 pub mod lexer;
 pub mod limits;
 pub mod map;
+pub mod observe;
 pub mod parser;
 pub mod project;
 pub mod prompt;

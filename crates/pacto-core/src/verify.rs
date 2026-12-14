@@ -29,6 +29,8 @@ pub struct Call {
     /// One expression per input variable of the callee, and one symbol per output variable.
     pub args: Vec<String>,
     pub results: Vec<String>,
+    /// Symbols for what the callee observed of the outside while it ran.
+    pub seen: Vec<String>,
     /// Made inside a loop: how many times is not known.
     pub in_loop: bool,
 }
@@ -87,8 +89,9 @@ pub(crate) fn terms(clauses: &[Clause]) -> impl Iterator<Item = String> + '_ {
 
 /// What the implementation may take for granted: ranges, input refinements and `requires`.
 fn assumptions(op: &Operation) -> Vec<String> {
-    let mut facts: Vec<String> = op.inputs.iter().filter_map(range).collect();
-    facts.extend(op.inputs.iter().flat_map(|var| terms(&var.refinements)));
+    let known = || op.inputs.iter().chain(crate::observe::vars(op));
+    let mut facts: Vec<String> = known().filter_map(range).collect();
+    facts.extend(known().flat_map(|var| terms(&var.refinements)));
     facts.extend(terms(&op.requires));
     facts
 }
@@ -228,7 +231,7 @@ fn diagnose(obligation: Obligation, answer: Answer) -> Option<Diagnostic> {
 }
 
 fn consts(op: &Operation) -> Vec<(String, Sort)> {
-    op.inputs.iter().chain(&op.outputs).map(|var| (var.name.clone(), sort(var))).collect()
+    op.inputs.iter().chain(&op.outputs).chain(crate::observe::vars(op)).map(|var| (var.name.clone(), sort(var))).collect()
 }
 
 pub(crate) fn solve(consts: &[(String, Sort)], base: &[String], found: Vec<Obligation>, solver: &dyn Prover) -> Vec<Diagnostic> {
@@ -259,11 +262,13 @@ pub fn verify(op: &Operation, body: &Body, solver: &dyn Prover) -> Vec<Diagnosti
 pub fn verify_counted(op: &Operation, body: &Body, solver: &dyn Prover) -> (Vec<Diagnostic>, usize) {
     let mut found = obligations(op, body);
     found.extend(crate::atomic::obligations(op, body));
+    found.extend(crate::observe::obligations(op, body));
     let count = found.len();
     let symbols: Vec<(String, Sort)> = consts(op).into_iter().chain(body.fresh.iter().cloned()).collect();
-    let base: Vec<String> = assumptions(op).into_iter().chain(body.facts.iter().cloned()).collect();
+    let base: Vec<String> = assumptions(op).into_iter().chain(body.facts.iter().cloned()).chain(crate::observe::facts(op, body)).collect();
     let mut errors = crate::quota::unbounded(op, body);
     errors.extend(crate::atomic::unbounded(op, body));
+    errors.extend(crate::observe::unbounded(op, body));
     errors.extend(solve(&symbols, &base, found, solver));
     let (ignored, asked) = crate::depends::check(op, body, &symbols, &base, solver);
     errors.extend(ignored);

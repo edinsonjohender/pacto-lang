@@ -72,6 +72,8 @@ What was decided while building the MVP, and why.
 | Order of loads | By store name, then by key, at run time | Two operations over the same entries ask for them in one order, which is the usual way to avoid waiting on each other |
 | A least for an effect | `quota: effect >= N`, owed on every path, errors included | The case that asked for it is an audit record of every attempt; a least owed only on success would not say that |
 | Using the result of a write | Proved (`E0574`): two runs that differ only in what the write answered must differ in something a caller or the outside can see | A check on the shape of the body was tried first and a model got past it in one retry with `ok \|\| true`. A rule a generator is held to has to be a proof |
+| Speaking of the outside | `observes: name = extern(args)` names the answer of one call; the body must make that call at most once per path, with those arguments (`E0580`) | The alternative, passing the answer in as an input and leaving the call to the shell, moves the unproved code to the shell and loses "called at most once". Naming the call keeps both. A name per call, not a history of calls: enough for one clock reading or one write, not for two |
+| An observed call that is not made | The name is unconstrained on that path, so only clauses that do not depend on it can be proved | No separate "must call" rule: `quota: effect >= 1` already says that when it is wanted |
 | A chain of calls too deep to follow | Taken to write | Not knowing must never read as "does not write" |
 
 ## Still open

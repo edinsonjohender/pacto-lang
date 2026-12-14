@@ -9,7 +9,7 @@ use crate::world::World;
 use serde::Serialize;
 
 mod units;
-pub use units::{Atomic, Excuse, Load, Quota, Run, Save, Store};
+pub use units::{Atomic, Excuse, Load, Observed, Quota, Run, Save, Store};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Module {
@@ -91,6 +91,9 @@ pub struct Operation {
     /// May write to storage, itself or through what it uses.
     #[serde(skip_serializing_if = "is_false")]
     pub writes: bool,
+    /// What the outside answered, named by the contract.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub observes: Vec<Observed>,
     /// The rules on writes the contract leaves aside, each with its reason.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub non_atomic: Vec<Excuse>,
@@ -360,6 +363,7 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
         effects: op.effects.iter().map(|effect| effect.text.clone()).collect(),
         writes: world.writes(file, op),
         non_atomic: units::excuses(op),
+        observes: units::observed(world, file, &id, op),
         reveals: clauses(&format!("{id}.reveals"), &op.reveals),
         needs: op.needs.iter().filter_map(|name| world.capability(file, &name.text)).collect(),
         grants: op.grants.iter().filter_map(|name| world.capability(file, &name.text)).collect(),

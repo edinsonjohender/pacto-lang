@@ -99,7 +99,8 @@ impl<'a> Exec<'a> {
             return Err(outside(format!("`{}` passes {} arguments; `{name}` takes {params}", show(call), given.len())));
         }
         let args = self.flatten(&given, &op.inputs, state)?;
-        let bind = |goal: &str| verify::bind(&op.inputs, &args, goal);
+        let (known, values) = self.observed(op, &args);
+        let bind = |goal: &str| verify::bind(&known, &values, goal);
         let pre = verify::precondition(op);
         if pre != "true" {
             let detail = format!("`{}` may break the `requires` of `{name}`", show(call));
@@ -107,14 +108,42 @@ impl<'a> Exec<'a> {
         }
         let errors = op.errors.iter().enumerate().map(|(index, case)| (case.name.clone(), bind(&verify::error_condition(op, index))));
         let (ok, errors) = (bind(&verify::no_error(op)), errors.collect());
-        let outputs = self.results(op, &args);
+        let outputs = self.results(op, &known, &values);
         let results = outputs.iter().flatten().map(|(_, value)| value.smt.clone()).collect();
-        self.body.calls.push(verify::Call { callee: op.clone(), when: state.alive.clone(), args, results, in_loop: self.loops > 0 });
+        let seen = values[args.len()..].to_vec();
+        self.body.calls.push(verify::Call { callee: op.clone(), when: state.alive.clone(), args, results, seen, in_loop: self.loops > 0 });
         Ok(Called { op, error_enum: rustgen::error_enum_path(self.op, op), ok, errors, outputs })
     }
 
     /// Fresh symbols for the outputs of a call, constrained by the callee's contract.
-    pub(super) fn results(&mut self, op: &Operation, args: &[String]) -> Vec<Fields> {
+    /// What a callee's contract speaks of besides its outputs: its inputs, and what it observed of
+    /// the outside. The caller knows of each observation only what the host's contract promises.
+    fn observed(&mut self, op: &Operation, args: &[String]) -> (Vec<ir::Var>, Vec<String>) {
+        let (mut known, mut values) = (op.inputs.clone(), args.to_vec());
+        for seen in &op.observes {
+            self.calls += 1;
+            let mut symbols = Vec::new();
+            for var in &seen.vars {
+                let symbol = format!("{}#{}.{}", op.name, self.calls, var.name);
+                symbols.push(smt::name(&symbol));
+                if let Ty::Int(int) = ty_of(var.ty) {
+                    self.body.facts.push(in_range(&smt::name(&symbol), int));
+                }
+                self.body.fresh.push((symbol, verify::sort(var)));
+            }
+            if let Some(host) = op.uses.iter().find(|used| used.id == seen.op && used.errors.is_empty()) {
+                let given: Vec<String> = seen.args.iter().map(|clause| smt::term(&clause.term)).collect();
+                let promised = verify::bind(&host.outputs, &symbols, &verify::postcondition(host));
+                // The arguments may speak of what was observed before: bind everything known so far.
+                self.body.facts.push(verify::bind(&known, &values, &verify::bind(&host.inputs, &given, &promised)));
+            }
+            known.extend(seen.vars.iter().cloned());
+            values.extend(symbols);
+        }
+        (known, values)
+    }
+
+    pub(super) fn results(&mut self, op: &Operation, known: &[ir::Var], args: &[String]) -> Vec<Fields> {
         self.calls += 1;
         let mut outputs: Vec<Fields> = Vec::new();
         for slot in ir::slots(&op.outputs) {
@@ -133,7 +162,7 @@ impl<'a> Exec<'a> {
         let values: Vec<String> = outputs.iter().flatten().map(|(_, value)| value.smt.clone()).collect();
         let post = verify::bind(&op.outputs, &values, &verify::postcondition(op));
         let promise = format!("(=> (and {} {}) {post})", verify::precondition(op), verify::no_error(op));
-        self.body.facts.push(verify::bind(&op.inputs, args, &promise));
+        self.body.facts.push(verify::bind(known, args, &promise));
         outputs
     }
 

@@ -16,7 +16,9 @@ pub(crate) struct Second {
 impl Second {
     fn new(op: &Operation, body: &Body) -> Second {
         let secrets = op.inputs.iter().filter(|var| var.secret).map(|var| var.name.clone());
-        Second { symbols: secrets.chain(body.fresh.iter().map(|(name, _)| name.clone())).collect() }
+        // What the contract observed is an answer of the outside too: it may differ between the runs.
+        let answers = body.fresh.iter().map(|(name, _)| name.clone()).chain(crate::observe::vars(op).map(|var| var.name.clone()));
+        Second { symbols: secrets.chain(answers).collect() }
     }
 
     pub(crate) fn of(&self, text: &str) -> String {
@@ -122,7 +124,8 @@ impl Flow<'_> {
 /// The proof obligations of an operation that handles secrets, with the symbols and facts of the second run.
 pub(crate) fn obligations(op: &Operation, body: &Body, base: &[String]) -> (Vec<(String, Sort)>, Vec<String>, Vec<Obligation>) {
     let second = Second::new(op, body);
-    let sorts = op.inputs.iter().map(|var| (var.name.clone(), verify::sort(var))).chain(body.fresh.iter().cloned());
+    let named = op.inputs.iter().chain(crate::observe::vars(op)).map(|var| (var.name.clone(), verify::sort(var)));
+    let sorts = named.chain(body.fresh.iter().cloned());
     let primed = |(name, sort): (String, Sort)| second.symbols.contains(&name).then(|| (format!("{name}'"), sort));
     let consts: Vec<(String, Sort)> = sorts.filter_map(primed).collect();
     let mut facts = second.all(base);

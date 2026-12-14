@@ -2,7 +2,9 @@ You are implementing one operation of a Pacto specification. A verifier, not a p
 
 ## Contract of `post`
 effects: storage(write)
+observes: written = ledger.write_entry(id, amount)
 where: amount > 0 && amount <= 1000000
+ensures: saved ==> written
 error: TooLarge when amount > 500000
 
 ## Rust signature
@@ -17,6 +19,9 @@ This operation reaches the outside world only through `host`, its first paramete
 This operation writes to storage. Use the result of every call that writes: it says whether the write happened.
 In one call, make at most one call to an operation whose contract says `effects: storage(write)`.
 Write only after every check that returns an error: on a path that returns an error nothing may have been written.
+
+## Observed
+The contract calls what `ledger.write_entry` answers `written`. Call `ledger.write_entry` at most once on any path, with exactly these arguments: (id, amount). Every `ensures` and `error` that mentions `written` is about the answer of that call, so make the call before you decide them.
 
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.

@@ -37,10 +37,14 @@ fn unchanged(second: &Second, body: &Body) -> String {
 }
 
 /// Two questions about one call: can its result take two values at all, and if so, does anything change.
-fn asked(call: &Call, body: &Body) -> (Second, Vec<(String, Sort)>, [Query; 2]) {
-    let own = |name: &String| call.results.contains(&smt::name(name));
-    let second = Second { symbols: body.fresh.iter().map(|(name, _)| name.clone()).filter(own).collect() };
-    let primed = body.fresh.iter().filter(|(name, _)| own(name)).map(|(name, sort)| (format!("{name}'"), *sort)).collect();
+fn asked(op: &Operation, call: &Call, body: &Body) -> (Second, Vec<(String, Sort)>, [Query; 2]) {
+    // The answer of a call is its results and, for a callee with a body, what it observed on the way.
+    let own = |name: &String| call.results.contains(&smt::name(name)) || call.seen.contains(&smt::name(name));
+    // The names the contract gives to this call's results differ with them.
+    let differing: Vec<(String, Sort)> =
+        body.fresh.iter().filter(|(name, _)| own(name)).cloned().chain(crate::observe::symbols(op, &call.callee.id)).collect();
+    let second = Second { symbols: differing.iter().map(|(name, _)| name.clone()).collect() };
+    let primed = differing.iter().map(|(name, sort)| (format!("{name}'"), *sort)).collect();
     let fixed = smt::and(&call.results.iter().map(|result| second.same(result)).collect::<Vec<_>>());
     let query = |goal: String| Query { assumptions: Vec::new(), goal, show: Vec::new() };
     let queries = [query(fixed), query(unchanged(&second, body))];
@@ -60,7 +64,7 @@ pub(crate) fn check(
     // so nothing can be followed from its result. Such a write is already `E0570` unless excused.
     let writes: Vec<&Call> = body.calls.iter().filter(|call| call.callee.writes && !call.in_loop && op.writes && !op.external).collect();
     for call in &writes {
-        let (second, primed, queries) = asked(call, body);
+        let (second, primed, queries) = asked(op, call, body);
         let consts: Vec<(String, Sort)> = consts.iter().cloned().chain(primed).collect();
         let facts: Vec<String> = base.iter().cloned().chain(second.all(base)).collect();
         match solver.prove(&consts, &facts, &queries).as_deref() {

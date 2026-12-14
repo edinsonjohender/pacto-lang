@@ -34,11 +34,23 @@ impl Parser {
         Ok(QuotaDef { effect, at_least, bound })
     }
 
+    /// `at = now()`, `found, balance = read_balance(account)`
+    fn observe(&mut self) -> Res<Observe> {
+        let names = self.list(|parser| parser.ident("a name for what is observed"))?;
+        self.expect_sym("=")?;
+        let op = self.path("an external operation")?;
+        self.expect_sym("(")?;
+        let args = if self.peek() == &Tok::Sym(")") { Vec::new() } else { self.list(Self::expr)? };
+        self.expect_sym(")")?;
+        Ok(Observe { names, op, args })
+    }
+
     pub(super) fn clause(&mut self, keyword: &str, op: &mut Op) -> Res<()> {
         match keyword {
             "uses" => op.uses.extend(self.list(|parser| parser.path("an operation name"))?),
             "effects" => op.effects.extend(self.list(|parser| parser.effect(&mut op.modes))?),
             "non_atomic" => op.non_atomic.extend(self.list(Self::excuse)?),
+            "observes" => op.observes.push(self.observe()?),
             "needs" => op.needs.extend(self.list(|parser| parser.path("a capability"))?),
             "grants" => op.grants.extend(self.list(|parser| parser.path("a capability"))?),
             "quota" => op.quotas.extend(self.list(Self::quota)?),

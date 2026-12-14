@@ -113,6 +113,11 @@ pub fn contract(op: &Operation) -> Vec<String> {
         lines.extend((quota.min > 0).then(|| format!("quota: {} >= {}", quota.effect, quota.min)));
     }
     lines.extend(op.non_atomic.iter().map(|excuse| format!("non_atomic: {} \"{}\"", excuse.risk, excuse.reason)));
+    for seen in &op.observes {
+        let names: Vec<&str> = seen.vars.iter().map(|var| var.name.as_str()).collect();
+        let args: Vec<&str> = seen.args.iter().map(|clause| clause.text.as_str()).collect();
+        lines.push(format!("observes: {} = {}({})", names.join(", "), seen.op, args.join(", ")));
+    }
     for (label, capabilities) in [("needs", &op.needs), ("grants", &op.grants)] {
         if !capabilities.is_empty() {
             lines.push(format!("{label}: {}", capabilities.join(", ")));

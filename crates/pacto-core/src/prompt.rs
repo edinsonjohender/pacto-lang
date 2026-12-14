@@ -101,6 +101,17 @@ fn boundaries(op: &Operation) -> String {
         );
     }
     text.push_str(&storage(op));
+    for seen in &op.observes {
+        let names: Vec<String> = seen.vars.iter().map(|var| format!("`{}`", var.name)).collect();
+        let args: Vec<&str> = seen.args.iter().map(|clause| clause.text.as_str()).collect();
+        text.push_str(&format!(
+            "\n## Observed\nThe contract calls what `{0}` answers {1}. Call `{0}` at most once on any path, with exactly these arguments: ({2}). \
+             Every `ensures` and `error` that mentions {1} is about the answer of that call, so make the call before you decide them.\n",
+            seen.op,
+            names.join(", "),
+            args.join(", ")
+        ));
+    }
     if op.handles_secrets() {
         let reveal = match op.reveals.is_empty() {
             true => "Nothing about them may be revealed.".to_string(),

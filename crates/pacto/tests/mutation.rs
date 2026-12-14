@@ -177,7 +177,7 @@ fn a_changed_body_is_rejected_unless_it_still_meets_the_contract() {
                 // E05xx: the solver refuted an obligation. Anything else never reached it.
                 Some(error) => {
                     by_proof += usize::from(error.code.starts_with("E05"));
-                    if ["E0560", "E0570", "E0571", "E0574"].contains(&error.code) {
+                    if ["E0560", "E0570", "E0571", "E0574", "E0580"].contains(&error.code) {
                         *by_rule.entry(error.code).or_insert(0) += 1;
                     }
                 }

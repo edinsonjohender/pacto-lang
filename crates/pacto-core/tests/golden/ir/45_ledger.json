@@ -233,8 +233,84 @@
       "effects": [
         "storage"
       ],
+      "observes": [
+        {
+          "op": "ledger.read_entry",
+          "args": [
+            {
+              "id": "ledger.lookup.observes.read_entry.0",
+              "text": "id",
+              "term": {
+                "var": "id"
+              }
+            }
+          ],
+          "vars": [
+            {
+              "id": "ledger.lookup.found",
+              "name": "there",
+              "type": "bool",
+              "refinements": []
+            },
+            {
+              "id": "ledger.lookup.amount",
+              "name": "stored",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "ledger.lookup.amount.where.0",
+                  "text": "stored <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "stored"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "requires": [],
-      "ensures": [],
+      "ensures": [
+        {
+          "id": "ledger.lookup.ensures.0",
+          "text": "found == there && amount == stored",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "found"
+                  },
+                  "rhs": {
+                    "var": "there"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "var": "stored"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
       "never": [],
       "errors": []
     },
@@ -404,8 +480,53 @@
         "storage"
       ],
       "writes": true,
+      "observes": [
+        {
+          "op": "ledger.write_entry",
+          "args": [
+            {
+              "id": "ledger.post.observes.write_entry.0",
+              "text": "id",
+              "term": {
+                "var": "id"
+              }
+            },
+            {
+              "id": "ledger.post.observes.write_entry.1",
+              "text": "amount",
+              "term": {
+                "var": "amount"
+              }
+            }
+          ],
+          "vars": [
+            {
+              "id": "ledger.post.saved",
+              "name": "written",
+              "type": "bool",
+              "refinements": []
+            }
+          ]
+        }
+      ],
       "requires": [],
-      "ensures": [],
+      "ensures": [
+        {
+          "id": "ledger.post.ensures.0",
+          "text": "saved ==> written",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "var": "saved"
+              },
+              "rhs": {
+                "var": "written"
+              }
+            }
+          }
+        }
+      ],
       "never": [],
       "errors": [
         {
@@ -674,6 +795,55 @@
         "storage"
       ],
       "writes": true,
+      "observes": [
+        {
+          "op": "ledger.write_entry",
+          "args": [
+            {
+              "id": "ledger.settle.observes.write_entry.0",
+              "text": "id",
+              "term": {
+                "var": "id"
+              }
+            },
+            {
+              "id": "ledger.settle.observes.write_entry.1",
+              "text": "amount",
+              "term": {
+                "var": "amount"
+              }
+            }
+          ],
+          "vars": [
+            {
+              "id": "ledger.settle.saved",
+              "name": "entry",
+              "type": "bool",
+              "refinements": []
+            }
+          ]
+        },
+        {
+          "op": "ledger.write_audit",
+          "args": [
+            {
+              "id": "ledger.settle.observes.write_audit.0",
+              "text": "id",
+              "term": {
+                "var": "id"
+              }
+            }
+          ],
+          "vars": [
+            {
+              "id": "ledger.settle.saved",
+              "name": "audited",
+              "type": "bool",
+              "refinements": []
+            }
+          ]
+        }
+      ],
       "non_atomic": [
         {
           "risk": "several_writes",
@@ -681,7 +851,31 @@
         }
       ],
       "requires": [],
-      "ensures": [],
+      "ensures": [
+        {
+          "id": "ledger.settle.ensures.0",
+          "text": "saved == (entry && audited)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "saved"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "var": "entry"
+                  },
+                  "rhs": {
+                    "var": "audited"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
       "never": [],
       "errors": []
     },
@@ -834,6 +1028,55 @@
             "storage"
           ],
           "writes": true,
+          "observes": [
+            {
+              "op": "ledger.write_entry",
+              "args": [
+                {
+                  "id": "ledger.settle.observes.write_entry.0",
+                  "text": "id",
+                  "term": {
+                    "var": "id"
+                  }
+                },
+                {
+                  "id": "ledger.settle.observes.write_entry.1",
+                  "text": "amount",
+                  "term": {
+                    "var": "amount"
+                  }
+                }
+              ],
+              "vars": [
+                {
+                  "id": "ledger.settle.saved",
+                  "name": "entry",
+                  "type": "bool",
+                  "refinements": []
+                }
+              ]
+            },
+            {
+              "op": "ledger.write_audit",
+              "args": [
+                {
+                  "id": "ledger.settle.observes.write_audit.0",
+                  "text": "id",
+                  "term": {
+                    "var": "id"
+                  }
+                }
+              ],
+              "vars": [
+                {
+                  "id": "ledger.settle.saved",
+                  "name": "audited",
+                  "type": "bool",
+                  "refinements": []
+                }
+              ]
+            }
+          ],
           "non_atomic": [
             {
               "risk": "several_writes",
@@ -841,7 +1084,31 @@
             }
           ],
           "requires": [],
-          "ensures": [],
+          "ensures": [
+            {
+              "id": "ledger.settle.ensures.0",
+              "text": "saved == (entry && audited)",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "saved"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "var": "entry"
+                      },
+                      "rhs": {
+                        "var": "audited"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
           "never": [],
           "errors": []
         }

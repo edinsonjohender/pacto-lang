@@ -3,7 +3,10 @@ You are implementing one operation of a Pacto specification. A verifier, not a p
 ## Contract of `settle`
 effects: storage(write)
 non_atomic: several_writes "the audit record is advisory; an entry without one is repaired by the nightly job"
+observes: entry = ledger.write_entry(id, amount)
+observes: audited = ledger.write_audit(id)
 where: amount <= 1000000
+ensures: saved == (entry && audited)
 
 ## Rust signature
 pub fn settle<H: Host>(host: &mut H, id: u32, amount: u64) -> bool
@@ -15,6 +18,12 @@ This operation reaches the outside world only through `host`, its first paramete
 This operation writes to storage. Use the result of every call that writes: it says whether the write happened.
 The contract lets it write more than once: "the audit record is advisory; an entry without one is repaired by the nightly job".
 Write only after every check that returns an error: on a path that returns an error nothing may have been written.
+
+## Observed
+The contract calls what `ledger.write_entry` answers `entry`. Call `ledger.write_entry` at most once on any path, with exactly these arguments: (id, amount). Every `ensures` and `error` that mentions `entry` is about the answer of that call, so make the call before you decide them.
+
+## Observed
+The contract calls what `ledger.write_audit` answers `audited`. Call `ledger.write_audit` at most once on any path, with exactly these arguments: (id). Every `ensures` and `error` that mentions `audited` is about the answer of that call, so make the call before you decide them.
 
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.

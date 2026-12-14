@@ -2,14 +2,19 @@ You are implementing one operation of a Pacto specification. A verifier, not a p
 
 ## Contract of `is_expired`
 effects: time
+observes: at = vault.now()
 where: issued <= 4000000000
 where: ttl <= 86400
+ensures: expired == (at - issued > ttl)
 
 ## Rust signature
 pub fn is_expired<H: Host>(host: &mut H, issued: u64, ttl: u64) -> bool
 
 ## Effects
 This operation reaches the outside world only through `host`, its first parameter. Pass it as the first argument to every operation you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.
+
+## Observed
+The contract calls what `vault.now` answers `at`. Call `vault.now` at most once on any path, with exactly these arguments: (). Every `ensures` and `error` that mentions `at` is about the answer of that call, so make the call before you decide them.
 
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.

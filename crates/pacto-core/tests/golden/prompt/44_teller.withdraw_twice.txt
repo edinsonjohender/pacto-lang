@@ -25,9 +25,13 @@ An operation that can fail returns a `Result`: handle it with `match callee(..) 
 pub fn withdraw<H: Host>(host: &mut H, account: u32, amount: u64) -> (bool, u64)
 effects: storage(write)
 quota: storage <= 2
+observes: found, balance = teller.read_balance(account)
+observes: saved = teller.write_balance(account, balance - amount)
 needs: teller.Session
 where: amount > 0 && amount <= 1000000000
 where: left <= 1000000000
+ensures: done == (found && balance >= amount && saved)
+ensures: done ==> left == balance - amount
 
 ## Rules
 - Write only the function body. The signature is fixed.

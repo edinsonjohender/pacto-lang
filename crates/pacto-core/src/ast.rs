@@ -164,6 +164,14 @@ pub struct Excuse {
     pub reason: Name,
 }
 
+/// `at = now()`: the results of one call to an external operation, named.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Observe {
+    pub names: Vec<Name>,
+    pub op: Name,
+    pub args: Vec<Expr>,
+}
+
 /// `effect <= N`, or `effect >= N` when `at_least`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuotaDef {
@@ -188,6 +196,8 @@ pub struct Op {
     /// Capabilities a caller must hold, and capabilities handed out when outputs are returned.
     pub needs: Vec<Name>,
     pub grants: Vec<Name>,
+    /// What the outside answered, given a name so the clauses that follow can speak of it.
+    pub observes: Vec<Observe>,
     /// How many uses of an effect one call may, or must, make.
     pub quotas: Vec<QuotaDef>,
     pub inputs: Vec<Param>,

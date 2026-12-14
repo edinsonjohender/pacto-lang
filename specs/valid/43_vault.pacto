@@ -17,9 +17,12 @@ op mask(pin: secret u32) -> (masked: secret u32, digits: u8)
   ensures: masked == pin % 100
   ensures: digits == 4
 
+// `at` is what the clock answered: the contract can now say what `expired` means.
 op is_expired(issued: u64 where value <= 4_000_000_000, ttl: u64 where value <= 86_400) -> (expired: bool)
   uses: now
   effects: time
+  observes: at = now()
+  ensures: expired == (at - issued > ttl)
 
 // Records every attempt. The audit log receives the outcome, never the pin.
 op login(pin: secret u32, stored: secret u32, tries: u8 where value < 3) -> (left: u8)

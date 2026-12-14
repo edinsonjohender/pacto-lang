@@ -364,8 +364,70 @@
       "effects": [
         "time"
       ],
+      "observes": [
+        {
+          "op": "vault.now",
+          "args": [],
+          "vars": [
+            {
+              "id": "vault.is_expired.seconds",
+              "name": "at",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "vault.is_expired.seconds.where.0",
+                  "text": "at <= 4000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "at"
+                      },
+                      "rhs": {
+                        "int": 4000000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "requires": [],
-      "ensures": [],
+      "ensures": [
+        {
+          "id": "vault.is_expired.ensures.0",
+          "text": "expired == (at - issued > ttl)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "expired"
+              },
+              "rhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "at"
+                      },
+                      "rhs": {
+                        "var": "issued"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "ttl"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
       "never": [],
       "errors": []
     },

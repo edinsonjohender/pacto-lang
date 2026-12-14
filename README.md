@@ -118,6 +118,7 @@ Either way the model sees only the contract of the operation it is implementing 
 | `secret` / `reveals` | Values that must not influence anything public, and the one thing that may be learned about them |
 | `quota` | Proved bounds on how many times one call uses an effect: at most, and at least |
 | `storage(read)` / `storage(write)`, `non_atomic` | An operation that writes does it at most once and never before an error, unless the contract leaves that rule aside with a reason. The result of a write must be used |
+| `observes` | A name for what the outside answered (the clock, a read, a write), so `ensures` and `error` can say what the operation does with it |
 | `store` / `atomic op` | Entities found by key, and operations with no body that Pacto writes around one proved operation: load, run, save, in one transaction |
 | `capability` / `needs` / `grants` | Something a caller has to hold to invoke an operation, and the operations that hand it out |
 

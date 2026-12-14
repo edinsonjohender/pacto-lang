@@ -231,3 +231,12 @@ The same page describes `{:extern}` as a way to link to external code and says n
 
 **R50. PostgreSQL: Read Committed is the default, and stricter levels must be retried.** Confirmed (page read on 2026-12-14). "`Read Committed` is the default isolation level in PostgreSQL." "In effect, a `SELECT` query sees a snapshot of the database as of the instant the query begins to run." For Repeatable Read and Serializable: "applications using this level must be prepared to retry transactions due to serialization failures." The page does not use the words "lost update"; that a value read in one statement may be stale when a later statement writes it is an inference from the snapshot-per-command rule, not a quote.
 <https://www.postgresql.org/docs/current/transaction-iso.html>
+
+**R51. Verus: `external_body` trusts the specification and skips the body.** Confirmed (page read on 2026-12-14). `#[verifier::external_body]`: "Tells Verus to only consider the function definition but not the function body, trusting that it correctly satisfies its specification." `#[verifier::external]`: "Tells Verus to ignore the given item. Verus will error if any verified code attempts to reference the given item." The page has no section on `assume_specification`; it was not read.
+<https://verus-lang.github.io/verus/guide/reference-attributes.html>
+
+**R52. Kani: `kani::any()` is a nondeterministic value.** Confirmed (page read on 2026-12-14). "create nondeterministic (also called symbolic) values using `kani::any()`". "`kani::any()` should not produce values that are invalid for the type". The stubbing page (`reference/stubbing.html`) answered 404 and was not read: nothing is claimed about Kani stubs.
+<https://model-checking.github.io/kani/tutorial-nondeterministic-variables.html>
+
+**R53. Dafny: body-less methods, `{:extern}`, ghost variables.** Not confirmed. The reference manual was fetched on 2026-12-14 but only its first part was read verbatim; sections 8.15.4 ("Body-less methods, functions, loops, and aggregate statements") and 11.1.4 (`{:extern}`) were not reached. The only verbatim sentence found: "Each language provides a basic Foreign Function Interface (through uses of `:extern`) and a supporting runtime library." Anything this project says about Dafny assuming the specification of a body-less method, or about ghost variables being erased, is from memory.
+<https://dafny.org/dafny/DafnyRef/DafnyRef>

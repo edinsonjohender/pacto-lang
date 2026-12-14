@@ -77,6 +77,26 @@ pub struct Excuse {
     pub reason: String,
 }
 
+/// The results of one call to an external operation, under the names the contract gives them.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Observed {
+    /// The external operation, as `module.name`.
+    pub op: String,
+    /// What it is called with, over the inputs of the operation that observes.
+    pub args: Vec<Clause>,
+    pub vars: Vec<Var>,
+}
+
+pub(super) fn observed(world: &World, file: &ast::File, op_id: &str, op: &ast::Op) -> Vec<Observed> {
+    let one = |seen: &ast::Observe| {
+        let (home, host) = world.op(file, &seen.op.text)?;
+        let vars = seen.names.iter().zip(&host.outputs).map(|(name, param)| scalar(world, home, op_id, param, &name.text)).collect();
+        let args = clauses(&format!("{op_id}.observes.{}", host.name.text), &seen.args);
+        Some(Observed { op: format!("{}.{}", home.module.text, host.name.text), args, vars })
+    };
+    op.observes.iter().filter_map(one).collect()
+}
+
 pub(super) fn excuses(op: &ast::Op) -> Vec<Excuse> {
     op.non_atomic.iter().map(|excuse| Excuse { risk: excuse.risk.text.clone(), reason: excuse.reason.text.clone() }).collect()
 }

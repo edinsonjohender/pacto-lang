@@ -37,6 +37,7 @@ clause     := "uses" ":" name ("," name)*
             | "effects" ":" EFFECT ("," EFFECT)*
             | "quota" ":" bound ("," bound)*
             | "non_atomic" ":" excuse ("," excuse)*
+            | "observes" ":" IDENT ("," IDENT)* "=" name "(" (expr ("," expr)*)? ")"
 bound      := EFFECT ("<=" | ">=") INTEGER
 excuse     := ("several_writes" | "write_before_error") STRING   // the rule left aside, and a reason in double quotes, on one line
             | "needs" ":" name ("," name)*
@@ -196,7 +197,34 @@ A call that writes returns something, and the operation has to listen to it (`E0
 - A call inside a loop is not asked about: what a loop assigns is replaced by "any turn of the loop", so nothing can be followed from it. Such a write is `E0570` unless `several_writes` is left aside.
 - Listening is not the same as doing the right thing with the answer. `!ok` passes.
 
-What this does not give: a transaction. One write that fails is still a failed write, two operations called one after the other by the shell are two writes, and nothing is said about two callers at once.
+### What the outside answered
+
+A contract can give a name to the answer of one call to an external operation, and then say what the operation does with it:
+
+```
+op is_expired(issued: u64 where value <= 4_000_000_000, ttl: u64 where value <= 86_400) -> (expired: bool)
+  uses: now
+  effects: time
+  observes: at = now()
+  ensures: expired == (at - issued > ttl)
+
+op withdraw(account: u32, amount: u64 where value > 0 && value <= 1_000_000_000) -> (done: bool, left: u64 where value <= 1_000_000_000)
+  uses: read_balance, write_balance
+  effects: storage
+  observes: found, balance = read_balance(account)
+  observes: saved = write_balance(account, balance - amount)
+  ensures: done == (found && balance >= amount && saved)
+```
+
+- One name per result of the external operation, in order. The names can be used in `ensures`, `never` and `error ... when`, and in the arguments of a later `observes`. Not in `requires`: nothing was answered before the call.
+- The names carry the types and the `where` of the external operation's outputs, which are assumed. That is the trust placed in the shell, the same as for any `extern`.
+- The body may call the observed operation at most once on any path, with exactly the arguments written in the contract, and not inside a loop (`E0580`).
+- Where the body makes the call, the name is its answer. On a path where it does not, the name stands for any value: a clause that depends on it there cannot be proved, and one that does not is unaffected. In `withdraw`, a path that returns before writing proves `done == (... && saved)` only because the rest of the conjunction is already false.
+- A caller of `is_expired` knows the same contract with `at` standing for some answer of `now`: only what the contract of `now` promises about it.
+- What is observed is public. A secret result cannot be named, and neither can an entity (`E0470`).
+- Each external operation can be observed once per contract, and only external operations can: two readings of the clock, or the answer of an operation with a body, cannot be named.
+
+What none of this gives: a transaction. One write that fails is still a failed write, two operations called one after the other by the shell are two writes, and nothing is said about two callers at once.
 
 ## Stores and atomic operations
 
