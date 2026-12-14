@@ -1,0 +1,7 @@
+module payments
+
+// Splits a total between two parties; if it is odd, the first gets the extra unit.
+op halve(total: u64) -> (a: u64, b: u64)
+  ensures: a + b == total
+  ensures: a >= b
+  ensures: a - b <= 1

@@ -1,0 +1,7 @@
+module payments
+
+// Three installments: the first absorbs what does not divide evenly.
+op three_installments(total: u64) -> (first: u64, other: u64)
+  ensures: first + 2 * other == total
+  ensures: first >= other
+  ensures: first - other < 3

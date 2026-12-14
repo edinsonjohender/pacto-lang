@@ -1,0 +1,9 @@
+module payments
+
+type Amount = u64 where value > 0 && value <= 1_000_000_000_000
+type BasisPoints = u64 where value <= 10_000
+
+// Splits an amount into net and fee without losing or creating money.
+op split_fee(amount: Amount, rate: BasisPoints) -> (net: u64, fee: u64)
+  ensures: net + fee == amount
+  ensures: fee == amount * rate / 10_000

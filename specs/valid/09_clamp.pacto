@@ -1,0 +1,7 @@
+module payments
+
+op clamp(amount: u64, lowest: u64, highest: u64) -> (r: u64, adjusted: bool)
+  requires: lowest <= highest
+  ensures: r >= lowest && r <= highest
+  ensures: (amount >= lowest && amount <= highest) ==> r == amount
+  ensures: adjusted == (r != amount)

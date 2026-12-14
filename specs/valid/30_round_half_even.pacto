@@ -1,0 +1,7 @@
+module payments
+
+// Thousandths to cents with banker's rounding: ties go to the even cent.
+op round_half_even(milli: u64 where value <= 1_000_000_000_000_000) -> (cents: u64)
+  ensures: milli % 10 < 5 ==> cents == milli / 10
+  ensures: milli % 10 > 5 ==> cents == milli / 10 + 1
+  ensures: milli % 10 == 5 ==> cents % 2 == 0 && (cents == milli / 10 || cents == milli / 10 + 1)

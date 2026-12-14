@@ -1,0 +1,5 @@
+module payments
+
+op abs_amount(x: i64) -> (r: u64)
+  ensures: x >= 0 ==> r == x
+  ensures: x < 0 ==> r == -x

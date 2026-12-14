@@ -1,0 +1,7 @@
+module payments
+
+op credit(balance: u64, amount: u64 where value > 0, limit: u64) -> (updated: u64)
+  requires: balance <= limit
+  ensures: updated == balance + amount
+  ensures: updated <= limit
+  error: LimitExceeded when balance + amount > limit

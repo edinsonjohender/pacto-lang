@@ -1,0 +1,1 @@
+tokens + elapsed * rate

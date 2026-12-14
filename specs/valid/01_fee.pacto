@@ -1,0 +1,9 @@
+module payments
+
+type Amount = u64 where value > 0 && value <= 1_000_000_000_000
+type BasisPoints = u64 where value <= 10_000
+
+// Fee in basis points (1 basis point = 0.01 %), rounded down.
+op fee(amount: Amount, rate: BasisPoints) -> (f: u64)
+  ensures: f == amount * rate / 10_000
+  ensures: f <= amount

@@ -1,0 +1,3 @@
+module payments
+op f(a: u64, a: u64) -> (r: u64)
+  ensures: r == a

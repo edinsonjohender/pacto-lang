@@ -1,0 +1,6 @@
+module tiered_pricing
+
+// Each unit costs one more than the previous one (1, 2, 3, ...): how many fit in a budget.
+op units_affordable(budget: u64 where value <= 1_000_000) -> (units: u64)
+  ensures: units * (units + 1) / 2 <= budget
+  ensures: budget < (units + 1) * (units + 2) / 2

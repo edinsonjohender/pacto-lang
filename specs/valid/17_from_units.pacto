@@ -1,0 +1,5 @@
+module payments
+
+op from_units(units: u64, cents: u64 where value < 100) -> (total: u64)
+  ensures: total == units * 100 + cents
+  error: Overflow when units * 100 + cents > 18_446_744_073_709_551_615

@@ -1,0 +1,14 @@
+module grid
+
+type Coordinate = i64 where value >= -1_000_000_000 && value <= 1_000_000_000
+
+op distance(a: Coordinate, b: Coordinate) -> (d: u64)
+  ensures: a >= b ==> d == a - b
+  ensures: a < b ==> d == b - a
+
+op manhattan(x1: Coordinate, y1: Coordinate, x2: Coordinate, y2: Coordinate) -> (d: u64)
+  uses: distance
+  ensures: (x1 >= x2 && y1 >= y2) ==> d == x1 - x2 + y1 - y2
+  ensures: (x1 >= x2 && y1 < y2) ==> d == x1 - x2 + y2 - y1
+  ensures: (x1 < x2 && y1 >= y2) ==> d == x2 - x1 + y1 - y2
+  ensures: (x1 < x2 && y1 < y2) ==> d == x2 - x1 + y2 - y1

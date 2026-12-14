@@ -1,0 +1,284 @@
+//! Tokens → syntax tree. Stops at the first error.
+
+use crate::ast::*;
+use crate::diag::{Diagnostic, Span};
+use crate::lexer::{lex, Tok, Token};
+
+type Res<T> = Result<T, Diagnostic>;
+
+/// Binary precedence levels, loosest first.
+const LEVELS: &[&[BinOp]] = &[
+    &[BinOp::Or],
+    &[BinOp::And],
+    &[BinOp::Eq, BinOp::Ne, BinOp::Le, BinOp::Ge, BinOp::Lt, BinOp::Gt],
+    &[BinOp::Add, BinOp::Sub],
+    &[BinOp::Mul, BinOp::Div, BinOp::Rem],
+];
+const COMPARISON_LEVEL: usize = 2;
+const CLAUSE_ORDER: &[&str] = &["uses", "requires", "ensures", "never", "error"];
+
+pub fn parse(src: &str) -> Res<File> {
+    let mut parser = Parser { tokens: lex(src)?, pos: 0 };
+    parser.file()
+}
+
+/// A lone expression, as written in a loop annotation.
+pub fn parse_expr(src: &str) -> Res<Expr> {
+    let mut parser = Parser { tokens: lex(src)?, pos: 0 };
+    let expr = parser.expr()?;
+    if parser.peek() == &Tok::Eof {
+        Ok(expr)
+    } else {
+        Err(parser.unexpected("the end of the expression"))
+    }
+}
+
+struct Parser {
+    tokens: Vec<Token>,
+    pos: usize,
+}
+
+impl Parser {
+    fn peek(&self) -> &Tok {
+        &self.tokens[self.pos].tok
+    }
+
+    fn span(&self) -> Span {
+        self.tokens[self.pos].span
+    }
+
+    fn bump(&mut self) -> Tok {
+        let tok = self.tokens[self.pos].tok.clone();
+        if tok != Tok::Eof {
+            self.pos += 1;
+        }
+        tok
+    }
+
+    fn unexpected(&self, expected: &str) -> Diagnostic {
+        let found = match self.peek() {
+            Tok::Ident(name) => format!("`{name}`"),
+            Tok::Int(value) => format!("`{value}`"),
+            Tok::Kw(text) | Tok::Sym(text) => format!("`{text}`"),
+            Tok::Eof => "end of file".to_string(),
+        };
+        Diagnostic::new("E0102", format!("expected {expected}, found {found}")).at(self.span())
+    }
+
+    fn eat(&mut self, tok: &Tok) -> bool {
+        let found = self.peek() == tok;
+        if found {
+            self.bump();
+        }
+        found
+    }
+
+    fn expect_sym(&mut self, symbol: &'static str) -> Res<()> {
+        if self.eat(&Tok::Sym(symbol)) {
+            Ok(())
+        } else {
+            Err(self.unexpected(&format!("`{symbol}`")))
+        }
+    }
+
+    fn expect_kw(&mut self, keyword: &'static str) -> Res<()> {
+        if self.eat(&Tok::Kw(keyword)) {
+            Ok(())
+        } else {
+            Err(self.unexpected(&format!("`{keyword}`")))
+        }
+    }
+
+    fn ident(&mut self, what: &str) -> Res<Name> {
+        let span = self.span();
+        match self.peek().clone() {
+            Tok::Ident(text) => {
+                self.bump();
+                Ok(Name { text, span })
+            }
+            _ => Err(self.unexpected(what)),
+        }
+    }
+
+    fn file(&mut self) -> Res<File> {
+        self.expect_kw("module")?;
+        let module = self.ident("a module name")?;
+        let mut file = File { module, types: Vec::new(), ops: Vec::new() };
+        loop {
+            match self.peek() {
+                Tok::Kw("type") => file.types.push(self.type_def()?),
+                Tok::Kw("op") => file.ops.push(self.op()?),
+                Tok::Eof => return Ok(file),
+                _ => return Err(self.unexpected("`type` or `op`")),
+            }
+        }
+    }
+
+    fn refinement(&mut self) -> Res<Option<Expr>> {
+        if self.eat(&Tok::Kw("where")) {
+            self.expr().map(Some)
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn type_def(&mut self) -> Res<TypeDef> {
+        self.expect_kw("type")?;
+        let name = self.ident("a type name")?;
+        self.expect_sym("=")?;
+        let base_name = self.ident("a base type")?;
+        let Some(base) = Base::parse(&base_name.text) else {
+            let detail = format!("`{}` is not a base type", base_name.text);
+            return Err(Diagnostic::new("E0206", detail).at(base_name.span));
+        };
+        Ok(TypeDef { name, base, refinement: self.refinement()? })
+    }
+
+    fn type_ref(&mut self) -> Res<TypeRef> {
+        let name = self.ident("a type")?;
+        let type_name = match Base::parse(&name.text) {
+            Some(base) => TypeName::Base(base),
+            None => TypeName::Alias(name.text),
+        };
+        Ok(TypeRef { name: type_name, refinement: self.refinement()?, span: name.span })
+    }
+
+    fn params(&mut self) -> Res<Vec<Param>> {
+        let mut params = Vec::new();
+        loop {
+            let name = self.ident("a parameter name")?;
+            self.expect_sym(":")?;
+            params.push(Param { name, ty: self.type_ref()? });
+            if !self.eat(&Tok::Sym(",")) {
+                return Ok(params);
+            }
+        }
+    }
+
+    fn op(&mut self) -> Res<Op> {
+        self.expect_kw("op")?;
+        let name = self.ident("an operation name")?;
+        self.expect_sym("(")?;
+        let inputs = if self.peek() == &Tok::Sym(")") { Vec::new() } else { self.params()? };
+        self.expect_sym(")")?;
+        self.expect_sym("->")?;
+        self.expect_sym("(")?;
+        let outputs = self.params()?;
+        self.expect_sym(")")?;
+        let mut op = Op {
+            name,
+            inputs,
+            outputs,
+            uses: Vec::new(),
+            requires: Vec::new(),
+            ensures: Vec::new(),
+            never: Vec::new(),
+            errors: Vec::new(),
+        };
+        self.clauses(&mut op)?;
+        Ok(op)
+    }
+
+    fn clauses(&mut self, op: &mut Op) -> Res<()> {
+        let mut last_rank = 0;
+        while let Tok::Kw(keyword) = *self.peek() {
+            let Some(rank) = CLAUSE_ORDER.iter().position(|k| *k == keyword) else { break };
+            if rank < last_rank {
+                let detail = format!("`{keyword}` must come before `{}`", CLAUSE_ORDER[last_rank]);
+                return Err(Diagnostic::new("E0103", detail).at(self.span()));
+            }
+            last_rank = rank;
+            self.bump();
+            self.expect_sym(":")?;
+            self.clause(keyword, op)?;
+        }
+        Ok(())
+    }
+
+    fn clause(&mut self, keyword: &str, op: &mut Op) -> Res<()> {
+        match keyword {
+            "uses" => loop {
+                op.uses.push(self.ident("an operation name")?);
+                if !self.eat(&Tok::Sym(",")) {
+                    break;
+                }
+            },
+            "requires" => op.requires.push(self.expr()?),
+            "ensures" => op.ensures.push(self.expr()?),
+            "never" => op.never.push(self.expr()?),
+            _ => {
+                let name = self.ident("an error name")?;
+                self.expect_kw("when")?;
+                op.errors.push(ErrorCase { name, when: self.expr()? });
+            }
+        }
+        Ok(())
+    }
+
+    fn expr(&mut self) -> Res<Expr> {
+        let lhs = self.binary(0)?;
+        if !self.eat(&Tok::Sym("==>")) {
+            return Ok(lhs);
+        }
+        let rhs = self.expr()?;
+        Ok(binary(BinOp::Implies, lhs, rhs))
+    }
+
+    fn operator_at(&self, level: usize) -> Option<BinOp> {
+        let Tok::Sym(symbol) = self.peek() else { return None };
+        LEVELS[level].iter().copied().find(|op| op.symbol() == *symbol)
+    }
+
+    fn binary(&mut self, level: usize) -> Res<Expr> {
+        if level == LEVELS.len() {
+            return self.unary();
+        }
+        let mut lhs = self.binary(level + 1)?;
+        while let Some(op) = self.operator_at(level) {
+            self.bump();
+            let rhs = self.binary(level + 1)?;
+            lhs = binary(op, lhs, rhs);
+            if level == COMPARISON_LEVEL {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
+
+    fn unary(&mut self) -> Res<Expr> {
+        let span = self.span();
+        let op = match self.peek() {
+            Tok::Sym("!") => UnOp::Not,
+            Tok::Sym("-") => UnOp::Neg,
+            _ => return self.atom(),
+        };
+        self.bump();
+        let operand = self.unary()?;
+        Ok(Expr { kind: ExprKind::Unary(op, Box::new(operand)), span })
+    }
+
+    fn atom(&mut self) -> Res<Expr> {
+        let span = self.span();
+        let kind = match self.peek().clone() {
+            Tok::Int(value) => ExprKind::Int(value),
+            Tok::Kw("true") => ExprKind::Bool(true),
+            Tok::Kw("false") => ExprKind::Bool(false),
+            Tok::Kw("value") => ExprKind::Value,
+            Tok::Ident(name) => ExprKind::Var(name),
+            Tok::Sym("(") => {
+                self.bump();
+                let inner = self.expr()?;
+                self.expect_sym(")")?;
+                return Ok(inner);
+            }
+            _ => return Err(self.unexpected("an expression")),
+        };
+        self.bump();
+        Ok(Expr { kind, span })
+    }
+}
+
+fn binary(op: BinOp, lhs: Expr, rhs: Expr) -> Expr {
+    let span = lhs.span;
+    Expr { kind: ExprKind::Binary(op, Box::new(lhs), Box::new(rhs)), span }
+}

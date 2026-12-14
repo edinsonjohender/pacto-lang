@@ -1,0 +1,128 @@
+//! Text → tokens.
+
+use crate::diag::{Diagnostic, Span};
+
+pub const KEYWORDS: &[&str] =
+    &["module", "type", "op", "where", "value", "uses", "requires", "ensures", "never", "error", "when", "true", "false"];
+
+/// Longest first, so that `==>` wins over `==`.
+const SYMBOLS: &[&str] =
+    &["==>", "==", "!=", "<=", ">=", "&&", "||", "->", "(", ")", ",", ":", "=", "<", ">", "+", "-", "*", "/", "%", "!"];
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Tok {
+    Ident(String),
+    Int(u64),
+    Kw(&'static str),
+    Sym(&'static str),
+    Eof,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Token {
+    pub tok: Tok,
+    pub span: Span,
+}
+
+struct Lexer {
+    chars: Vec<char>,
+    pos: usize,
+    line: u32,
+    col: u32,
+}
+
+pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
+    let mut lexer = Lexer { chars: src.chars().collect(), pos: 0, line: 1, col: 1 };
+    let mut tokens = Vec::new();
+    loop {
+        lexer.skip_trivia();
+        let span = lexer.span();
+        let Some(c) = lexer.peek() else {
+            tokens.push(Token { tok: Tok::Eof, span });
+            return Ok(tokens);
+        };
+        let tok = if c.is_alphabetic() || c == '_' {
+            lexer.word()
+        } else if c.is_ascii_digit() {
+            lexer.number()?
+        } else {
+            lexer.symbol()?
+        };
+        tokens.push(Token { tok, span });
+    }
+}
+
+impl Lexer {
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.pos).copied()
+    }
+
+    fn span(&self) -> Span {
+        Span { line: self.line, col: self.col }
+    }
+
+    fn bump(&mut self) -> char {
+        let c = self.chars[self.pos];
+        self.pos += 1;
+        if c == '\n' {
+            self.line += 1;
+            self.col = 1;
+        } else {
+            self.col += 1;
+        }
+        c
+    }
+
+    fn starts_with(&self, text: &str) -> bool {
+        text.chars().enumerate().all(|(i, c)| self.chars.get(self.pos + i) == Some(&c))
+    }
+
+    fn skip_trivia(&mut self) {
+        while let Some(c) = self.peek() {
+            if c.is_whitespace() {
+                self.bump();
+            } else if self.starts_with("//") {
+                while self.peek().is_some_and(|c| c != '\n') {
+                    self.bump();
+                }
+            } else {
+                return;
+            }
+        }
+    }
+
+    fn take_while(&mut self, keep: impl Fn(char) -> bool) -> String {
+        let mut text = String::new();
+        while self.peek().is_some_and(&keep) {
+            text.push(self.bump());
+        }
+        text
+    }
+
+    fn word(&mut self) -> Tok {
+        let text = self.take_while(|c| c.is_alphanumeric() || c == '_');
+        match KEYWORDS.iter().find(|kw| **kw == text) {
+            Some(kw) => Tok::Kw(kw),
+            None => Tok::Ident(text),
+        }
+    }
+
+    fn number(&mut self) -> Result<Tok, Diagnostic> {
+        let span = self.span();
+        let text = self.take_while(|c| c.is_ascii_digit() || c == '_');
+        let digits: String = text.chars().filter(|c| *c != '_').collect();
+        digits.parse::<u64>().map(Tok::Int).map_err(|_| Diagnostic::new("E0104", format!("`{text}` exceeds 2^64-1")).at(span))
+    }
+
+    fn symbol(&mut self) -> Result<Tok, Diagnostic> {
+        let span = self.span();
+        let Some(symbol) = SYMBOLS.iter().find(|s| self.starts_with(s)) else {
+            let c = self.bump();
+            return Err(Diagnostic::new("E0101", format!("`{c}` is not part of the language")).at(span));
+        };
+        for _ in 0..symbol.chars().count() {
+            self.bump();
+        }
+        Ok(Tok::Sym(symbol))
+    }
+}

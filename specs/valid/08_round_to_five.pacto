@@ -1,0 +1,7 @@
+module payments
+
+// Rounds down to the nearest multiple of 5 (five-cent coins).
+op round_to_five(amount: u64) -> (r: u64)
+  ensures: r % 5 == 0
+  ensures: r <= amount
+  ensures: amount - r < 5

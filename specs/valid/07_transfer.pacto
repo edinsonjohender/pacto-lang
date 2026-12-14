@@ -1,0 +1,8 @@
+module payments
+
+// Pure version of a transfer: takes both balances and returns the new ones.
+op transfer(source: u64, target: u64, amount: u64 where value > 0) -> (s: u64, t: u64)
+  ensures: s + t == source + target
+  ensures: s == source - amount
+  error: InsufficientBalance when source < amount
+  error: Overflow when target + amount > 18_446_744_073_709_551_615

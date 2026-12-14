@@ -1,0 +1,9 @@
+module payments
+
+type Amount = u64 where value > 0 && value <= 1_000_000_000_000
+type BasisPoints = u64 where value <= 10_000
+
+op capped_fee(amount: Amount, rate: BasisPoints, cap: u64) -> (f: u64)
+  ensures: f <= cap
+  ensures: f <= amount * rate / 10_000
+  ensures: f == cap || f == amount * rate / 10_000

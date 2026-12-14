@@ -1,0 +1,12 @@
+module inventory
+
+op reserve(stock: u64, quantity: u64 where value > 0) -> (left: u64)
+  ensures: left == stock - quantity
+  error: OutOfStock when stock < quantity
+
+// A kit needs the same quantity of two parts; it is reserved whole or not at all.
+op reserve_kit(stock_a: u64, stock_b: u64, quantity: u64 where value > 0) -> (left_a: u64, left_b: u64)
+  uses: reserve
+  ensures: left_a == stock_a - quantity
+  ensures: left_b == stock_b - quantity
+  error: OutOfStock when stock_a < quantity || stock_b < quantity

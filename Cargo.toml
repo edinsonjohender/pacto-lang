@@ -1,0 +1,15 @@
+[package]
+name = "pacto"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/edinsonjohender/pacto-lang"
+readme = "README.md"
+description = "A specification language for code written by AI: you write the contract, a model writes the implementation, a verifier decides"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+syn = { version = "2", features = ["full", "visit"] }
+quote = "1"
+sha2 = "0.10"

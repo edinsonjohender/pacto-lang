@@ -1,0 +1,4 @@
+module payments
+
+op within_limit(spent: u64, amount: u64, limit: u64) -> (ok: bool)
+  ensures: ok == (spent + amount <= limit)

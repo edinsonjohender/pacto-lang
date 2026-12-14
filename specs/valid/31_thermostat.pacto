@@ -1,0 +1,14 @@
+module thermostat
+
+type Celsius = i64 where value >= -50 && value <= 150
+
+op clamp_between(t: i64, lowest: i64, highest: i64) -> (r: i64)
+  requires: lowest <= highest
+  ensures: r >= lowest && r <= highest
+  ensures: (t >= lowest && t <= highest) ==> r == t
+
+// The next setpoint never leaves the comfort band of 10 to 30 degrees.
+op next_setpoint(current: Celsius, step: i64 where value >= -10 && value <= 10) -> (target: i64)
+  uses: clamp_between
+  ensures: target >= 10 && target <= 30
+  ensures: (current + step >= 10 && current + step <= 30) ==> target == current + step

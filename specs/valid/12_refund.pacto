@@ -1,0 +1,8 @@
+module payments
+
+// Refunds can add up to the amount paid, never beyond it.
+op refund(paid: u64, refunded: u64, amount: u64 where value > 0) -> (total_refunded: u64)
+  requires: refunded <= paid
+  ensures: total_refunded == refunded + amount
+  never: total_refunded > paid
+  error: ExceedsPayment when refunded + amount > paid

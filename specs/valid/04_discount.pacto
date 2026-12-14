@@ -1,0 +1,8 @@
+module payments
+
+type Price = u64 where value <= 1_000_000_000_000
+type Percent = u64 where value <= 100
+
+op apply_discount(price: Price, pct: Percent) -> (final_price: u64)
+  ensures: final_price == price - price * pct / 100
+  never: final_price > price

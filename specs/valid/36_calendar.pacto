@@ -1,0 +1,11 @@
+module calendar
+
+type Year = u64 where value >= 1 && value <= 9999
+
+op is_leap(year: Year) -> (leap: bool)
+  ensures: leap == (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))
+
+op days_in_february(year: Year) -> (days: u64)
+  uses: is_leap
+  ensures: (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ==> days == 29
+  ensures: !(year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ==> days == 28

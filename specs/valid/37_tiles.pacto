@@ -1,0 +1,6 @@
+module tiles
+
+// Side of the largest square that fits in a given area: an integer square root.
+op largest_square(area: u64 where value <= 1_000_000) -> (side: u64)
+  ensures: side * side <= area
+  ensures: area < (side + 1) * (side + 1)

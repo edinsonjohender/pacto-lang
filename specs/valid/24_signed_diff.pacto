@@ -1,0 +1,5 @@
+module payments
+
+op signed_diff(a: i64, b: i64) -> (d: i64)
+  ensures: d == a - b
+  error: Overflow when a - b > 9_223_372_036_854_775_807 || a - b < -9_223_372_036_854_775_808

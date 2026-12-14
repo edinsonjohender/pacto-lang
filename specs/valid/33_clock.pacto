@@ -1,0 +1,11 @@
+module clock
+
+type Minutes = u64 where value <= 1_000_000_000
+
+op split_minutes(total: u64) -> (hours: u64, minutes: u64)
+  ensures: hours * 60 + minutes == total
+  ensures: minutes < 60
+
+op minute_of_hour_after(start: Minutes, elapsed: Minutes) -> (minute: u64)
+  uses: split_minutes
+  ensures: minute == (start + elapsed) % 60

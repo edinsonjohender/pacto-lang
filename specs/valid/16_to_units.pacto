@@ -1,0 +1,5 @@
+module payments
+
+op to_units(cents: u64) -> (units: u64, remainder: u64)
+  ensures: units * 100 + remainder == cents
+  ensures: remainder < 100

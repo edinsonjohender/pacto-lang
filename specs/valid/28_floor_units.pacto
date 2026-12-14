@@ -1,0 +1,6 @@
+module payments
+
+// Whole units of a signed amount in cents, rounding toward negative infinity.
+op floor_units(cents: i64) -> (units: i64)
+  ensures: units * 100 <= cents
+  ensures: cents < units * 100 + 100

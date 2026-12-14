@@ -1,0 +1,5 @@
+module payments
+
+op is_majority(part: u64, whole: u64) -> (ok: bool)
+  requires: part <= whole
+  ensures: ok == (part * 2 > whole)

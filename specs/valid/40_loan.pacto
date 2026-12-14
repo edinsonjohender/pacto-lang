@@ -1,0 +1,8 @@
+module loan
+
+type Money = u64 where value <= 1_000_000
+
+op months_to_repay(debt: Money, payment: Money where value > 0) -> (months: u64)
+  ensures: months * payment >= debt
+  ensures: debt > 0 ==> (months - 1) * payment < debt
+  ensures: debt == 0 ==> months == 0

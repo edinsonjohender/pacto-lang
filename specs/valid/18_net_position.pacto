@@ -1,0 +1,6 @@
+module payments
+
+type Volume = u64 where value <= 1_000_000_000_000
+
+op net_position(credits: Volume, debits: Volume) -> (net: i64)
+  ensures: net == credits - debits

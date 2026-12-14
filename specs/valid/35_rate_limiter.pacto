@@ -1,0 +1,19 @@
+module rate_limiter
+
+type Capacity = u64 where value <= 1_000_000
+type Seconds = u64 where value <= 1_000_000
+type Rate = u64 where value <= 1_000
+
+// Token bucket: tokens come back at a fixed rate, up to the capacity.
+op refill(tokens: u64, capacity: Capacity, elapsed: Seconds, rate: Rate) -> (available: u64)
+  requires: tokens <= capacity
+  ensures: tokens + elapsed * rate <= capacity ==> available == tokens + elapsed * rate
+  ensures: tokens + elapsed * rate > capacity ==> available == capacity
+
+op take(tokens: u64, capacity: Capacity, elapsed: Seconds, rate: Rate, cost: u64 where value > 0) -> (left: u64)
+  uses: refill
+  requires: tokens <= capacity
+  ensures: left <= capacity
+  ensures: tokens + elapsed * rate <= capacity ==> left == tokens + elapsed * rate - cost
+  ensures: tokens + elapsed * rate > capacity ==> left == capacity - cost
+  error: Throttled when (tokens + elapsed * rate <= capacity && tokens + elapsed * rate < cost) || (tokens + elapsed * rate > capacity && capacity < cost)

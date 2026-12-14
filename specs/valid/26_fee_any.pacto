@@ -1,0 +1,7 @@
+module payments
+
+type BasisPoints = u64 where value <= 10_000
+
+// Like `fee`, but for any amount: the product does not fit in 64 bits.
+op fee_any(amount: u64, rate: BasisPoints) -> (f: u64)
+  ensures: f == amount * rate / 10_000

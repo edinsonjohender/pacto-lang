@@ -1,0 +1,5 @@
+module payments
+
+op debit(balance: u64, amount: u64 where value > 0) -> (updated: u64)
+  ensures: updated == balance - amount
+  error: InsufficientBalance when balance < amount

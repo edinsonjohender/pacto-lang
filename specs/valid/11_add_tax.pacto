@@ -1,0 +1,8 @@
+module payments
+
+type Amount = u64 where value > 0 && value <= 1_000_000_000_000
+type BasisPoints = u64 where value <= 10_000
+
+op add_tax(net: Amount, rate: BasisPoints) -> (gross: u64, tax: u64)
+  ensures: gross == net + tax
+  ensures: tax == net * rate / 10_000

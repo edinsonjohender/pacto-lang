@@ -1,0 +1,4 @@
+module payments
+
+op midpoint(a: u64, b: u64) -> (m: u64)
+  ensures: m == (a + b) / 2

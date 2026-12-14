@@ -1,0 +1,210 @@
+//! Syntax tree of a specification.
+
+use crate::diag::Span;
+use serde::Serialize;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Name {
+    pub text: String,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Base {
+    Bool,
+    Int(IntType),
+}
+
+impl Serialize for Base {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.name())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IntType {
+    pub bits: u32,
+    pub signed: bool,
+}
+
+impl Base {
+    pub fn parse(name: &str) -> Option<Base> {
+        if name == "bool" {
+            return Some(Base::Bool);
+        }
+        let signed = name.starts_with('i');
+        let bits: u32 = name.strip_prefix(['u', 'i'])?.parse().ok()?;
+        [8, 16, 32, 64].contains(&bits).then_some(Base::Int(IntType { bits, signed }))
+    }
+
+    pub fn name(&self) -> String {
+        match self {
+            Base::Bool => "bool".to_string(),
+            Base::Int(int) => format!("{}{}", if int.signed { 'i' } else { 'u' }, int.bits),
+        }
+    }
+}
+
+impl IntType {
+    /// 128-bit types exist only inside generated bodies, as overflow-free intermediates.
+    pub const WIDE: [IntType; 2] = [IntType { bits: 128, signed: false }, IntType { bits: 128, signed: true }];
+
+    pub fn min(&self) -> i128 {
+        match (self.signed, self.bits) {
+            (false, _) => 0,
+            (true, 128) => i128::MIN,
+            (true, bits) => -(1i128 << (bits - 1)),
+        }
+    }
+
+    /// For `u128` this is 2^127-1, not 2^128-1: stricter than Rust, so still sound.
+    pub fn max(&self) -> i128 {
+        match (self.signed, self.bits) {
+            (_, 128) => i128::MAX,
+            (true, bits) => (1i128 << (bits - 1)) - 1,
+            (false, bits) => (1i128 << bits) - 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum TypeName {
+    Base(Base),
+    Alias(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TypeRef {
+    pub name: TypeName,
+    pub refinement: Option<Expr>,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TypeDef {
+    pub name: Name,
+    pub base: Base,
+    pub refinement: Option<Expr>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Param {
+    pub name: Name,
+    pub ty: TypeRef,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ErrorCase {
+    pub name: Name,
+    pub when: Expr,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Op {
+    pub name: Name,
+    pub inputs: Vec<Param>,
+    pub outputs: Vec<Param>,
+    /// Operations the implementation is allowed to call.
+    pub uses: Vec<Name>,
+    pub requires: Vec<Expr>,
+    pub ensures: Vec<Expr>,
+    pub never: Vec<Expr>,
+    pub errors: Vec<ErrorCase>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct File {
+    pub module: Name,
+    pub types: Vec<TypeDef>,
+    pub ops: Vec<Op>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum UnOp {
+    #[serde(rename = "!")]
+    Not,
+    #[serde(rename = "-")]
+    Neg,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum BinOp {
+    #[serde(rename = "==>")]
+    Implies,
+    #[serde(rename = "||")]
+    Or,
+    #[serde(rename = "&&")]
+    And,
+    #[serde(rename = "==")]
+    Eq,
+    #[serde(rename = "!=")]
+    Ne,
+    #[serde(rename = "<")]
+    Lt,
+    #[serde(rename = "<=")]
+    Le,
+    #[serde(rename = ">")]
+    Gt,
+    #[serde(rename = ">=")]
+    Ge,
+    #[serde(rename = "+")]
+    Add,
+    #[serde(rename = "-")]
+    Sub,
+    #[serde(rename = "*")]
+    Mul,
+    #[serde(rename = "/")]
+    Div,
+    #[serde(rename = "%")]
+    Rem,
+}
+
+impl BinOp {
+    pub fn symbol(&self) -> &'static str {
+        match self {
+            BinOp::Implies => "==>",
+            BinOp::Or => "||",
+            BinOp::And => "&&",
+            BinOp::Eq => "==",
+            BinOp::Ne => "!=",
+            BinOp::Lt => "<",
+            BinOp::Le => "<=",
+            BinOp::Gt => ">",
+            BinOp::Ge => ">=",
+            BinOp::Add => "+",
+            BinOp::Sub => "-",
+            BinOp::Mul => "*",
+            BinOp::Div => "/",
+            BinOp::Rem => "%",
+        }
+    }
+
+    pub fn is_arithmetic(&self) -> bool {
+        matches!(self, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem)
+    }
+
+    pub fn is_logical(&self) -> bool {
+        matches!(self, BinOp::Implies | BinOp::Or | BinOp::And)
+    }
+
+    pub fn is_ordering(&self) -> bool {
+        matches!(self, BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Expr {
+    pub kind: ExprKind,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ExprKind {
+    Int(u64),
+    Bool(bool),
+    /// `value`: the subject of a refinement.
+    Value,
+    Var(String),
+    Unary(UnOp, Box<Expr>),
+    Binary(BinOp, Box<Expr>, Box<Expr>),
+}

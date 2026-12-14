@@ -1,0 +1,6 @@
+target/
+.pacto/
+out/
+
+# The website lives on its own branch.
+web/

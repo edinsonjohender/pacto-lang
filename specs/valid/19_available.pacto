@@ -1,0 +1,6 @@
+module payments
+
+// Funds not on hold. A hold larger than the balance leaves nothing available.
+op available(balance: u64, held: u64) -> (free: u64)
+  ensures: held <= balance ==> free == balance - held
+  ensures: held > balance ==> free == 0

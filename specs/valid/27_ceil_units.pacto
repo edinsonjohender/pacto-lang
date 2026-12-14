@@ -1,0 +1,6 @@
+module payments
+
+// Whole units needed to cover an amount in cents.
+op ceil_units(cents: u64) -> (units: u64)
+  ensures: units * 100 >= cents
+  ensures: units * 100 < cents + 100

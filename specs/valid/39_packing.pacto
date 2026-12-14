@@ -1,0 +1,6 @@
+module packing
+
+// Boxes per side of the largest cube that a number of boxes can fill: an integer cube root.
+op cube_side(boxes: u64 where value <= 1_000_000) -> (side: u64)
+  ensures: side * side * side <= boxes
+  ensures: boxes < (side + 1) * (side + 1) * (side + 1)

@@ -1,0 +1,5 @@
+module payments
+
+op with_minimum(amount: u64, minimum: u64) -> (charged: u64)
+  ensures: charged >= amount && charged >= minimum
+  ensures: charged == amount || charged == minimum

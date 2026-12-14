@@ -1,0 +1,10 @@
+module payments
+
+type Balance = i64 where value >= -1_000_000_000_000 && value <= 1_000_000_000_000
+type CreditLine = i64 where value >= 0 && value <= 1_000_000_000_000
+
+// Charge on an account with a credit line: the balance may go negative down to -line.
+op charge(balance: Balance, amount: i64 where value > 0 && value <= 1_000_000_000_000, line: CreditLine) -> (updated: i64)
+  ensures: updated == balance - amount
+  never: updated < -line
+  error: CreditLineExceeded when balance - amount < -line
