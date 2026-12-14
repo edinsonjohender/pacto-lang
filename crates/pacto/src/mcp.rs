@@ -9,8 +9,9 @@ const PROTOCOL: &str = "2025-06-18";
 
 /// (name, description, required string arguments).
 const TOOLS: &[(&str, &str, &[&str])] = &[
-    ("check", "Validate a specification file: grammar, types, and contracts that are well defined and not contradictory.", &["spec"]),
-    ("prompt", "Get the contract, rules and feedback needed to write the next attempt for one operation. Minimal context: nothing about the rest of the project.", &["spec", "operation"]),
+    ("check", "Validate a project directory or a specification file: grammar, types, contracts that are well defined and not contradictory; for a project, also that generated code is untouched and no secret is in the repository.", &["spec"]),
+    ("map", "The map of a project: modules, types, errors, every operation with its contract, what it uses, what uses it and whether it is implemented. Read this instead of the source tree. Never shows an implementation.", &["spec"]),
+    ("prompt", "Get the contract, rules and feedback needed to write the next attempt for one operation. Minimal context: nothing about the rest of the project. In a project, `spec` is the project directory and `operation` is `module.operation`.", &["spec", "operation"]),
     ("submit", "Submit a Rust body for one operation. It is judged (limits, Z3 proof, rustc) and recorded as an attempt. On rejection the structured errors carry a counterexample; write a new body from scratch.", &["spec", "operation", "body"]),
     ("verify", "Judge a Rust body for one operation without recording an attempt.", &["spec", "operation", "body"]),
     ("build", "Produce the Rust module and its compiled library. Fails unless every operation has an accepted, verified implementation.", &["spec"]),
@@ -40,7 +41,8 @@ fn call(name: &str, arguments: &Value) -> Result<Outcome, String> {
     let text = |key: &str| arguments[key].as_str().unwrap_or_default();
     let (spec, options) = (Path::new(text("spec")), Options::default());
     Ok(match name {
-        "check" => commands::check(spec),
+        "check" => commands::check(spec, &options),
+        "map" => crate::project::map(spec),
         "prompt" => commands::prompt(spec, text("operation"), &options),
         "submit" => commands::submit(spec, text("operation"), text("body"), "mcp", &options),
         "verify" => commands::verify_body(spec, text("operation"), text("body")),

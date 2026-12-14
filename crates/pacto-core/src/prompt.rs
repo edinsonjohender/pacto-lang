@@ -63,7 +63,13 @@ fn dependencies(op: &Operation) -> String {
     }
     let describe = |used: &Operation| {
         let enum_text = rustgen::error_enum(used).map(|text| format!("{text}\n")).unwrap_or_default();
-        format!("{enum_text}{}\n{}\n", rustgen::signature(used), rustgen::contract(used).join("\n"))
+        let place = if used.module() == op.module() {
+            String::new()
+        } else {
+            let (call, errors) = (rustgen::call_path(op, used), rustgen::error_enum_path(op, used));
+            format!("// Declared in module `{}`: call it as `{call}(..)`; its errors, if any, are `{errors}::Name`.\n", used.module())
+        };
+        format!("{place}{enum_text}{}\n{}\n", rustgen::signature(used), rustgen::contract(used).join("\n"))
     };
     let listed: Vec<String> = op.uses.iter().map(describe).collect();
     format!(
@@ -81,7 +87,8 @@ pub fn prompt(request: &Request) -> String {
         String::new()
     } else {
         let name = rustgen::error_enum_name(op);
-        format!("\n- Return `Err({name}::<Name>)` exactly when the contract says so, and `Ok(..)` otherwise.")
+        let order = if op.errors.len() > 1 { " When several error conditions hold, the first one declared wins." } else { "" };
+        format!("\n- Return `Err({name}::<Name>)` exactly when the contract says so, and `Ok(..)` otherwise.{order}")
     };
     format!(
         "You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.\n\n\

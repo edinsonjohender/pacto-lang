@@ -67,6 +67,28 @@ cargo run --release -- build specs/valid/07_transfer.pacto --fixtures fixtures
 
 This writes `payments.rs`, `libpayments.rlib` and `payments.trace.json` to `specs/valid/out/`.
 
+## Projects
+
+A single `.pacto` file is enough to try the language. Real work goes in a project:
+
+```sh
+pacto init shop
+cd shop
+pacto check .       # contracts, generated code untouched, no secrets in the repository
+pacto map .         # what exists and what depends on what, without implementations
+pacto build .       # write or refresh impl/
+cargo run -p shop-shell -- 1000 300 250
+```
+
+| Path | Owner | Contents |
+| --- | --- | --- |
+| `contracts/` | you | One module per file. `shared/` holds what other modules reuse; `errors/` holds the single list of errors |
+| `impl/` | Pacto | Generated Rust, proved against the contracts. Never edited by hand |
+| `shell/` | you | Ordinary Rust: input, output, logging |
+| `pacto.lock` | Pacto | What was accepted for each operation. Committed |
+
+A module names things from another module in full, as `money.Amount` or `money.fee`. `pacto check` rejects an edit to `impl/`, a type or contract that repeats a shared one, an error that is not in the catalog, and anything shaped like a credential. Changing a contract makes every operation that depends on it stale until it is proved again.
+
 ## Using a model
 
 Pacto does not depend on a particular model. There are two ways to connect one:
@@ -77,7 +99,7 @@ Pacto does not depend on a particular model. There are two ways to connect one:
   pacto build spec.pacto --generator "my-model-command"
   ```
 
-- **An agent, over MCP.** `pacto mcp` serves the tools `check`, `prompt`, `submit`, `build` and `explain` over stdio. The agent asks for the contract, submits a body, reads the errors, and repeats.
+- **An agent, over MCP.** `pacto mcp` serves the tools `check`, `map`, `prompt`, `submit`, `verify`, `build` and `explain` over stdio. The agent asks for the contract, submits a body, reads the errors, and repeats.
 
 Either way the model sees only the contract of the operation it is implementing and the contracts of the operations it may call. It has five attempts; after that the case goes back to a human.
 

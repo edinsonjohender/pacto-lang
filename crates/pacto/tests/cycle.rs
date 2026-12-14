@@ -225,7 +225,7 @@ fn an_agent_operates_the_full_cycle_over_mcp() {
     assert!(pacto::mcp::handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     let tools = rpc(2, "tools/list", json!({}));
     let names: Vec<&str> = tools["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, vec!["check", "prompt", "submit", "verify", "build", "explain"]);
+    assert_eq!(names, vec!["check", "map", "prompt", "submit", "verify", "build", "explain"]);
 
     assert!(tool("check", json!({ "spec": path })).0);
     let (ok, first) = tool("prompt", json!({ "spec": path, "operation": "debit" }));

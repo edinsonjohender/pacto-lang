@@ -5,6 +5,8 @@ use super::*;
 /// A call to another operation, as far as its contract tells.
 pub(super) struct Called<'a> {
     pub(super) op: &'a Operation,
+    /// How the caller names the error enum of the callee.
+    pub(super) error_enum: String,
     /// Condition under which the callee returns outputs.
     pub(super) ok: String,
     /// Condition under which the callee returns each of its errors.
@@ -59,7 +61,7 @@ impl Called<'_> {
             "Err" if matches!(inner, syn::Pat::Wild(_)) => (smt::not(&self.ok), Vec::new()),
             "Err" => {
                 let path = show(inner).replace(' ', "");
-                let name = path.strip_prefix(&format!("{}::", error_enum_name(self.op)));
+                let name = path.strip_prefix(&format!("{}::", self.error_enum));
                 let found = name.and_then(|name| self.errors.iter().find(|(known, _)| known == name));
                 (found.ok_or_else(unsupported)?.1.clone(), Vec::new())
             }
@@ -76,7 +78,7 @@ impl<'a> Exec<'a> {
         if ["Ok", "Err", "Some"].contains(&name.as_str()) {
             return Err(outside(format!("`{}` outside return position", show(call))));
         }
-        let listed = self.op.uses.iter().find(|used| used.name == name);
+        let listed = self.op.uses.iter().find(|used| rustgen::call_path(self.op, used) == name);
         let op = listed.ok_or_else(|| Diagnostic::new("E0412", format!("`{name}` is not listed under `uses`")))?;
         if call.args.len() != op.inputs.len() {
             return Err(outside(format!("`{}` passes {} arguments; `{name}` takes {}", show(call), call.args.len(), op.inputs.len())));
@@ -94,7 +96,7 @@ impl<'a> Exec<'a> {
         }
         let errors = op.errors.iter().enumerate().map(|(index, case)| (case.name.clone(), bind(&verify::error_condition(op, index))));
         let (ok, errors) = (bind(&verify::no_error(op)), errors.collect());
-        Ok(Called { op, ok, errors, outputs: self.results(op, &args) })
+        Ok(Called { op, error_enum: rustgen::error_enum_path(self.op, op), ok, errors, outputs: self.results(op, &args) })
     }
 
     /// Fresh symbols for the outputs of a call, constrained by the callee's contract.

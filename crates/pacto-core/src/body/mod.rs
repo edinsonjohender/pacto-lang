@@ -5,7 +5,7 @@
 use crate::ast::{Base, BinOp, IntType, UnOp};
 use crate::diag::Diagnostic;
 use crate::ir::{self, Operation, Term};
-use crate::rustgen::error_enum_name;
+use crate::rustgen::{self, error_enum_name};
 use crate::smt;
 use crate::verify::{self, Body, Check, Outcome, Path};
 use quote::ToTokens;

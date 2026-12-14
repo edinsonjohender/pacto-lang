@@ -6,14 +6,18 @@ const USAGE: &str = "\
 pacto: the human specifies, the AI implements, the verifier decides
 
 usage:
-  pacto check <spec>                     validate a specification
-  pacto build <spec>                     generate, verify and compile
-  pacto verify <spec> <op> <body.rs>     verify an existing implementation
+  pacto init <dir>                       create a project that already builds
+  pacto check <target>                   validate contracts; for a project, also generated code and secrets
+  pacto map <project>                    what exists and what depends on what, without implementations
+  pacto build <target>                   generate, verify and compile
+  pacto verify <target> <op> <body.rs>   verify an existing implementation
   pacto explain <code>                   explain an error code
-  pacto prompt <spec> <op>               show what the generator receives
-  pacto submit <spec> <op> <body.rs>     judge a body and record the attempt
+  pacto prompt <target> <op>             show what the generator receives
+  pacto submit <target> <op> <body.rs>   judge a body and record the attempt
   pacto bench <dir>                      run the cycle over every spec and report metrics
   pacto mcp                              serve these commands to an agent over MCP
+
+<target> is a project directory (operations are named `module.operation`) or a single `.pacto` file.
 
 options:
   --json               machine-readable output
@@ -24,22 +28,27 @@ options:
   --state <dir>        where attempts are recorded (default: .pacto/ next to the spec)
   --attempts <n>       attempt limit per operation (default: 5)
   --fresh              forget recorded attempts
+  --locked             `check` fails unless every implementation is present and up to date
+  --name <name>        project name for `init` (default: the directory's name)
 ";
 
 struct Args {
     positional: Vec<String>,
     options: Options,
     json: bool,
+    name: Option<String>,
 }
 
 fn parse(raw: Vec<String>) -> Result<Args, String> {
-    let mut args = Args { positional: Vec::new(), options: Options::default(), json: false };
+    let mut args = Args { positional: Vec::new(), options: Options::default(), json: false, name: None };
     let mut raw = raw.into_iter();
     while let Some(arg) = raw.next() {
         let mut value = || raw.next().ok_or(format!("`{arg}` needs a value"));
         match arg.as_str() {
             "--json" => args.json = true,
             "--fresh" => args.options.fresh = true,
+            "--locked" => args.options.locked = true,
+            "--name" => args.name = Some(value()?),
             "--generator" => args.options.generator = Some(value()?),
             "--fixtures" => args.options.fixtures = Some(PathBuf::from(value()?)),
             "--out" => args.options.out = Some(PathBuf::from(value()?)),
@@ -60,7 +69,9 @@ fn run(args: &Args) -> Result<Outcome, String> {
     let words: Vec<&str> = args.positional.iter().map(String::as_str).collect();
     let options = &args.options;
     match words[..] {
-        ["check", spec] => Ok(commands::check(Path::new(spec))),
+        ["init", dir] => Ok(pacto::init::init(Path::new(dir), args.name.as_deref())),
+        ["map", dir] => Ok(pacto::project::map(Path::new(dir))),
+        ["check", spec] => Ok(commands::check(Path::new(spec), options)),
         ["build", spec] => Ok(commands::build(Path::new(spec), options)),
         ["verify", spec, op, file] => with_body(file, |body| commands::verify_body(Path::new(spec), op, body)),
         ["submit", spec, op, file] => with_body(file, |body| commands::submit(Path::new(spec), op, body, "cli", options)),

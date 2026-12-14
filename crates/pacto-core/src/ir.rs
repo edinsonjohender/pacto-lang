@@ -5,6 +5,7 @@
 
 use crate::ast::{self, Base, BinOp, ExprKind, UnOp};
 use crate::diag::Span;
+use crate::world::World;
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -67,6 +68,11 @@ pub enum Term {
 }
 
 impl Operation {
+    /// The module that declares the operation.
+    pub fn module(&self) -> &str {
+        self.id.split_once('.').map_or("", |(module, _)| module)
+    }
+
     /// Every clause of the operation, wherever it is declared.
     pub fn clauses(&self) -> impl Iterator<Item = &Clause> {
         let refinements = self.inputs.iter().chain(&self.outputs).flat_map(|var| &var.refinements);
@@ -76,6 +82,16 @@ impl Operation {
 }
 
 impl Term {
+    /// The same term with every variable renamed.
+    pub fn rename(&self, to: &dyn Fn(&str) -> String) -> Term {
+        match self {
+            Term::Var(name) => Term::Var(to(name)),
+            Term::Un { op, arg } => Term::Un { op: *op, arg: Box::new(arg.rename(to)) },
+            Term::Bin { op, lhs, rhs } => Term::bin(*op, lhs.rename(to), rhs.rename(to)),
+            constant => constant.clone(),
+        }
+    }
+
     pub fn bin(op: BinOp, lhs: Term, rhs: Term) -> Term {
         Term::Bin { op, lhs: Box::new(lhs), rhs: Box::new(rhs) }
     }
@@ -151,11 +167,16 @@ fn clauses(prefix: &str, exprs: &[ast::Expr]) -> Vec<Clause> {
     exprs.iter().enumerate().map(|(i, expr)| clause(format!("{prefix}.{i}"), expr, "")).collect()
 }
 
-fn var(file: &ast::File, op_id: &str, param: &ast::Param) -> Var {
+/// The canonical text of a refinement, with `value` as its subject.
+pub fn refinement_text(expr: &ast::Expr) -> String {
+    term(expr, "value").text()
+}
+
+fn var(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Var {
     let name = &param.name.text;
     let id = format!("{op_id}.{name}");
     let alias = match &param.ty.name {
-        ast::TypeName::Alias(alias) => file.types.iter().find(|def| def.name.text == *alias),
+        ast::TypeName::Alias(alias) => world.type_def(file, alias).map(|(_, def)| def),
         ast::TypeName::Base(_) => None,
     };
     let ty = match (&param.ty.name, alias) {
@@ -169,13 +190,13 @@ fn var(file: &ast::File, op_id: &str, param: &ast::Param) -> Var {
 }
 
 /// The checker guarantees every used operation exists and that there are no cycles.
-fn used(file: &ast::File, module_id: &str, op: &ast::Op) -> Vec<Operation> {
-    let find = |name: &ast::Name| file.ops.iter().find(|other| other.name.text == name.text);
-    op.uses.iter().filter_map(find).map(|other| operation(file, module_id, other)).collect()
+fn used(world: &World, file: &ast::File, op: &ast::Op) -> Vec<Operation> {
+    let found = op.uses.iter().filter_map(|name| world.op(file, &name.text));
+    found.map(|(home, other)| operation(world, home, other)).collect()
 }
 
-fn operation(file: &ast::File, module_id: &str, op: &ast::Op) -> Operation {
-    let id = format!("{module_id}.{}", op.name.text);
+fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
+    let id = format!("{}.{}", file.module.text, op.name.text);
     let errors = op
         .errors
         .iter()
@@ -186,9 +207,9 @@ fn operation(file: &ast::File, module_id: &str, op: &ast::Op) -> Operation {
         .collect();
     Operation {
         name: op.name.text.clone(),
-        inputs: op.inputs.iter().map(|p| var(file, &id, p)).collect(),
-        outputs: op.outputs.iter().map(|p| var(file, &id, p)).collect(),
-        uses: used(file, module_id, op),
+        inputs: op.inputs.iter().map(|p| var(world, file, &id, p)).collect(),
+        outputs: op.outputs.iter().map(|p| var(world, file, &id, p)).collect(),
+        uses: used(world, file, op),
         requires: clauses(&format!("{id}.requires"), &op.requires),
         ensures: clauses(&format!("{id}.ensures"), &op.ensures),
         never: clauses(&format!("{id}.never"), &op.never),
@@ -204,7 +225,11 @@ pub fn parse_term(src: &str) -> Result<Term, crate::diag::Diagnostic> {
 
 /// Lowers an already checked file to the IR.
 pub fn lower(file: &ast::File) -> Module {
-    let id = file.module.text.clone();
-    let ops = file.ops.iter().map(|op| operation(file, &id, op)).collect();
-    Module { id, ops }
+    lower_in(file, &World::single(file))
+}
+
+/// Lowers an already checked file of a project: aliases and dependencies may come from other modules.
+pub fn lower_in(file: &ast::File, world: &World) -> Module {
+    let ops = file.ops.iter().map(|op| operation(world, file, op)).collect();
+    Module { id: file.module.text.clone(), ops }
 }

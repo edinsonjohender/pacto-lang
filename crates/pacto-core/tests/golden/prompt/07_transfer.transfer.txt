@@ -23,7 +23,7 @@ pub fn transfer(source: u64, target: u64, amount: u64) -> Result<(u64, u64), Tra
     /// decreases: n - i
     while i < n { .. }
   Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.
-- Return `Err(TransferError::<Name>)` exactly when the contract says so, and `Ok(..)` otherwise.
+- Return `Err(TransferError::<Name>)` exactly when the contract says so, and `Ok(..)` otherwise. When several error conditions hold, the first one declared wins.
 - At most 40 lines and cyclomatic complexity 10.
 
 ## Output

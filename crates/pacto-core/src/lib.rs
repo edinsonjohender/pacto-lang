@@ -13,11 +13,14 @@ pub mod ir;
 pub mod judge;
 pub mod lexer;
 pub mod limits;
+pub mod map;
 pub mod parser;
+pub mod project;
 pub mod prompt;
 pub mod rustgen;
 pub mod smt;
 pub mod verify;
+pub mod world;
 
 /// Text → checked IR, or every error found.
 pub fn compile(src: &str) -> Result<ir::Module, Vec<diag::Diagnostic>> {

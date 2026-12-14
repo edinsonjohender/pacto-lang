@@ -115,6 +115,8 @@ pub struct Op {
 #[derive(Debug, Clone, PartialEq)]
 pub struct File {
     pub module: Name,
+    /// Errors this file adds to the project's catalog.
+    pub errors: Vec<Name>,
     pub types: Vec<TypeDef>,
     pub ops: Vec<Op>,
 }

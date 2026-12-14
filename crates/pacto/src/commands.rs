@@ -6,7 +6,7 @@ use crate::ir::{Module, Operation};
 use crate::judge::{judge, Report};
 use crate::session::{self, Config, Record};
 use crate::z3::Solver;
-use crate::{diag, metrics, rustgen, verify};
+use crate::{diag, metrics, project, rustgen, verify};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -22,6 +22,8 @@ pub struct Options {
     pub attempts: Option<u32>,
     /// Forget stored attempts and start over.
     pub fresh: bool,
+    /// For a project: fail `check` unless every implementation is present and up to date.
+    pub locked: bool,
 }
 
 pub struct Outcome {
@@ -45,7 +47,7 @@ fn parent(spec: &Path) -> PathBuf {
     spec.parent().map(Path::to_path_buf).unwrap_or_default()
 }
 
-fn failure(spec: &Path, errors: Vec<Diagnostic>) -> Outcome {
+pub(crate) fn failure(spec: &Path, errors: Vec<Diagnostic>) -> Outcome {
     let file = spec.display().to_string();
     let text = errors.iter().map(|error| error.render(&file)).collect::<Vec<_>>().join("\n");
     Outcome { ok: false, json: json!({ "ok": false, "errors": errors }), text }
@@ -89,7 +91,10 @@ fn find<'a>(spec: &Path, module: &'a Module, name: &str) -> Result<&'a Operation
     })
 }
 
-pub fn check(spec: &Path) -> Outcome {
+pub fn check(spec: &Path, options: &Options) -> Outcome {
+    if spec.is_dir() {
+        return project::check(spec, options);
+    }
     let project = match open(spec, &Options::default()) {
         Ok(project) => project,
         Err(outcome) => return outcome,
@@ -112,26 +117,33 @@ pub fn explain(code: &str) -> Outcome {
 
 /// What a generator needs to write the next attempt for one operation.
 pub fn prompt(spec: &Path, name: &str, options: &Options) -> Outcome {
+    if spec.is_dir() {
+        return project::prompt(spec, name);
+    }
     let project = match open(spec, options) {
         Ok(project) => project,
         Err(outcome) => return outcome,
     };
-    let op = match find(spec, &project.module, name) {
-        Ok(op) => op,
-        Err(outcome) => return outcome,
-    };
-    let record = Record::load(&project.state, op);
+    match find(spec, &project.module, name) {
+        Ok(op) => prompt_for(op, &project.state, &project.config),
+        Err(outcome) => outcome,
+    }
+}
+
+/// The prompt for the next attempt of one operation, given the attempts recorded in `state`.
+pub(crate) fn prompt_for(op: &Operation, state: &Path, config: &Config) -> Outcome {
+    let record = Record::load(state, op);
     let attempt = record.attempts.len() as u32 + 1;
-    let request = Request { op, attempt, feedback: record.last_errors(), limits: &project.config.limits };
+    let request = Request { op, attempt, feedback: record.last_errors(), limits: &config.limits };
     let text = generate::prompt(&request);
     let json = json!({
-        "ok": true, "operation": op.id, "attempt": attempt, "max_attempts": project.config.max_attempts,
+        "ok": true, "operation": op.id, "attempt": attempt, "max_attempts": config.max_attempts,
         "accepted": record.accepted.is_some(), "prompt": text,
     });
     Outcome { ok: true, json, text }
 }
 
-fn reported(spec: &Path, op: &Operation, report: &Report, extra: Value) -> Outcome {
+pub(crate) fn reported(spec: &Path, op: &Operation, report: &Report, extra: Value) -> Outcome {
     let mut json = json!({ "ok": report.accepted(), "operation": op.id, "report": report });
     json.as_object_mut().expect("object").extend(extra.as_object().cloned().unwrap_or_default());
     let text = if report.accepted() {
@@ -144,6 +156,9 @@ fn reported(spec: &Path, op: &Operation, report: &Report, extra: Value) -> Outco
 
 /// Verifies an existing implementation without recording anything.
 pub fn verify_body(spec: &Path, name: &str, body: &str) -> Outcome {
+    if spec.is_dir() {
+        return project::verify_body(spec, name, body);
+    }
     let project = match open(spec, &Options::default()) {
         Ok(project) => project,
         Err(outcome) => return outcome,
@@ -156,22 +171,29 @@ pub fn verify_body(spec: &Path, name: &str, body: &str) -> Outcome {
 
 /// One step of the generation cycle, driven from outside: judge a body and record the attempt.
 pub fn submit(spec: &Path, name: &str, body: &str, generator: &str, options: &Options) -> Outcome {
+    if spec.is_dir() {
+        return project::submit(spec, name, body, generator);
+    }
     let project = match open(spec, options) {
         Ok(project) => project,
         Err(outcome) => return outcome,
     };
-    let op = match find(spec, &project.module, name) {
-        Ok(op) => op,
-        Err(outcome) => return outcome,
-    };
-    let mut record = Record::load(&project.state, op);
+    match find(spec, &project.module, name) {
+        Ok(op) => submit_for(spec, op, (body, generator), &project.state, &project.config, &project.solver),
+        Err(outcome) => outcome,
+    }
+}
+
+/// Judges `(body, generator name)` for one operation and records the attempt in `state`.
+pub(crate) fn submit_for(spec: &Path, op: &Operation, sent: (&str, &str), state: &Path, config: &Config, solver: &Solver) -> Outcome {
+    let mut record = Record::load(state, op);
     let before = record.attempts.len();
-    let report = record.submit(op, generator, body, &project.solver, &project.config);
-    if let Err(error) = record.save(&project.state, op).and_then(|_| metrics::log(&project.state, &record, before)) {
-        return failure(spec, vec![Diagnostic::new("E0001", format!("{}: {error}", project.state.display()))]);
+    let report = record.submit(op, sent.1, sent.0, solver, config);
+    if let Err(error) = record.save(state, op).and_then(|_| metrics::log(state, &record, before)) {
+        return failure(spec, vec![Diagnostic::new("E0001", format!("{}: {error}", state.display()))]);
     }
     let used = record.attempts.len() as u32;
-    let extra = json!({ "attempts_used": used, "attempts_left": project.config.max_attempts.saturating_sub(used) });
+    let extra = json!({ "attempts_used": used, "attempts_left": config.max_attempts.saturating_sub(used) });
     reported(spec, op, &report, extra)
 }
 
@@ -203,14 +225,21 @@ fn generate_all(spec: &Path, project: &Project, options: &Options) -> Vec<Record
 fn pending(module: &Module, records: &[Record]) -> Vec<Diagnostic> {
     let mut errors = Vec::new();
     for (op, record) in module.ops.iter().zip(records) {
-        if record.attempts.is_empty() {
-            let detail = format!("`{}` has no implementation; give a generator or submit one", op.name);
-            errors.push(Diagnostic::new("E0730", detail).on(&op.id));
-        }
-        errors.extend(record.escalation(op).filter(|_| !record.attempts.is_empty()));
-        if record.accepted.is_none() {
-            errors.extend(record.last_errors().iter().cloned());
-        }
+        errors.extend(unsettled(op, record));
+    }
+    errors
+}
+
+/// Why one operation has no accepted implementation, with the evidence of its last attempt.
+pub(crate) fn unsettled(op: &Operation, record: &Record) -> Vec<Diagnostic> {
+    let mut errors = Vec::new();
+    if record.attempts.is_empty() {
+        let detail = format!("`{}` has no implementation; give a generator or submit one", op.name);
+        errors.push(Diagnostic::new("E0730", detail).on(&op.id));
+    }
+    errors.extend(record.escalation(op).filter(|_| !record.attempts.is_empty()));
+    if record.accepted.is_none() {
+        errors.extend(record.last_errors().iter().cloned());
     }
     errors
 }
@@ -270,6 +299,9 @@ fn emit(spec: &Path, project: &Project, records: &[Record], out: &Path) -> Resul
 
 /// Generate what is missing, verify everything, and only then produce the library.
 pub fn build(spec: &Path, options: &Options) -> Outcome {
+    if spec.is_dir() {
+        return crate::assemble::build(spec, options);
+    }
     let project = match open(spec, options) {
         Ok(project) => project,
         Err(outcome) => return outcome,

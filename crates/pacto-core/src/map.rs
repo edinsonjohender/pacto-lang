@@ -1,0 +1,77 @@
+//! The map of a project: what exists, what it promises and what depends on what. Never an implementation.
+//!
+//! It is what an agent reads instead of the source tree.
+
+use crate::ir::Operation;
+use crate::project::{Project, Unit};
+use crate::rustgen;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+/// The state of each operation's implementation, by operation id.
+pub type Status = BTreeMap<String, String>;
+
+fn dependents<'a>(project: &'a Project, op: &Operation) -> Vec<&'a str> {
+    project.ops().filter(|other| other.uses.iter().any(|used| used.id == op.id)).map(|other| other.id.as_str()).collect()
+}
+
+fn status<'a>(status: &'a Status, op: &Operation) -> &'a str {
+    status.get(&op.id).map_or("unknown", String::as_str)
+}
+
+fn op_json(project: &Project, state: &Status, op: &Operation) -> Value {
+    json!({
+        "id": op.id,
+        "signature": rustgen::signature(op),
+        "contract": rustgen::contract(op),
+        "uses": op.uses.iter().map(|used| used.id.as_str()).collect::<Vec<_>>(),
+        "used_by": dependents(project, op),
+        "status": status(state, op),
+    })
+}
+
+pub fn to_json(name: &str, project: &Project, state: &Status) -> Value {
+    let unit = |unit: &Unit| {
+        json!({
+            "module": unit.module.id,
+            "file": unit.path,
+            "shared": unit.shared,
+            "types": unit.types,
+            "operations": unit.module.ops.iter().map(|op| op_json(project, state, op)).collect::<Vec<_>>(),
+        })
+    };
+    json!({ "project": name, "errors": project.errors, "modules": project.units.iter().map(unit).collect::<Vec<_>>() })
+}
+
+fn op_text(project: &Project, state: &Status, op: &Operation) -> String {
+    let mut text = format!("  {}   [{}]\n", rustgen::signature(op), status(state, op));
+    for line in rustgen::contract(op) {
+        text.push_str(&format!("      {line}\n"));
+    }
+    let uses: Vec<&str> = op.uses.iter().map(|used| used.id.as_str()).collect();
+    for (label, ids) in [("uses", uses), ("used by", dependents(project, op))] {
+        if !ids.is_empty() {
+            text.push_str(&format!("      {label}: {}\n", ids.join(", ")));
+        }
+    }
+    text
+}
+
+pub fn to_text(name: &str, project: &Project, state: &Status) -> String {
+    let mut text = format!("project {name}\n");
+    if !project.errors.is_empty() {
+        text.push_str(&format!("errors: {}\n", project.errors.join(", ")));
+    }
+    for unit in &project.units {
+        let shared = if unit.shared { "  [shared]" } else { "" };
+        text.push_str(&format!("\nmodule {} ({}){shared}\n", unit.module.id, unit.path));
+        for info in &unit.types {
+            let refinement = info.refinement.as_ref().map(|text| format!(" where {text}")).unwrap_or_default();
+            text.push_str(&format!("  type {} = {}{refinement}\n", info.name, info.base.name()));
+        }
+        for op in &unit.module.ops {
+            text.push_str(&op_text(project, state, op));
+        }
+    }
+    text
+}

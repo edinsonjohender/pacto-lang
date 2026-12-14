@@ -1,0 +1,7 @@
+module payments
+
+// Takes an amount and its fee out of a balance.
+op debit(balance: money.Amount, amount: money.Amount where value > 0, rate: money.Rate) -> (updated: u64)
+  uses: money.fee
+  ensures: updated == balance - amount - amount * rate / 10_000
+  error: InsufficientBalance when balance < amount + amount * rate / 10_000

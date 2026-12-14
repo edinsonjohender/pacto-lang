@@ -2,6 +2,7 @@
 
 use crate::ast::*;
 use crate::diag::Diagnostic;
+use crate::world::World;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,14 +39,24 @@ struct Scope<'a> {
 }
 
 struct Checker<'a> {
-    types: BTreeMap<&'a str, &'a TypeDef>,
+    file: &'a File,
+    world: &'a World<'a>,
+    /// The errors operations may return, if the project has a catalog.
+    catalog: Option<BTreeSet<&'a str>>,
     errors: Vec<Diagnostic>,
 }
 
+/// Checks a file on its own: every name it uses must be declared in it.
 pub fn check(file: &File) -> Vec<Diagnostic> {
-    let mut checker = Checker { types: BTreeMap::new(), errors: Vec::new() };
+    check_in(file, &World::single(file))
+}
+
+/// Checks a file as part of a project: names may point to other modules.
+pub fn check_in(file: &File, world: &World) -> Vec<Diagnostic> {
+    let mut checker = Checker { file, world, catalog: world.catalog(), errors: Vec::new() };
     checker.declare_types(file);
     checker.unique(file.ops.iter().map(|op| &op.name), "operation");
+    checker.unique(file.errors.iter(), "error");
     for op in &file.ops {
         checker.op(op);
         checker.uses(file, op);
@@ -53,11 +64,15 @@ pub fn check(file: &File) -> Vec<Diagnostic> {
     checker.errors
 }
 
-/// Whether `from` can reach `target` by following `uses`.
-fn reaches(file: &File, from: &Op, target: &str, seen: &mut BTreeSet<String>) -> bool {
-    from.uses.iter().any(|used| {
-        used.text == target
-            || (seen.insert(used.text.clone()) && file.ops.iter().any(|op| op.name.text == used.text && reaches(file, op, target, seen)))
+fn op_id(file: &File, op: &Op) -> String {
+    format!("{}.{}", file.module.text, op.name.text)
+}
+
+/// Whether `from` can reach the operation `target` by following `uses`, across modules.
+fn reaches(world: &World, file: &File, from: &Op, target: &str, seen: &mut BTreeSet<String>) -> bool {
+    from.uses.iter().filter_map(|used| world.op(file, &used.text)).any(|(home, op)| {
+        let id = op_id(home, op);
+        id == target || (seen.insert(id) && reaches(world, home, op, target, seen))
     })
 }
 
@@ -79,7 +94,6 @@ impl<'a> Checker<'a> {
                 let detail = format!("`{}` is a base type and cannot be redefined", def.name.text);
                 self.errors.push(Diagnostic::new("E0202", detail).at(def.name.span));
             }
-            self.types.insert(&def.name.text, def);
             let empty = BTreeMap::new();
             self.refinement(&def.refinement, def.base, &empty);
         }
@@ -96,7 +110,7 @@ impl<'a> Checker<'a> {
         match &ty.name {
             TypeName::Base(base) => Some(*base),
             TypeName::Alias(alias) => {
-                let found = self.types.get(alias.as_str()).map(|def| def.base);
+                let found = self.world.type_def(self.file, alias).map(|(_, def)| def.base);
                 if found.is_none() {
                     let detail = format!("type `{alias}` is not declared");
                     self.errors.push(Diagnostic::new("E0206", detail).at(ty.span));
@@ -122,12 +136,13 @@ impl<'a> Checker<'a> {
     fn uses(&mut self, file: &File, op: &Op) {
         self.unique(op.uses.iter(), "dependency");
         for used in &op.uses {
-            if !file.ops.iter().any(|other| other.name.text == used.text) {
-                let detail = format!("`{}` is not an operation of this module", used.text);
+            if self.world.op(file, &used.text).is_none() {
+                let place = if used.text.contains('.') { "any module" } else { "this module" };
+                let detail = format!("`{}` is not an operation of {place}", used.text);
                 self.errors.push(Diagnostic::new("E0201", detail).at(used.span));
             }
         }
-        if reaches(file, op, &op.name.text, &mut BTreeSet::new()) {
+        if reaches(self.world, file, op, &op_id(file, op), &mut BTreeSet::new()) {
             let detail = format!("`{}` uses itself, directly or through other operations", op.name.text);
             self.errors.push(Diagnostic::new("E0207", detail).at(op.name.span));
         }
@@ -136,6 +151,7 @@ impl<'a> Checker<'a> {
     fn op(&mut self, op: &Op) {
         self.unique(op.inputs.iter().chain(&op.outputs).map(|p| &p.name), "parameter");
         self.unique(op.errors.iter().map(|e| &e.name), "error");
+        self.in_catalog(op);
         let inputs = self.params(&op.inputs);
         let outputs = self.params(&op.outputs);
         let before = Scope { inputs: &inputs, outputs: &outputs, outputs_visible: false, value: None };
@@ -145,6 +161,15 @@ impl<'a> Checker<'a> {
         }
         for expr in op.ensures.iter().chain(&op.never) {
             self.expect(expr, Ty::Bool, &after);
+        }
+    }
+
+    /// In a project an operation can only return errors that the catalog declares.
+    fn in_catalog(&mut self, op: &Op) {
+        let Some(catalog) = &self.catalog else { return };
+        for case in op.errors.iter().filter(|case| !catalog.contains(case.name.text.as_str())) {
+            let detail = format!("`{}` is not declared in the error catalog", case.name.text);
+            self.errors.push(Diagnostic::new("E0209", detail).at(case.name.span));
         }
     }
 

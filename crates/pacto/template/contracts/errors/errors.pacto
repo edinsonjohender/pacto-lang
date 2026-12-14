@@ -1,0 +1,4 @@
+module errors
+
+// The single list of errors of this project. An operation may only return one of these.
+error InsufficientBalance

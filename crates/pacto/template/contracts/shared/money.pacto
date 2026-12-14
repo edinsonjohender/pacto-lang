@@ -1,0 +1,11 @@
+module money
+
+// Reusable definitions. Other modules name them as `money.Amount` and `money.fee`.
+
+type Amount = u64 where value <= 1_000_000_000
+
+// Basis points: 10_000 is 100 %.
+type Rate = u64 where value <= 10_000
+
+op fee(amount: Amount, rate: Rate) -> (charged: u64)
+  ensures: charged == amount * rate / 10_000

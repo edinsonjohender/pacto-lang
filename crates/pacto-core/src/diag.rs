@@ -14,6 +14,9 @@ pub struct Diagnostic {
     pub code: &'static str,
     pub title: &'static str,
     pub detail: String,
+    /// The file the error is in, when a project has several.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub span: Option<Span>,
     /// Stable identifier of the specification node involved.
@@ -28,6 +31,7 @@ pub struct Diagnostic {
 struct Stored {
     code: String,
     detail: String,
+    file: Option<String>,
     span: Option<Span>,
     node: Option<String>,
     counterexample: Option<BTreeMap<String, String>>,
@@ -43,7 +47,7 @@ impl From<Stored> for Diagnostic {
     fn from(stored: Stored) -> Self {
         let code = lookup(&stored.code).map(|entry| entry.0).unwrap_or("E0000");
         let base = Diagnostic::new(code, stored.detail);
-        Diagnostic { span: stored.span, node: stored.node, counterexample: stored.counterexample, ..base }
+        Diagnostic { file: stored.file, span: stored.span, node: stored.node, counterexample: stored.counterexample, ..base }
     }
 }
 
@@ -51,6 +55,7 @@ impl From<Stored> for Diagnostic {
 pub const CATALOG: &[(&str, &str, &str)] = &[
     ("E0001", "file not readable", "The specification file does not exist or could not be read."),
     ("E0002", "unknown operation", "The module declares no operation with that name."),
+    ("E0003", "invalid project", "The directory is not a Pacto project, or its `pacto.toml` cannot be read. Run `pacto init` to create one."),
     ("E0101", "unexpected character", "The text contains a character that is not part of the language."),
     ("E0102", "unexpected token", "The specification does not follow the grammar: something else was expected at that position."),
     ("E0103", "non-canonical clause order", "The clauses of an operation always go in this order: requires, ensures, never, error."),
@@ -62,6 +67,10 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("E0205", "output not available", "`requires` and `when` are evaluated before the operation runs: they cannot name outputs."),
     ("E0206", "undefined type", "The type is neither a base type nor a `type` declared in the module."),
     ("E0207", "cyclic dependency", "An operation cannot use itself, directly or through other operations: recursion is outside the MVP."),
+    ("E0209", "error not in the catalog", "In a project every error an operation returns is declared once, with `error Name`, in a file under `contracts/errors`. Declare it there or use an existing one."),
+    ("E0210", "duplicate module", "Two files declare the same module. Module names are unique across the project."),
+    ("E0211", "error declared outside the catalog", "`error Name` declarations live only under `contracts/errors`, so the project has a single list of errors."),
+    ("E0213", "duplicate of a shared definition", "A type or an operation repeats one that already exists under `contracts/shared`. Use the shared one instead of declaring it again."),
     ("E0412", "forbidden dependency", "The implementation calls something its contract does not list under `uses`. Dependencies are declared by the human, not chosen by the generator."),
     ("E0501", "contradictory contracts", "The refined types and the `requires` clauses cannot hold together: the operation admits no input."),
     ("E0502", "possible division by zero in a contract", "A contract divides by something that may be zero. Add a condition that rules it out before dividing."),
@@ -77,14 +86,19 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("E0531", "solver not available", "Pacto needs Z3 to prove contracts. Install it or set the PACTO_Z3 variable to the path of the executable."),
     ("E0540", "rustc rejects the code", "The code passed the proof but the Rust compiler, which acts as a second verifier, does not accept it."),
     ("E0610", "size limit exceeded", "A generated function cannot exceed 40 lines or cyclomatic complexity 10. Restructure instead of accumulating."),
+    ("E0611", "contract size limit exceeded", "A contract file or a module is larger than `pacto.toml` allows. Split it: small units are what keeps the context of a generator small."),
     ("E0701", "unstructured output", "The generator must answer with a JSON object that has a `body` field."),
     ("E0702", "generator not available", "No generator is configured, or it could not be run. Use --generator or the PACTO_GENERATOR variable."),
     ("E0710", "fix without a prior diagnosis", "An accepted implementation already exists for this version of the specification. It is replaced only after a counterexample or a failing test."),
     ("E0711", "the fix grew too much", "A fix cannot add more than 15 lines over the previous attempt. Regenerate from scratch instead of patching."),
     ("E0720", "attempts exhausted", "The generator could not meet the specification within the attempt limit. The case escalates to the human with the evidence of every attempt."),
     ("E0730", "no verified implementation", "Nothing is built without verification: every operation needs an implementation that passed the verifier for the current version of its contract."),
+    ("E0731", "generated code was edited", "A file under `impl` differs from what Pacto generated. Generated code is never edited by hand: change the contract and build again."),
+    ("E0732", "implementation out of date", "The contract of an operation, or of something it depends on, changed after its implementation was accepted. Build again."),
     ("E0801", "forbidden construct", "The protocol forbids `unsafe`, macros (including `panic!` and `unreachable!`) and `unwrap`/`expect` in generated code."),
     ("E0802", "outside the verifiable subset", "The MVP verifier only understands `let`, assignment, `if`, `match` on a call, `return`, arithmetic, comparisons, integer conversions, a few methods, calls to operations listed under `uses`, and `while` loops annotated with an invariant and a `decreases` measure."),
+    ("E0810", "secret in the project", "A file contains what looks like a credential. Secrets live in the environment, never in the repository: remove it and rotate it."),
+    ("E0811", "secrets are not protected", "`.env.example` lists names only, without values, and `.env` must be ignored by git."),
 ];
 
 pub fn lookup(code: &str) -> Option<&'static (&'static str, &'static str, &'static str)> {
@@ -94,11 +108,16 @@ pub fn lookup(code: &str) -> Option<&'static (&'static str, &'static str, &'stat
 impl Diagnostic {
     pub fn new(code: &'static str, detail: impl Into<String>) -> Self {
         let title = lookup(code).map(|entry| entry.1).unwrap_or("unknown error");
-        Diagnostic { code, title, detail: detail.into(), span: None, node: None, counterexample: None }
+        Diagnostic { code, title, detail: detail.into(), file: None, span: None, node: None, counterexample: None }
     }
 
     pub fn at(mut self, span: Span) -> Self {
         self.span = Some(span);
+        self
+    }
+
+    pub fn in_file(mut self, file: impl Into<String>) -> Self {
+        self.file = Some(file.into());
         self
     }
 
@@ -112,8 +131,9 @@ impl Diagnostic {
         self
     }
 
-    /// Human-readable format.
+    /// Human-readable format. `file` is used when the diagnostic does not name one itself.
     pub fn render(&self, file: &str) -> String {
+        let file = self.file.as_deref().unwrap_or(file);
         let mut out = format!("error[{}]: {}\n  → {}\n", self.code, self.title, self.detail);
         if let Some(values) = &self.counterexample {
             let pairs: Vec<String> = values.iter().map(|(k, v)| format!("{k} = {v}")).collect();

@@ -15,16 +15,18 @@ Covers pure functions: refined types, operations and contracts. No effects, enti
 
 ```
 file       := "module" IDENT item*
-item       := type | op
+item       := type | op | error_decl
+name       := IDENT ("." IDENT)?               // `Amount`, or `money.Amount` from another module
 
 type       := "type" IDENT "=" BASE ("where" expr)?
-type_ref   := (BASE | IDENT) ("where" expr)?
+type_ref   := (BASE | name) ("where" expr)?
+error_decl := "error" IDENT                    // an entry of the project's error catalog
 
 op         := "op" IDENT "(" params? ")" "->" "(" params ")" clause*
 params     := param ("," param)*
 param      := IDENT ":" type_ref
 
-clause     := "uses" ":" IDENT ("," IDENT)*
+clause     := "uses" ":" name ("," name)*
             | "requires" ":" expr
             | "ensures" ":" expr
             | "never" ":" expr
@@ -66,6 +68,32 @@ atom       := INTEGER | "true" | "false" | "value" | IDENT | "(" expr ")"
 **`never`.** A condition on inputs and outputs that holds in no return of outputs. It is equivalent to ensuring its negation; it exists so the intent is written as a prohibition and gets its own error code (`E0521`).
 
 **What is not declared.** Any behaviour the contracts do not fix is freedom for the implementation.
+
+## Projects
+
+A project is a directory with a `pacto.toml` and one module per file under `contracts/`. `pacto init` creates one.
+
+| Path | Owner | Contents |
+| --- | --- | --- |
+| `pacto.toml` | human | Name, version, generator and limits |
+| `contracts/` | human | One module per file. Module names are unique across the project (`E0210`) |
+| `contracts/shared/` | human | Modules meant to be used by others |
+| `contracts/errors/` | human | The error catalog: the only place where `error Name` may appear (`E0211`) |
+| `impl/` | Pacto | The generated Rust crate. Editing it by hand is an error (`E0731`) |
+| `shell/` | human | Ordinary Rust that calls `impl`. Not verified |
+| `pacto.lock` | Pacto | For each operation, the hash of its contract and of its accepted body; for each generated file, its hash. Committed |
+| `.pacto/` | Pacto | Attempts and metrics. Not committed |
+
+Rules that hold only in a project:
+
+- **Names across modules are always qualified.** A module names a type or an operation of another module as `module.name`. There is no import statement and no wildcard: every use says where the thing comes from. In the generated Rust the same call is `module::name(..)`.
+- **Errors come from the catalog.** An operation may only return errors declared with `error Name` under `contracts/errors/` (`E0209`). The generated crate has one `errors::Error` enum with a stable `code()` for each, and every operation's own error enum converts into it. A lone `.pacto` file outside a project has no catalog and declares its errors where it uses them.
+- **Shared definitions are not repeated.** A refined type with the same base and the same refinement as one under `shared/`, or an operation with the same contract as one under `shared/` once parameter names are ignored, is rejected (`E0213`).
+- **Contracts have size limits.** Lines per contract file and operations per module, set in `pacto.toml` (`E0611`).
+- **A changed contract makes its dependents stale.** The hash of an operation covers the contracts of everything it uses and the shared types it names, so no version numbers are needed: `pacto check --locked` fails (`E0732`) until `pacto build` proves the affected operations again. `--locked` also proves again every implementation in place, so a lock edited by hand together with the code does not pass.
+- **No secrets in the repository.** `pacto check` fails on strings shaped like credentials (`E0810`), on values in `.env.example`, and on a `.env` that git does not ignore (`E0811`). This is a lint on shapes, not a proof.
+
+`pacto map` prints the project as an agent should read it: modules, types, the error catalog, and every operation with its signature, its contract, what it uses, what uses it and whether it is implemented. It never shows a body.
 
 ## Loops in generated bodies
 

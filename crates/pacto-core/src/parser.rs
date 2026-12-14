@@ -103,15 +103,29 @@ impl Parser {
     fn file(&mut self) -> Res<File> {
         self.expect_kw("module")?;
         let module = self.ident("a module name")?;
-        let mut file = File { module, types: Vec::new(), ops: Vec::new() };
+        let mut file = File { module, errors: Vec::new(), types: Vec::new(), ops: Vec::new() };
         loop {
             match self.peek() {
                 Tok::Kw("type") => file.types.push(self.type_def()?),
                 Tok::Kw("op") => file.ops.push(self.op()?),
+                Tok::Kw("error") => {
+                    self.bump();
+                    file.errors.push(self.ident("an error name")?);
+                }
                 Tok::Eof => return Ok(file),
-                _ => return Err(self.unexpected("`type` or `op`")),
+                _ => return Err(self.unexpected("`type`, `op` or `error`")),
             }
         }
+    }
+
+    /// A name, possibly qualified by its module: `clamp` or `money.clamp`.
+    fn path(&mut self, what: &str) -> Res<Name> {
+        let mut name = self.ident(what)?;
+        if self.eat(&Tok::Sym(".")) {
+            let member = self.ident(what)?;
+            name.text = format!("{}.{}", name.text, member.text);
+        }
+        Ok(name)
     }
 
     fn refinement(&mut self) -> Res<Option<Expr>> {
@@ -135,7 +149,7 @@ impl Parser {
     }
 
     fn type_ref(&mut self) -> Res<TypeRef> {
-        let name = self.ident("a type")?;
+        let name = self.path("a type")?;
         let type_name = match Base::parse(&name.text) {
             Some(base) => TypeName::Base(base),
             None => TypeName::Alias(name.text),
@@ -183,6 +197,10 @@ impl Parser {
         let mut last_rank = 0;
         while let Tok::Kw(keyword) = *self.peek() {
             let Some(rank) = CLAUSE_ORDER.iter().position(|k| *k == keyword) else { break };
+            // `error Name` on its own declares a catalog entry: it belongs to the file, not to this operation.
+            if keyword == "error" && self.tokens.get(self.pos + 1).is_some_and(|next| next.tok != Tok::Sym(":")) {
+                break;
+            }
             if rank < last_rank {
                 let detail = format!("`{keyword}` must come before `{}`", CLAUSE_ORDER[last_rank]);
                 return Err(Diagnostic::new("E0103", detail).at(self.span()));
@@ -198,7 +216,7 @@ impl Parser {
     fn clause(&mut self, keyword: &str, op: &mut Op) -> Res<()> {
         match keyword {
             "uses" => loop {
-                op.uses.push(self.ident("an operation name")?);
+                op.uses.push(self.path("an operation name")?);
                 if !self.eat(&Tok::Sym(",")) {
                     break;
                 }

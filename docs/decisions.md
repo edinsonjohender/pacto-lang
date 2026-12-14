@@ -27,6 +27,15 @@ What was decided while building the MVP, and why.
 | Limits on Pacto's own code | Clippy `too_many_lines` at 40 (the limit for generated code), a test for 400 lines per file, one workspace version, a pinned toolchain | A project that limits generated code should meet the limits itself, and the check must not depend on a person remembering to run it |
 | Golden tests | AST, IR, diagnostics, prompts and proof scripts of every example are stored and compared; `PACTO_BLESS=1` accepts a change | Any change in what the generator is told or what the solver is asked becomes a reviewable diff. Counterexamples are not stored: they depend on the solver version |
 | Solver version | CI pins Z3 5.1.0, the version the examples were developed with | Proofs near the timeout and concrete counterexamples can change between solver versions |
+| Projects | A directory with `pacto.toml`, `contracts/`, `impl/`, `shell/` and `pacto.lock`; one owner per directory. `pacto init` creates one that already builds | Ownership by directory is a rule a tool can check: generated code that was edited, a stray file in `impl/`, an error declared outside the catalog |
+| Names across modules | Always qualified (`money.Amount`, `money.fee`); no imports | Every use says where the thing comes from, so a reader, human or model, needs no other file to resolve a name |
+| Reuse | `contracts/shared/`, and `E0213` when a module repeats a shared type or contract | Reuse is enforced where it can be decided exactly: identical refinements, and contracts identical up to parameter names. Contracts that are equivalent but written differently are not detected |
+| Versions of shared code | None. The hash of an operation includes the contracts it uses and the types it names | A version number kept by hand can go out of step with what it describes; a hash cannot |
+| Error catalog | One list under `contracts/errors/`; one generated `errors::Error` with a stable `code()`; per-operation enums convert into it | A caller handles one error type and logs one stable code, and an operation's own enum still lists exactly what it can return |
+| Edits to generated code | Detected by file hash against `pacto.lock` (`E0731`). `pacto build` discards the edit: it never adopts a body from an edited file. `pacto check --locked` does not take the lock's word either: it proves every body in place again | The lock says what was proved, but it is a file someone can edit along with the code; only running the proof again settles it |
+| Secrets | A lint on credential shapes, `.env.example` and `.gitignore`; the finding never prints the secret | Cheap and useful now. It is the weak layer: the proof that code cannot leak a secret belongs to effects, in a later phase |
+| Project map | `pacto map` and the MCP tool `map`: contracts and dependencies, never bodies | What an agent needs to work on a project without reading its sources |
+| Error precedence in the prompt | When an operation declares several errors, the prompt says the first one declared wins | A real agent pointed out the prompt did not say it, although the verifier enforces it |
 
 ## Still open
 
