@@ -1,0 +1,16 @@
+error[E0550]: a secret may leak
+  → `pin` is secret and its type has a `where`: a call that breaks it is refused, and the refusal is public; state it as an `error` and say so with `reveals`
+  at e0550_refusal.pacto:4:10
+
+
+[
+  {
+    "code": "E0550",
+    "title": "a secret may leak",
+    "detail": "`pin` is secret and its type has a `where`: a call that breaks it is refused, and the refusal is public; state it as an `error` and say so with `reveals`",
+    "span": {
+      "line": 4,
+      "col": 10
+    }
+  }
+]

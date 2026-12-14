@@ -163,7 +163,9 @@ impl Operation {
     }
 
     pub fn handles_secrets(&self) -> bool {
-        self.inputs.iter().any(|var| var.secret)
+        // Its own secret inputs, or a secret that something it calls hands back.
+        let returned = |used: &Operation| used.outputs.iter().any(|var| var.secret);
+        self.inputs.iter().any(|var| var.secret) || self.uses.iter().any(returned)
     }
 
     pub fn clauses(&self) -> impl Iterator<Item = &Clause> {

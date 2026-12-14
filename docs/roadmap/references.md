@@ -199,3 +199,26 @@ Hoffmann, Das, Weng, "Towards Automatic Resource Bound Analysis for OCaml", <htt
 > -t:timeout set the soft timeout (in milli seconds). It only kills the current query.
 
 `(check-sat)`, `(get-value (term+))`, `(push)` and `(pop)` are in the SMT-LIB 2.7 reference (<https://smt-lib.org/papers/smt-lib-reference-v2.7-r2026-09-09.pdf>).
+
+## Checking the verifier
+
+**R44. Kani verifies function contracts with a harness per function; the feature is experimental.** Confirmed (page read on 2026-12-14).
+<https://model-checking.github.io/kani/reference/experimental/contracts.html>
+> Then, we would write a harness to _verify_ those contracts
+
+The page uses `#[kani::requires(...)]`, `#[kani::ensures(|result| ...)]` and `#[kani::proof_for_contract(gcd)]`, run with `kani -Z function-contracts`.
+
+**R45. Kani installs on Linux and macOS.** Confirmed (page read on 2026-12-14). Windows is not listed.
+<https://model-checking.github.io/kani/install-guide.html>
+> Kani offers an easy installation option on three platforms:
+
+The three are `x86_64-unknown-linux-gnu`, `x86_64-apple-darwin` and `aarch64-apple-darwin`. "Other platforms are either not yet supported or require instead that you build from source."
+
+**R46. Dafny's `{:axiom}` makes a postcondition assumed without proof.** Confirmed (page read on 2026-12-14).
+`raw/dafny-lang/dafny/master/docs/DafnyRef/Attributes.md`
+> It means that the post-condition may be assumed to be true without proof. In that case also the body of the function or method may be omitted.
+
+The same page describes `{:extern}` as a way to link to external code and says nothing about its specification being assumed.
+
+**R47. `alloc` provides `BTreeMap` and `BTreeSet`.** Confirmed (page read on 2026-12-14).
+<https://doc.rust-lang.org/alloc/collections/index.html>

@@ -104,3 +104,31 @@ fn a_module_cannot_take_a_name_of_the_generated_crate() {
     let catalog_only = project::compile(&[file("errors/errors.pacto", "module errors\nerror Locked\n")], &Rules::default());
     assert!(catalog_only.is_ok());
 }
+
+#[test]
+fn a_call_is_never_refused_because_of_a_secret() {
+    // The public surface refuses a call outside the contract, and anyone can see that it did.
+    let refined = details("op check(pin: secret u32 where value >= 1000) -> (ok: bool)\n");
+    assert_eq!(refined.len(), 1);
+    assert!(refined[0].starts_with("`pin` is secret and its type has a `where`"), "{refined:?}");
+    let by_type = "type Pin = u32 where value >= 1000\nop check(pin: secret Pin) -> (ok: bool)\n";
+    assert_eq!(codes(by_type), ["E0550"]);
+    assert_eq!(codes("op check(pin: secret u32, tries: u8) -> (ok: bool)\n  requires: pin >= 1000 && tries < 3\n"), ["E0550"]);
+    // A condition on what is public is still a precondition, and a secret output may be refined.
+    assert_eq!(codes("op check(pin: secret u32, tries: u8 where value < 3) -> (ok: bool)\n  requires: tries > 0\n"), Vec::<&str>::new());
+    assert_eq!(codes("op mask(pin: secret u32) -> (masked: secret u32 where value < 100)\n"), Vec::<&str>::new());
+}
+
+#[test]
+fn a_host_that_receives_a_secret_says_what_it_gives_back() {
+    let silent = details("extern op hash(pin: secret u32) -> (digest: u64)\n  effects: secrets\n");
+    assert_eq!(
+        silent,
+        ["external operation `hash` receives the secret `pin` and returns `digest`, which is public: mark it `secret`, or state with `reveals` what it may show"]
+    );
+    assert_eq!(codes("extern op hash(pin: secret u32) -> (digest: secret u64)\n  effects: secrets\n"), Vec::<&str>::new());
+    assert_eq!(
+        codes("extern op is_weak(pin: secret u32) -> (weak: bool)\n  effects: secrets\n  reveals: pin < 1000\n"),
+        Vec::<&str>::new()
+    );
+}

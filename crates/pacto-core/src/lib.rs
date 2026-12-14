@@ -20,6 +20,7 @@ pub mod map;
 pub mod parser;
 pub mod project;
 pub mod prompt;
+pub mod rules;
 pub mod rustgen;
 pub mod smt;
 pub mod surface;

@@ -119,7 +119,8 @@ The core proves through `Prover`. Calling rustc stays entirely outside the core,
 
 ### Purity enforced by lint and by a wasm build, not by `#![no_std]`
 
-- For: `no_std` would cost the standard collections for little gain. The lint names exactly what is forbidden and why.
+- For: the lint names exactly what is forbidden and why.
+- Correction: an earlier version of this report said `no_std` would cost the standard collections. That is wrong. `alloc` works under `#![no_std]` and provides `Vec`, `String` and `BTreeMap` (`BTreeMap` and `BTreeSet` verified on the `alloc::collections` page; only `HashMap` is missing). `#![no_std]` with `alloc` would close at compile time the gap the next point admits. Whether the core builds that way has not been tried.
 - Against: a deny-list is incomplete by construction. It lists the file, process, clock, environment and socket entry points I thought of; a new way to reach the system would pass. The wasm build does not close the gap, because `std` compiles for that target and fails at run time, not at build time. [opinion: the combination is adequate for now, not airtight]
 
 ### Clippy's line count, not a script

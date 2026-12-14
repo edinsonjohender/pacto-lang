@@ -198,7 +198,7 @@ This is capability passing: no ambient authority, and access to the outside is s
 
 ### The host's contract is checked, and a broken one panics
 
-Verification tools commonly let a function be given a specification that is trusted and not checked. [from memory: Verus `external_body`, Dafny `{:extern}`, Prusti `#[trusted]`; I did not look these up for this report]
+Verification tools commonly let a function be given a specification that is trusted and not checked. [Dafny: verified after the report, and corrected. The attribute is `{:axiom}`, of which the reference manual says "the post-condition may be assumed to be true without proof"; `{:extern}` links to external code and the manual says nothing about its specification being assumed. An earlier version of this report named `{:extern}`. Verus `external_body` and Prusti `#[trusted]`: from memory on my side; an external review reports both as correct]
 
 - For: the assumption the proofs rely on is enforced where it could fail.
 - Against: proved code "never fails at run time" now has an exception, and it is a panic. A host that breaks its contract cannot be turned into an error value without changing the return type of every operation with effects.
@@ -206,7 +206,7 @@ Verification tools commonly let a function be given a specification that is trus
 
 ### Secrets by comparing two runs
 
-Proving non-interference by composing a program with a renamed copy of itself is an established technique [references R28, R29: bibliographic data confirmed, the characterisation is from memory]. Allowing a stated expression to be revealed is known as delimited release [from memory: Sabelfeld and Myers, 2004; not in the reference list].
+Proving non-interference by composing a program with a renamed copy of itself is an established technique [references R28, R29: bibliographic data confirmed, the characterisation is from memory]. Allowing a stated expression to be revealed is known as delimited release [from memory: Sabelfeld and Myers, "A Model for Delimited Information Release". An external review dates it ISSS 2003, published in LNCS 3233 in 2004; I tried two bibliographic pages and could open neither, so the date is not verified by me. Not in the reference list].
 
 - For: no new solver feature and no type system. The second run is the same formula with renamed symbols.
 - For: precise. It accepts code that branches on a secret and still returns the same thing, which a type-based check rejects.

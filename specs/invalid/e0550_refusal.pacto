@@ -1,0 +1,6 @@
+module vault
+
+// A pin outside the range is refused before any proved code runs, and the caller sees the refusal.
+op check(pin: secret u32 where value >= 1000, stored: secret u32) -> (left: u8)
+  reveals: pin == stored
+  error: WrongPin when pin != stored

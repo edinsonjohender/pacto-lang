@@ -1,0 +1,124 @@
+//! The verifier, measured: accepted bodies are changed in small ways and proved again.
+//!
+//! A change the verifier rejects is a mutant killed. One it accepts is either a different body that
+//! also meets the contract, or a hole in the verifier. The survivors are listed in a reviewed file,
+//! so a new one fails this test until someone has looked at it.
+
+use pacto::ir::Operation;
+use pacto::limits::Limits;
+use pacto::z3::Solver;
+use pacto_core::judge::prove;
+use std::path::PathBuf;
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Every operation with the body that was accepted for it.
+fn accepted() -> Vec<(Operation, String)> {
+    let mut found = Vec::new();
+    let mut specs: Vec<PathBuf> = std::fs::read_dir(root().join("specs/valid")).unwrap().map(|e| e.unwrap().path()).collect();
+    specs.sort();
+    for spec in specs {
+        let stem = spec.file_stem().unwrap().to_string_lossy().to_string();
+        for op in pacto::compile(&std::fs::read_to_string(&spec).unwrap()).unwrap().ops {
+            let dir = root().join("fixtures").join(&stem).join(&op.name);
+            let last = (1..).map_while(|n| std::fs::read_to_string(dir.join(format!("{n}.rs"))).ok()).last();
+            found.push((op, last.unwrap().replace("\r\n", "\n")));
+        }
+    }
+    found
+}
+
+const SWAPS: [(&str, &str); 13] = [
+    (" + ", " - "),
+    (" - ", " + "),
+    (" * ", " + "),
+    (" / ", " * "),
+    (" % ", " / "),
+    (" < ", " <= "),
+    (" <= ", " < "),
+    (" > ", " >= "),
+    (" >= ", " > "),
+    (" == ", " != "),
+    (" != ", " == "),
+    (" && ", " || "),
+    (" || ", " && "),
+];
+
+/// Where a whole number starts in `line`, and how long it is: not part of a name or a type.
+fn numbers(line: &str) -> Vec<(usize, usize)> {
+    let bytes = line.as_bytes();
+    let word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at].is_ascii_digit() && (at == 0 || !word(bytes[at - 1])) {
+            let end = (at..bytes.len()).find(|&i| !bytes[i].is_ascii_digit()).unwrap_or(bytes.len());
+            if end == bytes.len() || !word(bytes[end]) {
+                found.push((at, end - at));
+            }
+            at = end;
+        }
+        at += 1;
+    }
+    found
+}
+
+/// One change per mutant: an operator swapped, a number moved by one, a boolean flipped, a statement dropped.
+/// Loop annotations are left alone: they are part of the proof, not of what the code does.
+fn mutants(body: &str) -> Vec<(String, String)> {
+    let lines: Vec<&str> = body.lines().collect();
+    let mut found = Vec::new();
+    let mut with = |index: usize, changed: String, what: String| {
+        let mut copy: Vec<String> = lines.iter().map(|line| line.to_string()).collect();
+        copy[index] = changed;
+        found.push((format!("line {}: {what}", index + 1), copy.join("\n")));
+    };
+    for (index, line) in lines.iter().enumerate().filter(|(_, line)| !line.trim_start().starts_with("///")) {
+        for (from, to) in SWAPS.iter().chain(&[("true", "false"), ("false", "true")]) {
+            for (at, _) in line.match_indices(from) {
+                with(index, format!("{}{to}{}", &line[..at], &line[at + from.len()..]), format!("`{}` to `{}`", from.trim(), to.trim()));
+            }
+        }
+        if line.trim_end().ends_with(';') {
+            with(index, String::new(), "statement removed".to_string());
+        }
+        for (at, len) in numbers(line) {
+            let Ok(value) = line[at..at + len].parse::<u64>() else { continue };
+            with(index, format!("{}{}{}", &line[..at], value + 1, &line[at + len..]), format!("{value} to {}", value + 1));
+        }
+    }
+    found
+}
+
+#[test]
+fn a_changed_body_is_rejected_unless_it_still_meets_the_contract() {
+    let solver = Solver::locate().unwrap();
+    let (mut total, mut by_proof, mut survivors) = (0, 0, Vec::new());
+    for (op, body) in accepted() {
+        assert!(prove(&op, &body, &solver, &Limits::default()).accepted(), "{}", op.id);
+        for (what, mutant) in mutants(&body) {
+            total += 1;
+            let report = prove(&op, &mutant, &solver, &Limits::default());
+            match report.errors.first() {
+                None => survivors.push(format!("{} {what}", op.id)),
+                // E05xx: the solver refuted an obligation. Anything else never reached it.
+                Some(error) => by_proof += usize::from(error.code.starts_with("E05")),
+            }
+        }
+    }
+    let early = total - by_proof - survivors.len();
+    let counts = format!("{total} mutants: {by_proof} refuted by the solver, {early} rejected before it, {} accepted", survivors.len());
+    let listing = format!("{counts}\n{}\n", survivors.join("\n"));
+    let path = root().join("crates/pacto/tests/mutation-survivors.txt");
+    let kept = std::fs::read_to_string(&path).unwrap_or_default();
+    let lines =
+        |notes: bool| kept.lines().filter(|line| line.starts_with('#') == notes).map(|line| format!("{line}\n")).collect::<String>();
+    if std::env::var_os("PACTO_BLESS").is_some() {
+        // The review notes stay; only the listing is replaced.
+        std::fs::write(&path, format!("{}{listing}", lines(true))).unwrap();
+    }
+    let reviewed = lines(false);
+    assert_eq!(listing, reviewed.replace("\r\n", "\n"), "review the new survivors, then run with PACTO_BLESS=1");
+}

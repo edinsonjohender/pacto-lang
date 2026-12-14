@@ -104,9 +104,11 @@ impl Flow<'_> {
         }
     }
 
-    /// What reaches an external operation is public: the call itself, and every argument not marked secret.
+    /// What reaches the outside is public: that a call with effects is made, and every argument of it
+    /// not marked secret. An operation with effects that is not external reaches the host on its own,
+    /// and its proof only covers the arguments it was told are secret.
     fn sinks(&mut self, body: &Body) {
-        for call in body.calls.iter().filter(|call| call.callee.external) {
+        for call in body.calls.iter().filter(|call| !call.callee.effects.is_empty()) {
             let (when, name) = (smt::and(&call.when), &call.callee.id);
             self.push(format!("whether `{name}` is called depends on a secret"), self.second.same(&when));
             for (var, arg) in call.callee.inputs.iter().zip(&call.args).filter(|(var, _)| !var.secret) {

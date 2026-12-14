@@ -161,7 +161,7 @@ op withdraw(account: u32, amount: u64) -> (done: bool)
 ```
 
 - `needs` says what a caller must hold. An operation that uses one that needs a capability declares the same `needs` (`E0430`), so there is no way around it through another operation.
-- `grants` says the capability is handed out when the operation returns outputs, never when it returns an error.
+- `grants` says the capability is handed out when the operation returns outputs, never when it returns an error. An operation that grants one has an `error` clause or needs a capability itself; otherwise it would hand it to every caller (`E0430`).
 - In the generated crate a capability is a type whose only constructor is private to the crate. The public entry of an operation that needs it takes a reference to it; the entry of one that grants it returns it next to the outputs. Hand-written code that never got one cannot call the operation: it does not compile.
 - A capability is not tied to a subject or to a time. Whoever holds it can use it as often as they like.
 
@@ -214,6 +214,15 @@ What this does and does not cover:
 - A caller is proved from what its callee may reveal; to pass that on, the caller declares it too.
 
 In a project a secret crosses the public surface as `Secret<T>`: no `Display`, a `Debug` that prints `[secret]`, and one method, `expose`, to read it from hand-written code.
+
+What the proof of a body cannot see is decided on the contract (`E0550`):
+
+- A secret input has no `where`, by itself or through its type, and no `requires` mentions it. A call that breaks a precondition is refused before proved code runs, and the refusal is public. State the condition as an `error` and name it in `reveals`.
+- An external operation that receives a secret and returns something public says with `reveals` what that may show, or marks the output `secret`. Nothing can prove what a host does with a secret; the contract makes the trust visible, and every caller then has to declare the same `reveals`.
+- A secret is a secret wherever it comes from: an operation with no secret input that gets one back from a call is held to the same proof.
+- A call to any operation with effects counts as reaching the outside, not only a call to an external one: whether it is made, and every argument not marked secret, must not depend on a secret.
+
+Still trusted, not proved: that a host does not keep a secret it was handed and return it later through another operation, and how many times a caller asks for what `reveals` allows.
 
 ## Loops in generated bodies
 

@@ -116,6 +116,10 @@ fn whoever_reaches_an_operation_holds_what_it_needs() {
     assert_eq!(codes(&format!("{withdraw}op drain(a: u8) -> (r: u8)\n  uses: withdraw\n  needs: Session\n")), Vec::<&str>::new());
     assert_eq!(codes("op withdraw(a: u8) -> (r: u8)\n  needs: Admin\n"), ["E0201"]);
     assert_eq!(codes("extern op wipe(key: u32) -> (done: bool)\n  effects: storage\n  needs: Session\n"), ["E0430"]);
+    // Handed out on every call, to anyone: there is no `error` it could return and nothing it needs.
+    assert_eq!(codes("op open(a: u8) -> (r: u8)\n  grants: Session\n"), ["E0430"]);
+    assert_eq!(codes("op open(a: u8) -> (r: u8)\n  grants: Session\n  error: Locked when a == 0\n"), Vec::<&str>::new());
+    assert_eq!(codes("capability Admin\nop open(a: u8) -> (r: u8)\n  needs: Admin\n  grants: Session\n"), Vec::<&str>::new());
     // A capability is a name like any type of the module.
     assert_eq!(codes("entity Session\n  id: u8\n"), ["E0202"]);
 }

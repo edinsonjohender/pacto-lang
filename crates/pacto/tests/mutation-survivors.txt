@@ -1,0 +1,33 @@
+# Mutants the verifier accepts, reviewed by hand on 2026-12-14. Lines starting with # are notes.
+#
+# Same behaviour as the accepted body (4):
+#   abs_amount, both: only x = 0 changes branch, and -0 == 0.
+#   payments.withdraw: only withdrawn_today == daily_limit changes, and there the second half of
+#     the condition already holds because amount > 0.
+#   grid.distance: only a == b changes branch, and both branches give 0.
+#
+# Different behaviour that the contract allows (12), all in operations with effects:
+#   vault.is_expired has no `ensures`: a contract cannot refer to what `now` returned.
+#   vault.login: the contract says nothing about which event is audited, or that one is.
+#     A contract can bound how often an effect is used (`quota`), not require that it is.
+#   teller.withdraw and withdraw_twice have no `ensures` on `done` or `left`, for the same reason
+#     as is_expired.
+#
+# None is a body that breaks its contract.
+264 mutants: 219 refuted by the solver, 29 rejected before it, 16 accepted
+payments.abs_amount line 1: `<` to `<=`
+payments.abs_amount line 1: 0 to 1
+payments.withdraw line 1: `>` to `>=`
+grid.distance line 1: `>=` to `>`
+vault.is_expired line 2: `-` to `+`
+vault.is_expired line 2: `>` to `>=`
+vault.is_expired line 2: `>` to `>=`
+vault.login line 4: statement removed
+vault.login line 4: 1 to 2
+vault.login line 8: statement removed
+vault.login line 8: 2 to 3
+teller.withdraw line 2: `<` to `<=`
+teller.withdraw line 3: `false` to `true`
+teller.withdraw line 3: 0 to 1
+teller.withdraw_twice line 3: `false` to `true`
+teller.withdraw_twice line 3: statement removed

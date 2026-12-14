@@ -54,6 +54,10 @@ What was decided while building the MVP, and why.
 | Budgets | One kind: `quota`, a proved bound on how many times one call uses an effect (`E0560`) | It is the resource the verifier can actually count: calls to the host along a path. Latency and memory would need a cost model of the machine |
 | Capabilities | `capability`, `needs`, `grants`; a type with a private constructor in the generated crate, enforced by rustc | "Only after a successful login" becomes a type error in the shell, and the path to the capability is itself proved code. No run-time check and nothing to forget |
 | Capabilities inside proved code | Absent: only the checker's rule that `needs` propagates through `uses` | The proved layer cannot be reached from outside, so the only place a capability has to be shown is the public surface |
+| A second opinion on the verifier | Three tests: the run-time checks against the solver on generated conditions, accepted bodies mutated and proved again, and a reviewed list of the mutants that survive | The translation to SMT is the trusted base and nothing else checked it. Kani would be an independent verifier, but it does not install on Windows, where this is developed; these run today |
+| Preconditions on secrets | Rejected (`E0550`): no `where` on a secret input, no `requires` that mentions one | The public surface refuses a call outside the contract, and `Rejected` is visible to anyone |
+| Hosts that receive secrets | `reveals` is allowed on an external operation, and required when one takes a secret and returns something public | What a host does with a secret cannot be proved. Saying it in the contract moves the trust from silence to a line a reviewer reads |
+| Granting a capability | Needs an `error` clause or a `needs` | An operation that can do neither hands the capability to anyone who calls it |
 
 ## Still open
 

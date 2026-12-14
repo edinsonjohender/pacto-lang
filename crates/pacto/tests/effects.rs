@@ -39,6 +39,31 @@ op elapsed(since: u64) -> (zero: u64)
   ensures: zero == 0
 op countdown(pin: secret u32, from: u8) -> (zero: u8)
   ensures: zero == 0
+extern op read_pin() -> (pin: secret u32)
+  effects: secrets
+extern op is_weak(pin: secret u32) -> (weak: bool)
+  effects: secrets
+  reveals: pin < 1000
+op record(event: u32) -> (done: bool)
+  uses: audit
+  effects: log
+op relay(pin: secret u32) -> (ok: bool)
+  uses: record
+  effects: log
+  ensures: ok
+op show() -> (pin: u32)
+  uses: read_pin
+  effects: secrets
+op hide() -> (pin: secret u32, ok: bool)
+  uses: read_pin
+  effects: secrets
+op weak(pin: secret u32) -> (weak: bool)
+  uses: is_weak
+  effects: secrets
+op weak_declared(pin: secret u32) -> (weak: bool)
+  uses: is_weak
+  effects: secrets
+  reveals: pin < 1000
 ";
 
 const LOGIN: &str = "let at = now(host);
@@ -199,4 +224,29 @@ fn a_shell_provides_the_host_and_is_held_to_its_contract() {
     assert!(!run.status.success());
     assert!(String::from_utf8_lossy(&run.stderr).contains("the host broke the contract of `vault.now`"));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_secret_cannot_reach_the_host_through_another_operation() {
+    // `record` hands its argument to the log. It has no secret of its own, so only its caller can be held to it.
+    let handed = run("relay", "let _done: bool = record(host, pin);\ntrue");
+    assert_eq!(leaks(&handed), ["a secret may reach `vault.record` through its argument `event`"]);
+    let decided = run("relay", "if pin == 7 {\n    let _done: bool = record(host, 1);\n}\ntrue");
+    assert_eq!(leaks(&decided), ["whether `vault.record` is called depends on a secret"]);
+    assert_eq!(run("relay", "record(host, 1)").errors.iter().map(|e| e.code).collect::<Vec<_>>(), ["E0520"]);
+    assert_eq!(run("relay", "let _kept = pin;\nlet _done: bool = record(host, 1);\ntrue").errors, vec![]);
+}
+
+#[test]
+fn a_secret_that_a_call_hands_back_is_still_a_secret() {
+    // No secret input: the secret arrives as the result of a call.
+    assert_eq!(leaks(&run("show", "read_pin(host)")), ["`pin` depends on a secret"]);
+    assert_eq!(run("hide", "let pin = read_pin(host);\n(pin, true)").errors, vec![]);
+    assert_eq!(leaks(&run("hide", "let pin = read_pin(host);\n(pin, pin > 5)")), ["`ok` depends on a secret"]);
+}
+
+#[test]
+fn what_a_host_reveals_its_caller_must_declare() {
+    assert_eq!(leaks(&run("weak", "is_weak(host, pin)")), ["`weak` depends on a secret"]);
+    assert_eq!(run("weak_declared", "is_weak(host, pin)").errors, vec![]);
 }

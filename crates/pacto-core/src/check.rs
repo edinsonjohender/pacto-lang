@@ -228,8 +228,8 @@ impl<'a> Checker<'a> {
             if op.effects.is_empty() {
                 wrong(&op.name, format!("external operation `{}` must say which effect it stands for", op.name.text));
             }
-            if !op.uses.is_empty() || !op.reveals.is_empty() || !op.errors.is_empty() {
-                let detail = "has no implementation here: no `uses`, no `reveals`, and no `error` (a failure is one of its outputs)";
+            if !op.uses.is_empty() || !op.errors.is_empty() {
+                let detail = "has no implementation here: no `uses`, and no `error` (a failure is one of its outputs)";
                 wrong(&op.name, format!("external operation `{}` {detail}", op.name.text));
             }
             return;
@@ -271,6 +271,7 @@ impl<'a> Checker<'a> {
         self.unique(op.quotas.iter().map(|(effect, _)| effect), "quota");
         self.effects(self.file, op);
         self.capabilities(self.file, op);
+        self.errors.extend(crate::rules::check(self.file, op, self.world));
         self.unique(op.inputs.iter().chain(&op.outputs).map(|p| &p.name), "parameter");
         self.unique(op.errors.iter().map(|e| &e.name), "error");
         self.in_catalog(op);
