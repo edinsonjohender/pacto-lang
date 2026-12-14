@@ -71,7 +71,7 @@ What was decided while building the MVP, and why.
 | A store that fails | `load`, `save` and `commit` answer `Result`; a failure is `Unavailable` or `Aborted` | A failed read reported as "not there" makes callers create what already exists |
 | Order of loads | By store name, then by key, at run time | Two operations over the same entries ask for them in one order, which is the usual way to avoid waiting on each other |
 | A least for an effect | `quota: effect >= N`, owed on every path, errors included | The case that asked for it is an audit record of every attempt; a least owed only on success would not say that |
-| Using the result of a write | Required, as a check on the shape of the body (`E0574`) | Cheap and catches the common slip. It does not prove the result matters: `ok \|\| true` passes |
+| Using the result of a write | Proved (`E0574`): two runs that differ only in what the write answered must differ in something a caller or the outside can see | A check on the shape of the body was tried first and a model got past it in one retry with `ok \|\| true`. A rule a generator is held to has to be a proof |
 | A chain of calls too deep to follow | Taken to write | Not knowing must never read as "does not write" |
 
 ## Still open

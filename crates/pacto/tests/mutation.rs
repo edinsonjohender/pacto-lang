@@ -99,6 +99,38 @@ fn moved(body: &str) -> Vec<(String, String)> {
     found
 }
 
+/// `text` with every whole-word use of `name` replaced.
+fn renamed(text: &str, name: &str, to: &str) -> String {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(name) {
+        let before = rest[..at].chars().next_back().is_some_and(word);
+        let after = rest[at + name.len()..].chars().next().is_some_and(word);
+        out.push_str(&rest[..at]);
+        out.push_str(if before || after { name } else { to });
+        rest = &rest[at + name.len()..];
+    }
+    out + rest
+}
+
+/// The answer of a call to the outside, named and then never listened to: the name becomes `_name`
+/// and every later use of it becomes `true`.
+fn deafened(body: &str) -> Vec<(String, String)> {
+    let lines: Vec<&str> = body.lines().collect();
+    let mut found = Vec::new();
+    for (index, line) in lines.iter().enumerate().filter(|(_, line)| line.contains("(host")) {
+        let Some(name) = line.trim_start().strip_prefix("let ").and_then(|rest| rest.split([':', ' ', '=']).next()) else { continue };
+        if name.is_empty() || name.starts_with(['_', '(']) || name == "mut" {
+            continue;
+        }
+        let mut copy: Vec<String> = lines.iter().map(|other| renamed(other, name, "true")).collect();
+        copy[index] = renamed(line, name, &format!("_{name}"));
+        found.push((format!("line {}: the answer is not listened to", index + 1), copy.join("\n")));
+    }
+    found
+}
+
 /// One change per mutant: an operator swapped, a number moved by one, a boolean flipped, a statement dropped.
 /// Loop annotations are left alone: they are part of the proof, not of what the code does.
 fn mutants(body: &str) -> Vec<(String, String)> {
@@ -137,7 +169,7 @@ fn a_changed_body_is_rejected_unless_it_still_meets_the_contract() {
     let mut by_rule = std::collections::BTreeMap::new();
     for (op, body) in accepted() {
         assert!(prove(&op, &body, &solver, &Limits::default()).accepted(), "{}", op.id);
-        for (what, mutant) in mutants(&body).into_iter().chain(moved(&body)) {
+        for (what, mutant) in mutants(&body).into_iter().chain(moved(&body)).chain(deafened(&body)) {
             total += 1;
             let report = prove(&op, &mutant, &solver, &Limits::default());
             match report.errors.first() {

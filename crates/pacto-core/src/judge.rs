@@ -47,8 +47,7 @@ pub fn prove(op: &Operation, source: &str, prover: &dyn Prover, limits: &Limits)
         Ok(translated) => translated,
         Err(error) => return stopped(report, error, op),
     };
-    let (mut errors, obligations) = verify::verify_counted(op, &translated, prover);
-    errors.extend(body::dropped_writes(op, &block));
+    let (errors, obligations) = verify::verify_counted(op, &translated, prover);
     (report.errors, report.notes) = crate::atomic::settle(op, errors, limits.warn_non_atomic);
     report.obligations = obligations;
     report

@@ -265,6 +265,9 @@ pub fn verify_counted(op: &Operation, body: &Body, solver: &dyn Prover) -> (Vec<
     let mut errors = crate::quota::unbounded(op, body);
     errors.extend(crate::atomic::unbounded(op, body));
     errors.extend(solve(&symbols, &base, found, solver));
+    let (ignored, asked) = crate::depends::check(op, body, &symbols, &base, solver);
+    errors.extend(ignored);
+    let count = count + asked;
     if !op.handles_secrets() {
         return (errors, count);
     }

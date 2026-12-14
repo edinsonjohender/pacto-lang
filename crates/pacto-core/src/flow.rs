@@ -9,8 +9,8 @@ use crate::smt::{self, Query, Sort};
 use crate::verify::{self, Body, Call, Obligation, Outcome, Path};
 
 /// The same expression in the second run: every symbol that may differ gets a prime.
-struct Second {
-    symbols: Vec<String>,
+pub(crate) struct Second {
+    pub(crate) symbols: Vec<String>,
 }
 
 impl Second {
@@ -19,16 +19,16 @@ impl Second {
         Second { symbols: secrets.chain(body.fresh.iter().map(|(name, _)| name.clone())).collect() }
     }
 
-    fn of(&self, text: &str) -> String {
+    pub(crate) fn of(&self, text: &str) -> String {
         self.symbols.iter().fold(text.to_string(), |text, symbol| text.replace(&smt::name(symbol), &smt::name(&format!("{symbol}'"))))
     }
 
-    fn all(&self, texts: &[String]) -> Vec<String> {
+    pub(crate) fn all(&self, texts: &[String]) -> Vec<String> {
         texts.iter().map(|text| self.of(text)).collect()
     }
 
     /// `value` is the same in both runs.
-    fn same(&self, value: &str) -> String {
+    pub(crate) fn same(&self, value: &str) -> String {
         format!("(= {value} {})", self.of(value))
     }
 }

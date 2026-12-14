@@ -176,15 +176,21 @@ fn each_rule_has_its_own_exception() {
 }
 
 #[test]
-fn the_result_of_a_write_is_used() {
+fn what_a_write_answered_changes_something() {
+    let ignored =
+        [("E0574", "nothing this operation returns or does depends on the result of `write_audit`: it says whether the write happened")];
+    // Named so that the compiler does not complain, and never read.
     let named = "let entry: bool = write_entry(host, id, amount);\nlet _audit: bool = write_audit(host, id);\nentry";
+    assert_eq!(found(&run("settle", named)), ignored);
+    // Read, in a way that changes nothing: what a model wrote when told only to use the result.
+    let evaded = "if !write_entry(host, id, amount) {\n    return false;\n}\nlet audited = write_audit(host, id);\naudited || true";
+    assert_eq!(found(&run("settle", evaded)), ignored);
+    // Listened to in what is returned, or in whether the next write is made.
     assert_eq!(
-        found(&run("settle", named)),
-        [("E0574", "the result of `write_audit` is thrown away: it says whether the write happened, and the body must use it")]
+        run("settle", "let entry: bool = write_entry(host, id, amount);\nlet audit: bool = write_audit(host, id);\nentry && audit").errors,
+        vec![]
     );
-    // `let _ =` and a call as a statement were already outside what a body may contain.
-    let wild = "let entry: bool = write_entry(host, id, amount);\nlet _ = write_audit(host, id);\nentry";
-    assert_eq!(run("settle", wild).errors.iter().map(|e| e.code).collect::<Vec<_>>(), ["E0802"]);
+    assert_eq!(run("settle", "if !write_entry(host, id, amount) {\n    return false;\n}\nwrite_audit(host, id)").errors, vec![]);
     // A read may be ignored: nothing happened that the caller has to know about.
     assert_eq!(run("post", &format!("{CHECK}{WRITE}Ok(saved && before <= amount)")).errors, vec![]);
 }

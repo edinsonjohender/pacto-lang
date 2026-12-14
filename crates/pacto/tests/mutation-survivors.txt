@@ -17,13 +17,13 @@
 #   ledger.settle and teller.withdraw_twice leave `several_writes` aside: the order of their
 #     writes is free.
 #
-# A call made twice (6), allowed by the contract:
+# A call made twice (4), allowed by the contract:
 #   vault.is_expired and vault.login repeat `now`: reading the time has no quota.
 #   ledger.lookup and ledger.post repeat a read of storage: a read is not a write.
-#   ledger.settle repeats each of its writes: it leaves `several_writes` aside.
-#   Every other repeated write is refuted by E0570, and a repeated `audit` by E0560.
+#   A repeated write is refuted by E0570, or by E0574 where `several_writes` is left aside (the
+#   answer of the first of the two is never listened to), and a repeated `audit` by E0560.
 #
-# Different behaviour that the contract allows (14), all in operations with effects:
+# Different behaviour that the contract allows (13), all in operations with effects:
 #   ledger.post, settle and close have no `ensures` on `saved`: same reason as is_expired below.
 #   vault.is_expired has no `ensures`: a contract cannot refer to what `now` returned.
 #   vault.login: the contract says nothing about which event is audited. That one is, exactly
@@ -32,7 +32,7 @@
 #     as is_expired.
 #
 # None is a body that breaks its contract.
-327 mutants: 243 refuted by the solver, 48 rejected before it, 36 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1}
+333 mutants: 250 refuted by the solver, 50 rejected before it, 33 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1, "E0574": 7}
 payments.abs_amount line 1: `<` to `<=`
 payments.abs_amount line 1: 0 to 1
 payments.withdraw line 1: `>` to `>=`
@@ -53,7 +53,6 @@ teller.withdraw line 2: `<` to `<=`
 teller.withdraw line 3: `false` to `true`
 teller.withdraw line 3: 0 to 1
 teller.withdraw_twice line 3: `false` to `true`
-teller.withdraw_twice line 3: statement removed
 teller.withdraw_twice line 5: moved to the start
 ledger.lookup line 1: call repeated
 ledger.post line 4: call repeated
@@ -61,8 +60,6 @@ ledger.post line 6: `<=` to `<`
 ledger.post line 6: `&&` to `||`
 ledger.post line 4: moved to the start
 ledger.post line 5: swapped with the line before
-ledger.settle line 1: call repeated
-ledger.settle line 2: call repeated
 ledger.settle line 3: `&&` to `||`
 ledger.settle line 2: swapped with the line before
 ledger.close line 1: 0 to 1

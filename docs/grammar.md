@@ -190,7 +190,11 @@ With `warn` the body is accepted and the finding is reported as a note with its 
 
 ### The result of a write
 
-A call that writes returns something, and the body has to use it (`E0574`): it may not be a `let` whose name starts with `_`. A call as a statement and `let _ =` were already outside what a body may contain. This is a check on the shape of the body: it sees that the result is named and read, not that it changes what the operation returns. `let ok = write(..); ok || true` passes it.
+A call that writes returns something, and the operation has to listen to it (`E0574`). This is proved, not read off the shape of the body: the body is run twice in one formula with two different answers from that call and everything else equal. If how the call ends, what it returns, and which operations with effects it then calls and with what are the same in both runs, the answer was thrown away. `let _ok = write(..)` is refused, and so is `let ok = write(..); ok || true`.
+
+- A callee whose contract leaves one possible result has nothing to listen to, and is not asked about.
+- A call inside a loop is not asked about: what a loop assigns is replaced by "any turn of the loop", so nothing can be followed from it. Such a write is `E0570` unless `several_writes` is left aside.
+- Listening is not the same as doing the right thing with the answer. `!ok` passes.
 
 What this does not give: a transaction. One write that fails is still a failed write, two operations called one after the other by the shell are two writes, and nothing is said about two callers at once.
 

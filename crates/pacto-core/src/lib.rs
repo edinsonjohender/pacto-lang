@@ -10,6 +10,7 @@ pub mod ast;
 pub mod atomic;
 pub mod body;
 pub mod check;
+pub mod depends;
 pub mod diag;
 pub mod flow;
 pub mod guard;
