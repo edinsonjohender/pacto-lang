@@ -1,0 +1,201 @@
+# References
+
+The external claims the phase reports rely on. Each was checked against a primary source fetched on 2026-12-14 by a research agent; quotes are verbatim from the fetched page. `raw/` stands for `https://raw.githubusercontent.com/`.
+
+Status values: **confirmed** (the page says it), **confirmed with caveat** (true, but read the note), **not verified** (no page was found that says it; treat as opinion).
+
+Nothing here was checked by a person. Links can move.
+
+## Tooling and repository hygiene
+
+**R1. Cargo workspaces share package keys, dependencies and lints.** Confirmed.
+<https://doc.rust-lang.org/cargo/reference/workspaces.html>
+> The workspace.package table is where you define keys that can be inherited by members of a workspace. These keys can be inherited by defining them in the member package with {key}.workspace = true.
+
+> The workspace.lints table is where you define lint configuration to be inherited by members of a workspace.
+
+**R2. `rust-toolchain.toml` sets `channel`, `components` and `targets`.** Confirmed.
+`raw/rust-lang/rustup/master/doc/user-guide/src/overrides.md`
+> The `[toolchain]` section is mandatory, and at least one property must be specified. `channel` and `path` are mutually exclusive.
+
+The page's example sets `channel`, `components`, `targets` and `profile`.
+
+**R3. Clippy `too_many_lines`: pedantic group, default threshold 100, key `too-many-lines-threshold`.** Confirmed with caveat.
+`raw/rust-lang/rust-clippy/master/book/src/lint_configuration.md`
+> `too-many-lines-threshold` The maximum number of lines a function or method can have **Default Value:** `100`
+
+The group comes from the lint declaration (`pub TOO_MANY_LINES, pedantic, "functions with too many lines"` in `clippy_lints/src/functions/mod.rs`). Caveat: that blank lines and comment-only lines are not counted is in the lint's source (`too_many_lines.rs`: `if code_in_line { line_count += 1; }`), not in its documentation.
+
+**R4. Clippy `disallowed-methods` and `disallowed-types` take `path` and `reason`.** Confirmed. Same page as R3.
+> The list of disallowed methods, written as fully qualified paths. ... `path` (required): the fully qualified path to the method that should be disallowed - `reason` (optional): explanation why this method is disallowed
+
+**R5. rustc's UI tests compare compiler output with stored snapshots and have `--bless`.** Confirmed.
+`raw/rust-lang/rustc-dev-guide/master/src/tests/ui.md`
+> UI tests store the expected output from the compiler in `.stderr` and `.stdout` snapshots next to the test. You normally generate these files with the `--bless` CLI option, and then inspect them manually to verify they contain what you expect.
+
+**R6. Dafny pins a Z3 version.** Confirmed with caveat: the version depends on which Dafny you cite.
+`raw/dafny-lang/dafny/v4.11.0/Source/DafnyCore/DafnyOptions.cs` has `DefaultZ3Version = "4.12.1"` (v4.11.0 was the latest release when checked). `raw/dafny-lang/dafny/master/docs/Installation.md`:
+> the host OS must also be able to run the Z3 executable that is bundled with dafny.
+
+Unreleased `master` had `DefaultZ3Version = "4.16.0"`.
+
+**R7. Verus requires one exact Z3 version and refuses others by default.** Confirmed.
+`raw/verus-lang/verus/main/BUILD.md`
+> Make sure you get Z3 4.16.0.
+
+`source/tools/get-z3.sh` sets `z3_version="4.16.0"`; `source/air/src/smt_verify.rs` panics with `"The verifier expects {} version \"{}\", found version \"{}\", ..."`. An opt-out exists (`no-solver-version-check`); its exact spelling on the command line was not verified.
+
+**R8. rust-analyzer keeps its core free of I/O as a stated architecture invariant.** Confirmed.
+`raw/rust-lang/rust-analyzer/master/docs/book/src/contributing/architecture.md`
+> **Architecture Invariant:** core parts of rust-analyzer (`ide`/`hir`) don't interact with the outside world and thus can't fail. Only parts touching LSP are allowed to do IO.
+
+**R9. Lean 4's test suite compares output with stored files.** Confirmed with caveat: the suffix is `.out.expected`.
+`raw/leanprover/lean4/master/tests/README.md`
+> `<file>.out.expected`: The test fails if its stdout and stderr doesn't match this file's contents. If this file isn't present, the test's output must be empty.
+
+## Projects and build
+
+**R10. Dafny has a project file named `dfyconfig.toml`.** Confirmed.
+`raw/dafny-lang/dafny/master/docs/DafnyRef/UserGuide.md`
+> The project file must be a [TOML] file named `dfyconfig.toml` for it to work on both the CLI and in the Dafny IDE, although the CLI will accept any `.toml` file.
+
+**R11. Lean 4 uses Lake, configured in Lean or TOML.** Confirmed.
+`raw/leanprover/lean4/master/src/lake/README.md`
+> Lake configurations can be written in Lean or TOML and are conventionally stored in a `lakefile` in the root directory of package.
+
+**R12. Verus integrates with Cargo through `cargo verus`.** Confirmed.
+`raw/verus-lang/verus/main/source/docs/guide/src/cargo_verus.md`
+> For projects with multiple crates, Verus provides a `cargo verus` subcommand that integrates verification into the normal Rust Cargo workflow.
+
+**R13. Kani runs as `cargo kani`; harnesses are marked `#[kani::proof]`.** Confirmed.
+`raw/model-checking/kani/main/docs/src/usage.md`
+> A proof harness ... is a function annotated with `#[kani::proof]` much like a test is annotated with `#[test]`.
+
+**R14. Go's convention for marking generated files.** Confirmed.
+<https://pkg.go.dev/cmd/go>
+> To convey to humans and machine tools that code is generated, generated source should have a line that matches the following regular expression (in Go syntax): ^// Code generated .* DO NOT EDIT\.$
+
+**R15. `Cargo.lock` stores a checksum per package.** Confirmed with caveat: found in the cargo source, not in the Cargo Book.
+`raw/rust-lang/cargo/master/crates/cargo-util-schemas/src/lockfile.rs` documents `pub checksum: Option<String>` as "The checksum of the dependency." The registry index documentation (<https://doc.rust-lang.org/cargo/reference/registry-index.html>) says its `cksum` field is "A SHA256 checksum of the `.crate` file." No page was fetched that states the two values are the same.
+
+## State and invariants
+
+**R16. Dafny's idiom for object invariants is a `Valid()` predicate.** Confirmed with caveat: no sentence was found that says "Dafny has no built-in class invariant".
+`raw/dafny-lang/dafny/master/docs/DafnyRef/Introduction.md`
+> the standard idiom in Dafny is to declare a predicate 'Valid()' that is true of an object when the data structure representing that object's abstract value is properly formed. The definition of 'Valid()' is what one intuitively would think of as the ''object invariant'', and it is mentioned explicitly in method pre- and postconditions.
+
+**R17. Dafny has subset types and newtypes with a constraint.** Confirmed.
+`raw/dafny-lang/dafny/master/docs/DafnyRef/Types.md`: `type Pos = i: int | i > 0 witness 1`, `newtype D = i: int | 0 <= i < 10`.
+> A _subset type_ is a restricted use of an existing type, called the _base type_ of the subset type.
+
+**R18. Verus has type invariants.** Confirmed.
+`raw/verus-lang/verus/main/source/docs/guide/src/reference-type-invariants.md`
+> Structs and enums may be augmented with a _type invariant_, a boolean predicate indicating well-formedness of a value. ... A type invariant may be declared with the `#[verifier::type_invariant]` attribute.
+
+**R19. Verus names the pre-state of a `&mut` parameter `old(x)`.** Confirmed. The same page now writes the post-state as `final(x)`.
+`raw/verus-lang/verus/main/source/docs/guide/src/mutable-references.md`
+> Thus, Verus currently requires the developer to disambiguate by writing `old(x)`.
+
+**R20. Creusot has type invariants through an `Invariant` trait.** Confirmed.
+`raw/creusot-rs/creusot/master/guide/src/type_invariants.md`
+> To attach an invariant to a type, you implement the `Invariant` trait provided by Creusot.
+
+> During verification, Creusot enforces that all type invariants are preserved across functions.
+
+**R21. Prusti has `#[invariant(...)]` on types.** Confirmed with caveat: behind a flag that is off by default (`ENABLE_TYPE_INVARIANTS`, default `false`).
+`raw/viperproject/prusti-dev/master/docs/dev-guide/src/config/flags.md`
+
+**R22. Kani has function contracts and a type invariant trait.** Confirmed. Contracts are documented under "experimental".
+`raw/model-checking/kani/main/docs/src/reference/experimental/contracts.md` shows `#[kani::requires(...)]` and `#[kani::ensures(|result| ...)]`. `library/kani_core/src/invariant.rs`:
+> This trait should be used to specify and check type safety invariants for a type.
+
+**R23. SPARK/Ada `Type_Invariant`.** Confirmed.
+<https://docs.adacore.com/spark2014-docs/html/ug/en/source/type_contracts.html>
+> In SPARK, type invariants can only be specified on completions of private types ... Aspect Type_Invariant is defined in Ada to associate an invariant with a type.
+
+**R24. Eiffel class invariants.** Confirmed.
+<https://www.eiffel.org/doc/eiffel/ET-_Design_by_Contract_%28tm%29%2C_Assertions_and_Exceptions>
+> a class invariant must be ensured by every creation procedure (or by the default initialization if there is no creation procedure), and maintained by every exported routine of the class.
+
+**R25. Lean 4 `Subtype` and structures with proof fields.** Confirmed.
+`raw/leanprover/lean4/master/src/Init/Prelude.lean`
+> `Subtype p`, usually written `{ x : α // p x }` or `{ x // p x }`, contains all elements `x : α` for which `p x` is true. Its constructor is a pair of the value and the proof that it satisfies the predicate.
+
+## Effects, secrets and information flow
+
+**R26. Koka tracks effects in function types.** Confirmed.
+<https://koka-lang.github.io/koka/doc/book.html>
+> Koka infers and tracks the effect of every function in its type – and a function type has 3 parts: the argument types, the effect type, and the type of the result.
+
+**R27. The Rust crate `secrecy` makes access explicit and redacts `Debug`.** Confirmed (version 0.10.3).
+<https://docs.rs/secrecy/latest/secrecy/>
+> Make secret access explicit and easy-to-audit via the ExposeSecret and ExposeSecretMut traits. Prevent accidental leakage of secrets via channels like debug logging
+
+Its `Debug` implementation writes `SecretBox<{}>([REDACTED])`.
+
+**R28. Barthe, D'Argenio and Rezk, "Secure information flow by self-composition", 17th IEEE Computer Security Foundations Workshop, 2004.** Bibliographic data confirmed (DOI 10.1109/CSFW.2004.1310735). **Not verified:** the characterisation of the technique; neither paper's body was read.
+
+**R29. Terauchi and Aiken, "Secure Information Flow as a Safety Problem", Static Analysis Symposium 2005, pp. 352-367.** Bibliographic data confirmed (<https://link.springer.com/chapter/10.1007/11547662_24>). Same caveat as R28.
+
+**R30. Cocoon: static information flow control as a Rust library.** Confirmed.
+<https://arxiv.org/abs/2311.00097> — "Cocoon: Static Information Flow Control in Rust", Lamba, Taylor, Beardsley, Bambeck, Bond, Lin; PACMPL (OOPSLA) 2024, DOI 10.1145/3649817.
+
+**R31. cap-std is a capability-based version of the Rust standard library.** Confirmed.
+`raw/bytecodealliance/cap-std/main/README.md`
+> Capability-based security seeks to avoid ambient authority
+
+**R32. WASI is designed around capabilities.** Confirmed.
+`raw/WebAssembly/WASI/main/docs/DesignPrinciples.md`
+> WASI is designed with capability-based security principles, using the facilities provided by the Wasm [component model]. All access to external resources is provided by capabilities.
+
+**R33. Deno is sandboxed by default; permissions are flags.** Confirmed.
+<https://docs.deno.com/runtime/fundamentals/security/>
+> Deno is sandboxed by default: code cannot touch the file system, network, environment, or run subprocesses unless you allow it.
+
+**R34. Austral combines linear types with capability-based security.** Confirmed.
+<https://austral-lang.org/spec/spec.html>
+> The solution is capability-based security. Code shoud be permissioned. To access the console, or the filesystem, or the network, libraries should require the capability to do so.
+
+(The typo is in the original.)
+
+## Architecture, budgets and capabilities
+
+**R35. ArchUnit checks architecture rules as unit tests.** Confirmed.
+<https://www.archunit.org/>
+> ArchUnit can check dependencies between packages and classes, layers and slices, check for cyclic dependencies and more.
+
+**R36. cargo-deny `bans`.** Confirmed.
+`raw/EmbarkStudios/cargo-deny/main/docs/src/checks/bans/README.md`
+> The bans check is used to deny (or allow) specific crates, as well as detect and handle multiple versions of the same crate.
+
+**R37. Bazel `visibility`.** Confirmed.
+<https://bazel.build/concepts/visibility>
+> Target visibility controls who may depend on your target — that is, who may use your target's label inside an attribute such as deps. A target will fail to build during the analysis phase if it violates the visibility of one of its dependencies.
+
+**R38. Verifiers bound the solver per function.** Confirmed.
+- Dafny, `raw/dafny-lang/dafny/master/docs/DafnyRef/Attributes.md`: "`{:resource_limit N}` limits the verifier resource usage to verify the method or function to `N`."
+- Verus, `raw/verus-lang/verus/main/source/docs/guide/src/reference-attributes.md`: "The `rlimit` option can be applied to any function to configure the computation limit applied to the solver for that function. The default `rlimit` is 10."
+- Lean, `raw/leanprover/lean4/master/src/Lean/CoreM.lean`: option `maxHeartbeats`, default 200000, "maximum amount of heartbeats per command".
+- Kani, `raw/model-checking/kani/main/docs/src/reference/attributes.md`: "The `#[kani::unwind(<number>)]` attribute specifies that all loops must be unwound up to `<number>` times."
+
+**R39. Resource Aware ML derives worst-case resource bounds automatically.** Confirmed.
+<https://www.raml.co/>
+> Resource Aware ML (RaML) is a tool that automatically and statically computes resource-use bounds for OCaml programs.
+
+Hoffmann, Das, Weng, "Towards Automatic Resource Bound Analysis for OCaml", <https://arxiv.org/abs/1611.00692>.
+
+**R40. Pony has six reference capabilities.** Confirmed.
+`raw/ponylang/pony-tutorial/main/docs/reference-capabilities/reference-capabilities.md`
+> There are six reference capabilities in Pony and they all have strict definitions and rules on how they can be used.
+
+**R41. MCP's stdio transport is newline-delimited JSON-RPC; tools are listed and called with `tools/list` and `tools/call`.** Confirmed (specification version 2026-07-28; the first sentence is identical in 2025-11-25).
+`raw/modelcontextprotocol/modelcontextprotocol/main/docs/specification/2026-07-28/basic/transports/stdio.mdx`
+> Messages are delimited by newlines, and **MUST NOT** contain embedded newlines.
+
+**R42. Dafny, Verus and Lean each ship a language server.** Confirmed. verus-analyzer's README calls it experimental.
+
+**R43. Z3 flags and SMT-LIB commands Pacto uses.** Confirmed.
+`raw/Z3Prover/z3/master/src/shell/main.cpp`
+> -t:timeout set the soft timeout (in milli seconds). It only kills the current query.
+
+`(check-sat)`, `(get-value (term+))`, `(push)` and `(pop)` are in the SMT-LIB 2.7 reference (<https://smt-lib.org/papers/smt-lib-reference-v2.7-r2026-09-09.pdf>).
