@@ -1,0 +1,774 @@
+File {
+    module: Name {
+        text: "calendar",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [
+        TypeDef {
+            name: Name {
+                text: "Year",
+                span: Span {
+                    line: 3,
+                    col: 6,
+                },
+            },
+            base: Int(
+                IntType {
+                    bits: 64,
+                    signed: false,
+                },
+            ),
+            refinement: Some(
+                Expr {
+                    kind: Binary(
+                        And,
+                        Expr {
+                            kind: Binary(
+                                Ge,
+                                Expr {
+                                    kind: Value,
+                                    span: Span {
+                                        line: 3,
+                                        col: 23,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        1,
+                                    ),
+                                    span: Span {
+                                        line: 3,
+                                        col: 32,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 3,
+                                col: 23,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Le,
+                                Expr {
+                                    kind: Value,
+                                    span: Span {
+                                        line: 3,
+                                        col: 37,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        9999,
+                                    ),
+                                    span: Span {
+                                        line: 3,
+                                        col: 46,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 3,
+                                col: 37,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 3,
+                        col: 23,
+                    },
+                },
+            ),
+        },
+    ],
+    ops: [
+        Op {
+            name: Name {
+                text: "is_leap",
+                span: Span {
+                    line: 5,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "year",
+                        span: Span {
+                            line: 5,
+                            col: 12,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Alias(
+                            "Year",
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 18,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "leap",
+                        span: Span {
+                            line: 5,
+                            col: 28,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Bool,
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 34,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Var(
+                                "leap",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                And,
+                                Expr {
+                                    kind: Binary(
+                                        Eq,
+                                        Expr {
+                                            kind: Binary(
+                                                Rem,
+                                                Expr {
+                                                    kind: Var(
+                                                        "year",
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 21,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        4,
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 28,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 21,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                0,
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 33,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 21,
+                                    },
+                                },
+                                Expr {
+                                    kind: Binary(
+                                        Or,
+                                        Expr {
+                                            kind: Binary(
+                                                Ne,
+                                                Expr {
+                                                    kind: Binary(
+                                                        Rem,
+                                                        Expr {
+                                                            kind: Var(
+                                                                "year",
+                                                            ),
+                                                            span: Span {
+                                                                line: 6,
+                                                                col: 39,
+                                                            },
+                                                        },
+                                                        Expr {
+                                                            kind: Int(
+                                                                100,
+                                                            ),
+                                                            span: Span {
+                                                                line: 6,
+                                                                col: 46,
+                                                            },
+                                                        },
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 39,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        0,
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 53,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 39,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Binary(
+                                                Eq,
+                                                Expr {
+                                                    kind: Binary(
+                                                        Rem,
+                                                        Expr {
+                                                            kind: Var(
+                                                                "year",
+                                                            ),
+                                                            span: Span {
+                                                                line: 6,
+                                                                col: 58,
+                                                            },
+                                                        },
+                                                        Expr {
+                                                            kind: Int(
+                                                                400,
+                                                            ),
+                                                            span: Span {
+                                                                line: 6,
+                                                                col: 65,
+                                                            },
+                                                        },
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 58,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        0,
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 72,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 58,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 39,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 21,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 6,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+        Op {
+            name: Name {
+                text: "days_in_february",
+                span: Span {
+                    line: 8,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "year",
+                        span: Span {
+                            line: 8,
+                            col: 21,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Alias(
+                            "Year",
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 8,
+                            col: 27,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "days",
+                        span: Span {
+                            line: 8,
+                            col: 37,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 8,
+                            col: 43,
+                        },
+                    },
+                },
+            ],
+            uses: [
+                Name {
+                    text: "is_leap",
+                    span: Span {
+                        line: 9,
+                        col: 9,
+                    },
+                },
+            ],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Implies,
+                        Expr {
+                            kind: Binary(
+                                And,
+                                Expr {
+                                    kind: Binary(
+                                        Eq,
+                                        Expr {
+                                            kind: Binary(
+                                                Rem,
+                                                Expr {
+                                                    kind: Var(
+                                                        "year",
+                                                    ),
+                                                    span: Span {
+                                                        line: 10,
+                                                        col: 13,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        4,
+                                                    ),
+                                                    span: Span {
+                                                        line: 10,
+                                                        col: 20,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 10,
+                                                col: 13,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                0,
+                                            ),
+                                            span: Span {
+                                                line: 10,
+                                                col: 25,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 10,
+                                        col: 13,
+                                    },
+                                },
+                                Expr {
+                                    kind: Binary(
+                                        Or,
+                                        Expr {
+                                            kind: Binary(
+                                                Ne,
+                                                Expr {
+                                                    kind: Binary(
+                                                        Rem,
+                                                        Expr {
+                                                            kind: Var(
+                                                                "year",
+                                                            ),
+                                                            span: Span {
+                                                                line: 10,
+                                                                col: 31,
+                                                            },
+                                                        },
+                                                        Expr {
+                                                            kind: Int(
+                                                                100,
+                                                            ),
+                                                            span: Span {
+                                                                line: 10,
+                                                                col: 38,
+                                                            },
+                                                        },
+                                                    ),
+                                                    span: Span {
+                                                        line: 10,
+                                                        col: 31,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        0,
+                                                    ),
+                                                    span: Span {
+                                                        line: 10,
+                                                        col: 45,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 10,
+                                                col: 31,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Binary(
+                                                Eq,
+                                                Expr {
+                                                    kind: Binary(
+                                                        Rem,
+                                                        Expr {
+                                                            kind: Var(
+                                                                "year",
+                                                            ),
+                                                            span: Span {
+                                                                line: 10,
+                                                                col: 50,
+                                                            },
+                                                        },
+                                                        Expr {
+                                                            kind: Int(
+                                                                400,
+                                                            ),
+                                                            span: Span {
+                                                                line: 10,
+                                                                col: 57,
+                                                            },
+                                                        },
+                                                    ),
+                                                    span: Span {
+                                                        line: 10,
+                                                        col: 50,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        0,
+                                                    ),
+                                                    span: Span {
+                                                        line: 10,
+                                                        col: 64,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 10,
+                                                col: 50,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 10,
+                                        col: 31,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 10,
+                                col: 13,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Eq,
+                                Expr {
+                                    kind: Var(
+                                        "days",
+                                    ),
+                                    span: Span {
+                                        line: 10,
+                                        col: 72,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        29,
+                                    ),
+                                    span: Span {
+                                        line: 10,
+                                        col: 80,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 10,
+                                col: 72,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 10,
+                        col: 13,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Implies,
+                        Expr {
+                            kind: Unary(
+                                Not,
+                                Expr {
+                                    kind: Binary(
+                                        And,
+                                        Expr {
+                                            kind: Binary(
+                                                Eq,
+                                                Expr {
+                                                    kind: Binary(
+                                                        Rem,
+                                                        Expr {
+                                                            kind: Var(
+                                                                "year",
+                                                            ),
+                                                            span: Span {
+                                                                line: 11,
+                                                                col: 14,
+                                                            },
+                                                        },
+                                                        Expr {
+                                                            kind: Int(
+                                                                4,
+                                                            ),
+                                                            span: Span {
+                                                                line: 11,
+                                                                col: 21,
+                                                            },
+                                                        },
+                                                    ),
+                                                    span: Span {
+                                                        line: 11,
+                                                        col: 14,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        0,
+                                                    ),
+                                                    span: Span {
+                                                        line: 11,
+                                                        col: 26,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 11,
+                                                col: 14,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Binary(
+                                                Or,
+                                                Expr {
+                                                    kind: Binary(
+                                                        Ne,
+                                                        Expr {
+                                                            kind: Binary(
+                                                                Rem,
+                                                                Expr {
+                                                                    kind: Var(
+                                                                        "year",
+                                                                    ),
+                                                                    span: Span {
+                                                                        line: 11,
+                                                                        col: 32,
+                                                                    },
+                                                                },
+                                                                Expr {
+                                                                    kind: Int(
+                                                                        100,
+                                                                    ),
+                                                                    span: Span {
+                                                                        line: 11,
+                                                                        col: 39,
+                                                                    },
+                                                                },
+                                                            ),
+                                                            span: Span {
+                                                                line: 11,
+                                                                col: 32,
+                                                            },
+                                                        },
+                                                        Expr {
+                                                            kind: Int(
+                                                                0,
+                                                            ),
+                                                            span: Span {
+                                                                line: 11,
+                                                                col: 46,
+                                                            },
+                                                        },
+                                                    ),
+                                                    span: Span {
+                                                        line: 11,
+                                                        col: 32,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Binary(
+                                                        Eq,
+                                                        Expr {
+                                                            kind: Binary(
+                                                                Rem,
+                                                                Expr {
+                                                                    kind: Var(
+                                                                        "year",
+                                                                    ),
+                                                                    span: Span {
+                                                                        line: 11,
+                                                                        col: 51,
+                                                                    },
+                                                                },
+                                                                Expr {
+                                                                    kind: Int(
+                                                                        400,
+                                                                    ),
+                                                                    span: Span {
+                                                                        line: 11,
+                                                                        col: 58,
+                                                                    },
+                                                                },
+                                                            ),
+                                                            span: Span {
+                                                                line: 11,
+                                                                col: 51,
+                                                            },
+                                                        },
+                                                        Expr {
+                                                            kind: Int(
+                                                                0,
+                                                            ),
+                                                            span: Span {
+                                                                line: 11,
+                                                                col: 65,
+                                                            },
+                                                        },
+                                                    ),
+                                                    span: Span {
+                                                        line: 11,
+                                                        col: 51,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 11,
+                                                col: 32,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 11,
+                                        col: 14,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 11,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Eq,
+                                Expr {
+                                    kind: Var(
+                                        "days",
+                                    ),
+                                    span: Span {
+                                        line: 11,
+                                        col: 73,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        28,
+                                    ),
+                                    span: Span {
+                                        line: 11,
+                                        col: 81,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 11,
+                                col: 73,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 11,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+    ],
+}

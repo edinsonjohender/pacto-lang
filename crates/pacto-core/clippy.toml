@@ -1,0 +1,20 @@
+too-many-lines-threshold = 40
+
+# The core is pure. Solvers, compilers, generators and state reach it through traits.
+disallowed-types = [
+    { path = "std::process::Command", reason = "the core starts no process" },
+    { path = "std::fs::File", reason = "the core touches no file" },
+    { path = "std::path::PathBuf", reason = "the core knows no file system" },
+    { path = "std::time::Instant", reason = "the core reads no clock" },
+    { path = "std::time::SystemTime", reason = "the core reads no clock" },
+    { path = "std::net::TcpStream", reason = "the core opens no connection" },
+]
+disallowed-methods = [
+    { path = "std::fs::read_to_string", reason = "the core touches no file" },
+    { path = "std::fs::read", reason = "the core touches no file" },
+    { path = "std::fs::write", reason = "the core touches no file" },
+    { path = "std::env::var", reason = "the core reads no environment" },
+    { path = "std::env::var_os", reason = "the core reads no environment" },
+    { path = "std::env::args", reason = "the core reads no environment" },
+    { path = "std::process::exit", reason = "the core never ends the process" },
+]

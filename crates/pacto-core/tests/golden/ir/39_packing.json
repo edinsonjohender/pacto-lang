@@ -1,0 +1,133 @@
+{
+  "id": "packing",
+  "ops": [
+    {
+      "id": "packing.cube_side",
+      "name": "cube_side",
+      "inputs": [
+        {
+          "id": "packing.cube_side.boxes",
+          "name": "boxes",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "packing.cube_side.boxes.where.0",
+              "text": "boxes <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "boxes"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "packing.cube_side.side",
+          "name": "side",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "packing.cube_side.ensures.0",
+          "text": "side * side * side <= boxes",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "side"
+                      },
+                      "rhs": {
+                        "var": "side"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "side"
+                  }
+                }
+              },
+              "rhs": {
+                "var": "boxes"
+              }
+            }
+          }
+        },
+        {
+          "id": "packing.cube_side.ensures.1",
+          "text": "boxes < (side + 1) * (side + 1) * (side + 1)",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "boxes"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "side"
+                          },
+                          "rhs": {
+                            "int": 1
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "side"
+                          },
+                          "rhs": {
+                            "int": 1
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "side"
+                      },
+                      "rhs": {
+                        "int": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

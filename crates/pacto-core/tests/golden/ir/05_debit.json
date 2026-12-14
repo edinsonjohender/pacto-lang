@@ -1,0 +1,96 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.debit",
+      "name": "debit",
+      "inputs": [
+        {
+          "id": "payments.debit.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.debit.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.debit.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.debit.updated",
+          "name": "updated",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.debit.ensures.0",
+          "text": "updated == balance - amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "updated"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "payments.debit.error.InsufficientBalance",
+          "name": "InsufficientBalance",
+          "when": {
+            "id": "payments.debit.error.InsufficientBalance",
+            "text": "balance < amount",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "var": "balance"
+                },
+                "rhs": {
+                  "var": "amount"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

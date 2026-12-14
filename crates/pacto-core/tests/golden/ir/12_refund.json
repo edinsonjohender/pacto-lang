@@ -1,0 +1,142 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.refund",
+      "name": "refund",
+      "inputs": [
+        {
+          "id": "payments.refund.paid",
+          "name": "paid",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.refund.refunded",
+          "name": "refunded",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.refund.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.refund.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.refund.total_refunded",
+          "name": "total_refunded",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "payments.refund.requires.0",
+          "text": "refunded <= paid",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "refunded"
+              },
+              "rhs": {
+                "var": "paid"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "payments.refund.ensures.0",
+          "text": "total_refunded == refunded + amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "total_refunded"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "refunded"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [
+        {
+          "id": "payments.refund.never.0",
+          "text": "total_refunded > paid",
+          "term": {
+            "bin": {
+              "op": ">",
+              "lhs": {
+                "var": "total_refunded"
+              },
+              "rhs": {
+                "var": "paid"
+              }
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "id": "payments.refund.error.ExceedsPayment",
+          "name": "ExceedsPayment",
+          "when": {
+            "id": "payments.refund.error.ExceedsPayment",
+            "text": "refunded + amount > paid",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "var": "refunded"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "var": "paid"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

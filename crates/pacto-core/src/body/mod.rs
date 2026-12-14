@@ -1,0 +1,318 @@
+//! Generated Rust body → paths and checks, by symbolic execution of a loop-free subset.
+//!
+//! Anything outside the subset is rejected, so nothing reaches the solver unmodelled.
+
+use crate::ast::{Base, BinOp, IntType, UnOp};
+use crate::diag::Diagnostic;
+use crate::ir::{self, Operation, Term};
+use crate::rustgen::error_enum_name;
+use crate::smt;
+use crate::verify::{self, Body, Check, Outcome, Path};
+use quote::ToTokens;
+use syn::visit::Visit;
+use syn::{Expr, Stmt};
+
+mod calls;
+mod expr;
+mod loops;
+
+use calls::bind_pattern;
+use expr::{fit, is_compound, unify};
+
+type Res<T> = Result<T, Diagnostic>;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Ty {
+    Int(IntType),
+    Bool,
+    /// Integer literal whose type is not fixed yet.
+    Literal(i128),
+}
+
+#[derive(Debug, Clone)]
+struct Value {
+    smt: String,
+    ty: Ty,
+}
+
+#[derive(Clone)]
+struct State {
+    /// Variables in scope, innermost last.
+    env: Vec<(String, Value)>,
+    /// Conditions under which execution reaches this point.
+    alive: Vec<String>,
+}
+
+struct Exec<'a> {
+    op: &'a Operation,
+    body: Body,
+    /// Calls seen so far; numbers the symbols that stand for their results.
+    calls: usize,
+}
+
+fn show(tokens: &impl ToTokens) -> String {
+    tokens.to_token_stream().to_string()
+}
+
+fn outside(what: impl std::fmt::Display) -> Diagnostic {
+    Diagnostic::new("E0802", what.to_string())
+}
+
+fn forbidden(what: impl std::fmt::Display) -> Diagnostic {
+    Diagnostic::new("E0801", what.to_string())
+}
+
+fn ty_of(base: Base) -> Ty {
+    match base {
+        Base::Bool => Ty::Bool,
+        Base::Int(int) => Ty::Int(int),
+    }
+}
+
+fn ty_name(ty: Ty) -> String {
+    match ty {
+        Ty::Int(int) => Base::Int(int).name(),
+        Ty::Bool => "bool".to_string(),
+        Ty::Literal(_) => "integer literal".to_string(),
+    }
+}
+
+fn parse_ty(text: &str) -> Res<Ty> {
+    let wide = IntType::WIDE.into_iter().find(|int| Base::Int(*int).name() == text).map(Ty::Int);
+    wide.or_else(|| Base::parse(text).map(ty_of)).ok_or_else(|| outside(format!("type `{text}` is not supported")))
+}
+
+fn in_range(expr: &str, int: IntType) -> String {
+    format!("(and (>= {expr} {}) (<= {expr} {}))", smt::int(int.min()), smt::int(int.max()))
+}
+
+fn ite(cond: &str, then: &str, otherwise: &str) -> String {
+    if then == otherwise {
+        then.to_string()
+    } else {
+        format!("(ite {cond} {then} {otherwise})")
+    }
+}
+
+pub fn parse(source: &str) -> Res<syn::Block> {
+    syn::parse_str(&format!("{{\n{source}\n}}")).map_err(|e| outside(format!("the body is not valid Rust: {e}")))
+}
+
+/// Translates a body into what the verifier needs to prove it against `op`.
+pub fn translate(op: &Operation, block: &syn::Block) -> Res<Body> {
+    let env = op.inputs.iter().map(|var| (var.name.clone(), Value { smt: smt::name(&var.name), ty: ty_of(var.ty) }));
+    let mut state = State { env: env.collect(), alive: Vec::new() };
+    let mut exec = Exec { op, body: Body::default(), calls: 0 };
+    exec.block(block, &mut state, true)?;
+    Ok(exec.body)
+}
+
+/// The value of a two-way choice; a side that returned early contributes none.
+fn join(cond: &str, then: Option<Value>, otherwise: Option<Value>) -> Res<Option<Value>> {
+    match (then, otherwise) {
+        (Some(then), Some(otherwise)) => {
+            let (then, otherwise) = unify(&then, &otherwise, "branches")?;
+            Ok(Some(Value { smt: ite(cond, &then.smt, &otherwise.smt), ty: then.ty }))
+        }
+        (then, otherwise) => Ok(then.or(otherwise)),
+    }
+}
+
+/// Joins the two sides of an `if`: variables that differ become `ite`, and so does liveness.
+fn merge(state: &mut State, cond: &str, then: &State, otherwise: &State) {
+    for (index, (_, value)) in state.env.iter_mut().enumerate() {
+        value.smt = ite(cond, &then.env[index].1.smt, &otherwise.env[index].1.smt);
+    }
+    let base = state.alive.len();
+    if then.alive.len() > base + 1 || otherwise.alive.len() > base + 1 {
+        let (then_alive, else_alive) = (smt::and(&then.alive[base..]), smt::and(&otherwise.alive[base..]));
+        state.alive.push(format!("(or {then_alive} {else_alive})"));
+    }
+}
+
+impl<'a> Exec<'a> {
+    fn check(&mut self, state: &State, goal: String, detail: String) {
+        self.body.checks.push(Check { code: "E0522", show: Vec::new(), when: state.alive.clone(), goal, detail });
+    }
+
+    /// Runs a block. In tail position its final expression is a return value of the function.
+    fn block(&mut self, block: &syn::Block, state: &mut State, tail: bool) -> Res<Option<Value>> {
+        let scope = state.env.len();
+        let mut value = None;
+        for (index, stmt) in block.stmts.iter().enumerate() {
+            let last = index + 1 == block.stmts.len();
+            match stmt {
+                Stmt::Local(local) => self.local(local, state)?,
+                Stmt::Expr(Expr::While(looped), _) => self.looping(looped, state)?,
+                Stmt::Expr(expr, None) if last && tail => self.tail(expr, state)?,
+                Stmt::Expr(Expr::If(branch), None) => value = self.branch(branch, state)?,
+                Stmt::Expr(Expr::Match(matched), None) => value = self.matching(matched, state, false)?,
+                Stmt::Expr(expr, None) if last => value = Some(self.eval(expr, state)?),
+                Stmt::Expr(expr, _) => self.statement(expr, state)?,
+                Stmt::Macro(mac) => return Err(forbidden(format!("macro `{}!`", show(&mac.mac.path)))),
+                Stmt::Item(item) => return Err(outside(format!("nested item `{}`", show(item)))),
+            }
+        }
+        state.env.truncate(scope);
+        Ok(value)
+    }
+
+    /// `let (a, b) = callee(..);`
+    fn destructure(&mut self, local: &syn::Local, state: &mut State) -> Res<()> {
+        let Some(Expr::Call(call)) = local.init.as_ref().map(|init| &*init.expr) else {
+            return Err(outside(format!("`{}`; only a call can be destructured", show(local))));
+        };
+        let called = self.call(call, state)?;
+        state.env.extend(bind_pattern(&local.pat, called.plain()?)?);
+        Ok(())
+    }
+
+    fn local(&mut self, local: &syn::Local, state: &mut State) -> Res<()> {
+        if matches!(local.pat, syn::Pat::Tuple(_)) {
+            return self.destructure(local, state);
+        }
+        let (pattern, annotation) = match &local.pat {
+            syn::Pat::Type(typed) => (&*typed.pat, Some(parse_ty(&show(&typed.ty))?)),
+            other => (other, None),
+        };
+        let syn::Pat::Ident(ident) = pattern else {
+            return Err(outside(format!("pattern `{}`; bind one name per `let`", show(pattern))));
+        };
+        let name = ident.ident.to_string();
+        let Some(init) = local.init.as_ref().filter(|init| init.diverge.is_none()) else {
+            return Err(outside(format!("`let {name}` needs a plain initializer")));
+        };
+        let value = self.eval(&init.expr, state)?;
+        let value = match (annotation, value.ty) {
+            (Some(wanted), _) => fit(&value, wanted, &name)?,
+            (None, Ty::Literal(_)) => return Err(outside(format!("`let {name}` needs a type annotation"))),
+            (None, _) => value,
+        };
+        state.env.push((name, value));
+        Ok(())
+    }
+
+    fn assign(&mut self, target: &Expr, value: Value, state: &mut State) -> Res<()> {
+        let name = show(target);
+        let Some(slot) = state.env.iter().rposition(|(known, _)| *known == name) else {
+            return Err(outside(format!("cannot assign to `{name}`")));
+        };
+        state.env[slot].1 = fit(&value, state.env[slot].1.ty, &name)?;
+        Ok(())
+    }
+
+    fn statement(&mut self, expr: &Expr, state: &mut State) -> Res<()> {
+        match expr {
+            Expr::Return(ret) => {
+                let Some(inner) = &ret.expr else { return Err(outside("`return` without a value")) };
+                self.tail(inner, state)?;
+                state.alive.push("false".to_string());
+            }
+            Expr::Assign(assign) => {
+                let value = self.eval(&assign.right, state)?;
+                self.assign(&assign.left, value, state)?;
+            }
+            Expr::Binary(binary) if is_compound(&binary.op) => {
+                let value = self.binary(binary, state)?;
+                self.assign(&binary.left, value, state)?;
+            }
+            Expr::If(branch) => {
+                self.branch(branch, state)?;
+            }
+            Expr::Match(matched) => {
+                self.matching(matched, state, false)?;
+            }
+            other => return Err(outside(format!("`{}` used as a statement", show(other)))),
+        }
+        Ok(())
+    }
+
+    /// An expression in return position: each way out of it becomes a path.
+    fn tail(&mut self, expr: &Expr, state: &mut State) -> Res<()> {
+        match expr {
+            Expr::Paren(inner) => self.tail(&inner.expr, state),
+            Expr::Block(inner) => self.block(&inner.block, &mut state.clone(), true).map(|_| ()),
+            Expr::Return(ret) if ret.expr.is_some() => self.tail(ret.expr.as_ref().unwrap(), state),
+            Expr::Match(matched) => self.matching(matched, &mut state.clone(), true).map(|_| ()),
+            Expr::If(branch) => {
+                let cond = self.condition(&branch.cond, state)?;
+                let Some((_, otherwise)) = &branch.else_branch else {
+                    return Err(outside("`if` without `else` in return position"));
+                };
+                let mut then_state = state.clone();
+                then_state.alive.push(cond.clone());
+                self.block(&branch.then_branch, &mut then_state, true)?;
+                let mut else_state = state.clone();
+                else_state.alive.push(smt::not(&cond));
+                self.tail(otherwise, &mut else_state)
+            }
+            other => {
+                let outcome = self.outcome(other, state)?;
+                self.body.paths.push(Path { when: state.alive.clone(), outcome });
+                Ok(())
+            }
+        }
+    }
+
+    fn outcome(&mut self, expr: &Expr, state: &mut State) -> Res<Outcome> {
+        if self.op.errors.is_empty() {
+            return self.outputs(expr, state).map(Outcome::Values);
+        }
+        let wrapped = match expr {
+            Expr::Call(call) if call.args.len() == 1 => Some((show(&call.func), &call.args[0])),
+            _ => None,
+        };
+        match wrapped {
+            Some((func, inner)) if func == "Ok" => self.outputs(inner, state).map(Outcome::Values),
+            Some((func, inner)) if func == "Err" => {
+                let path = show(inner).replace(' ', "");
+                let prefix = format!("{}::", error_enum_name(self.op));
+                let name = path.strip_prefix(&prefix).ok_or_else(|| outside(format!("`{path}` is not `{prefix}<Name>`")))?;
+                Ok(Outcome::Error(name.to_string()))
+            }
+            _ => Err(outside(format!("`{}` must be `Ok(..)` or `Err(..)`", show(expr)))),
+        }
+    }
+
+    /// The returned outputs as SMT, one per declared output.
+    fn outputs(&mut self, expr: &Expr, state: &mut State) -> Res<Vec<String>> {
+        let exprs: Vec<&Expr> = match expr {
+            Expr::Paren(inner) => return self.outputs(&inner.expr, state),
+            Expr::Tuple(tuple) => tuple.elems.iter().collect(),
+            single => vec![single],
+        };
+        if exprs.len() != self.op.outputs.len() {
+            let detail = format!("`{}` has {} values; the operation declares {}", show(expr), exprs.len(), self.op.outputs.len());
+            return Err(outside(detail));
+        }
+        let mut values = Vec::new();
+        for (expr, var) in exprs.into_iter().zip(&self.op.outputs) {
+            let value = self.eval(expr, state)?;
+            values.push(fit(&value, ty_of(var.ty), &show(expr))?.smt);
+        }
+        Ok(values)
+    }
+
+    fn condition(&mut self, expr: &Expr, state: &mut State) -> Res<String> {
+        let value = self.eval(expr, state)?;
+        Ok(fit(&value, Ty::Bool, &show(expr))?.smt)
+    }
+
+    /// An `if` that execution continues after: both sides are merged back into `state`.
+    fn branch(&mut self, branch: &syn::ExprIf, state: &mut State) -> Res<Option<Value>> {
+        let cond = self.condition(&branch.cond, state)?;
+        let mut then_state = state.clone();
+        then_state.alive.push(cond.clone());
+        let then_value = self.block(&branch.then_branch, &mut then_state, false)?;
+        let mut else_state = state.clone();
+        else_state.alive.push(smt::not(&cond));
+        let else_value = match branch.else_branch.as_ref().map(|(_, expr)| &**expr) {
+            Some(Expr::Block(block)) => self.block(&block.block, &mut else_state, false)?,
+            Some(Expr::If(nested)) => self.branch(nested, &mut else_state)?,
+            Some(other) => return Err(outside(format!("`else {}`", show(other)))),
+            None => None,
+        };
+        merge(state, &cond, &then_state, &else_state);
+        join(&cond, then_value, else_value)
+    }
+}

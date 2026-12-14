@@ -1,0 +1,16 @@
+error[E0202]: duplicate name
+  → parameter `a` is already declared
+  at e0202_duplicate.pacto:2:14
+
+
+[
+  {
+    "code": "E0202",
+    "title": "duplicate name",
+    "detail": "parameter `a` is already declared",
+    "span": {
+      "line": 2,
+      "col": 14
+    }
+  }
+]

@@ -1,0 +1,221 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.charge",
+      "name": "charge",
+      "inputs": [
+        {
+          "id": "payments.charge.balance",
+          "name": "balance",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "payments.charge.balance.where.0",
+              "text": "balance >= -1000000000000 && balance <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 1000000000000
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "int": 1000000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.charge.amount",
+          "name": "amount",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "payments.charge.amount.where.0",
+              "text": "amount > 0 && amount <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.charge.line",
+          "name": "line",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "payments.charge.line.where.0",
+              "text": "line >= 0 && line <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "line"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "line"
+                      },
+                      "rhs": {
+                        "int": 1000000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.charge.updated",
+          "name": "updated",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.charge.ensures.0",
+          "text": "updated == balance - amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "updated"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [
+        {
+          "id": "payments.charge.never.0",
+          "text": "updated < -line",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "updated"
+              },
+              "rhs": {
+                "un": {
+                  "op": "-",
+                  "arg": {
+                    "var": "line"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "id": "payments.charge.error.CreditLineExceeded",
+          "name": "CreditLineExceeded",
+          "when": {
+            "id": "payments.charge.error.CreditLineExceeded",
+            "text": "balance - amount < -line",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "bin": {
+                    "op": "-",
+                    "lhs": {
+                      "var": "balance"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "un": {
+                    "op": "-",
+                    "arg": {
+                      "var": "line"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

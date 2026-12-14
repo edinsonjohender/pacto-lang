@@ -1,0 +1,16 @@
+error[E0201]: undefined name
+  → `b` is neither an input nor an output
+  at e0201_undefined.pacto:3:17
+
+
+[
+  {
+    "code": "E0201",
+    "title": "undefined name",
+    "detail": "`b` is neither an input nor an output",
+    "span": {
+      "line": 3,
+      "col": 17
+    }
+  }
+]

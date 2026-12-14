@@ -1,0 +1,68 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.midpoint",
+      "name": "midpoint",
+      "inputs": [
+        {
+          "id": "payments.midpoint.a",
+          "name": "a",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.midpoint.b",
+          "name": "b",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.midpoint.m",
+          "name": "m",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.midpoint.ensures.0",
+          "text": "m == (a + b) / 2",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "m"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "a"
+                      },
+                      "rhs": {
+                        "var": "b"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+//! `while` loops: the invariant and the measure the generator writes above them.
+
+use super::*;
+
+/// Names assigned anywhere inside a loop body: what a turn of the loop may change.
+#[derive(Default)]
+pub(super) struct Assigned(Vec<String>);
+
+impl<'ast> Visit<'ast> for Assigned {
+    fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
+        self.0.push(show(&node.left));
+        syn::visit::visit_expr_assign(self, node);
+    }
+
+    fn visit_expr_binary(&mut self, node: &'ast syn::ExprBinary) {
+        if is_compound(&node.op) {
+            self.0.push(show(&node.left));
+        }
+        syn::visit::visit_expr_binary(self, node);
+    }
+}
+
+/// The `/// invariant:` and `/// decreases:` lines above a loop.
+pub(super) fn annotations(attrs: &[syn::Attribute], keyword: &str) -> Res<Vec<Term>> {
+    let mut terms = Vec::new();
+    for attr in attrs.iter().filter(|attr| attr.path().is_ident("doc")) {
+        let syn::Meta::NameValue(meta) = &attr.meta else { continue };
+        let Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(text), .. }) = &meta.value else { continue };
+        let text = text.value();
+        let Some(source) = text.trim().strip_prefix(keyword).and_then(|rest| rest.strip_prefix(':')) else { continue };
+        let term =
+            ir::parse_term(source).map_err(|e| outside(format!("`{keyword}:{source}` is not a contract expression: {}", e.detail)))?;
+        terms.push(term);
+    }
+    Ok(terms)
+}
+
+/// A contract expression over the variables in scope, as SMT; the flag tells whether it is boolean.
+pub(super) fn contract(term: &Term, state: &State) -> Res<(String, bool)> {
+    let mismatch = || outside(format!("mismatched types in loop annotation `{}`", term.text()));
+    Ok(match term {
+        Term::Int(value) => (value.to_string(), false),
+        Term::Bool(value) => (value.to_string(), true),
+        Term::Var(name) => {
+            let found = state.env.iter().rev().find(|(known, _)| known == name);
+            let (_, value) = found.ok_or_else(|| outside(format!("`{name}` in a loop annotation is not a variable in scope")))?;
+            (value.smt.clone(), value.ty == Ty::Bool)
+        }
+        Term::Un { op, arg } => {
+            let (arg, boolean) = contract(arg, state)?;
+            if boolean != (*op == UnOp::Not) {
+                return Err(mismatch());
+            }
+            (if boolean { smt::not(&arg) } else { format!("(- {arg})") }, boolean)
+        }
+        Term::Bin { op, lhs, rhs } => {
+            let ((lhs, left), (rhs, right)) = (contract(lhs, state)?, contract(rhs, state)?);
+            let wanted = op.is_logical() || (matches!(op, BinOp::Eq | BinOp::Ne) && left);
+            if left != wanted || right != wanted {
+                return Err(mismatch());
+            }
+            (format!("({} {lhs} {rhs})", smt::operator(*op)), !op.is_arithmetic())
+        }
+    })
+}
+
+impl<'a> Exec<'a> {
+    /// Replaces every variable the loop body assigns by a fresh symbol: "any turn of the loop".
+    pub(super) fn havoc(&mut self, body: &syn::Block, state: &mut State) -> Vec<(String, String)> {
+        let mut assigned = Assigned::default();
+        assigned.visit_block(body);
+        self.calls += 1;
+        let mut shown = Vec::new();
+        for (name, value) in state.env.iter_mut().filter(|(name, _)| assigned.0.contains(name)) {
+            let symbol = format!("{name}@{}", self.calls);
+            value.smt = smt::name(&symbol);
+            if let Ty::Int(int) = value.ty {
+                self.body.facts.push(in_range(&value.smt, int));
+            }
+            let sort = if value.ty == Ty::Bool { smt::Sort::Bool } else { smt::Sort::Int };
+            self.body.fresh.push((symbol, sort));
+            shown.push((name.clone(), value.smt.clone()));
+        }
+        shown
+    }
+
+    pub(super) fn invariant(&self, terms: &[Term], state: &State) -> Res<String> {
+        let mut parts = Vec::new();
+        for term in terms {
+            let (smt, boolean) = contract(term, state)?;
+            if !boolean {
+                return Err(outside(format!("invariant `{}` is not a condition", term.text())));
+            }
+            parts.push(smt);
+        }
+        Ok(smt::and(&parts))
+    }
+
+    pub(super) fn loop_check(&mut self, code: &'static str, at: &State, goal: String, detail: String, show: &[(String, String)]) {
+        self.body.checks.push(Check { code, show: show.to_vec(), when: at.alive.clone(), goal, detail });
+    }
+
+    /// `while` by its invariant: true on entry, kept by every turn, and all that is known afterwards.
+    pub(super) fn looping(&mut self, looped: &syn::ExprWhile, state: &mut State) -> Res<()> {
+        let invariants = annotations(&looped.attrs, "invariant")?;
+        let [measure] = &annotations(&looped.attrs, "decreases")?[..] else {
+            return Err(outside("a `while` loop needs exactly one `/// decreases: <expression>` line above it"));
+        };
+        let text = invariants.iter().map(Term::text).collect::<Vec<_>>().join(" && ");
+        let entry = self.invariant(&invariants, state)?;
+        self.loop_check("E0525", state, entry, format!("`{text}` does not hold when the loop is reached"), &[]);
+        let shown = self.havoc(&looped.body, state);
+        state.alive.push(self.invariant(&invariants, state)?);
+        let cond = self.condition(&looped.cond, state)?;
+        let mut turn = state.clone();
+        turn.alive.push(cond.clone());
+        let (before, _) = contract(measure, &turn)?;
+        self.block(&looped.body, &mut turn, false)?;
+        let (after, boolean) = contract(measure, &turn)?;
+        if boolean {
+            return Err(outside(format!("`decreases: {}` is not a number", measure.text())));
+        }
+        let kept = self.invariant(&invariants, &turn)?;
+        self.loop_check("E0526", &turn, kept, format!("`{text}` is not preserved by a turn of the loop"), &shown);
+        let shrinks = format!("(and (>= {before} 0) (< {after} {before}))");
+        self.loop_check("E0527", &turn, shrinks, format!("`{}` does not decrease toward zero", measure.text()), &shown);
+        state.alive.push(smt::not(&cond));
+        Ok(())
+    }
+}

@@ -1,0 +1,124 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.apply_discount",
+      "name": "apply_discount",
+      "inputs": [
+        {
+          "id": "payments.apply_discount.price",
+          "name": "price",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.apply_discount.price.where.0",
+              "text": "price <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "price"
+                  },
+                  "rhs": {
+                    "int": 1000000000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.apply_discount.pct",
+          "name": "pct",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.apply_discount.pct.where.0",
+              "text": "pct <= 100",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "pct"
+                  },
+                  "rhs": {
+                    "int": 100
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.apply_discount.final_price",
+          "name": "final_price",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.apply_discount.ensures.0",
+          "text": "final_price == price - price * pct / 100",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "final_price"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "price"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "/",
+                      "lhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "price"
+                          },
+                          "rhs": {
+                            "var": "pct"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 100
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [
+        {
+          "id": "payments.apply_discount.never.0",
+          "text": "final_price > price",
+          "term": {
+            "bin": {
+              "op": ">",
+              "lhs": {
+                "var": "final_price"
+              },
+              "rhs": {
+                "var": "price"
+              }
+            }
+          }
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

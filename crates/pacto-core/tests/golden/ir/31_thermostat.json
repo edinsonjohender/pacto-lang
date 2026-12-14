@@ -1,0 +1,478 @@
+{
+  "id": "thermostat",
+  "ops": [
+    {
+      "id": "thermostat.clamp_between",
+      "name": "clamp_between",
+      "inputs": [
+        {
+          "id": "thermostat.clamp_between.t",
+          "name": "t",
+          "type": "i64",
+          "refinements": []
+        },
+        {
+          "id": "thermostat.clamp_between.lowest",
+          "name": "lowest",
+          "type": "i64",
+          "refinements": []
+        },
+        {
+          "id": "thermostat.clamp_between.highest",
+          "name": "highest",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "thermostat.clamp_between.r",
+          "name": "r",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "thermostat.clamp_between.requires.0",
+          "text": "lowest <= highest",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "lowest"
+              },
+              "rhs": {
+                "var": "highest"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "thermostat.clamp_between.ensures.0",
+          "text": "r >= lowest && r <= highest",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "lowest"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "highest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "thermostat.clamp_between.ensures.1",
+          "text": "t >= lowest && t <= highest ==> r == t",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "t"
+                      },
+                      "rhs": {
+                        "var": "lowest"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "t"
+                      },
+                      "rhs": {
+                        "var": "highest"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "t"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "thermostat.next_setpoint",
+      "name": "next_setpoint",
+      "inputs": [
+        {
+          "id": "thermostat.next_setpoint.current",
+          "name": "current",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "thermostat.next_setpoint.current.where.0",
+              "text": "current >= -50 && current <= 150",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "current"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 50
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "current"
+                      },
+                      "rhs": {
+                        "int": 150
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "thermostat.next_setpoint.step",
+          "name": "step",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "thermostat.next_setpoint.step.where.0",
+              "text": "step >= -10 && step <= 10",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "step"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 10
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "step"
+                      },
+                      "rhs": {
+                        "int": 10
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "thermostat.next_setpoint.target",
+          "name": "target",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "thermostat.clamp_between",
+          "name": "clamp_between",
+          "inputs": [
+            {
+              "id": "thermostat.clamp_between.t",
+              "name": "t",
+              "type": "i64",
+              "refinements": []
+            },
+            {
+              "id": "thermostat.clamp_between.lowest",
+              "name": "lowest",
+              "type": "i64",
+              "refinements": []
+            },
+            {
+              "id": "thermostat.clamp_between.highest",
+              "name": "highest",
+              "type": "i64",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "thermostat.clamp_between.r",
+              "name": "r",
+              "type": "i64",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [
+            {
+              "id": "thermostat.clamp_between.requires.0",
+              "text": "lowest <= highest",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "lowest"
+                  },
+                  "rhs": {
+                    "var": "highest"
+                  }
+                }
+              }
+            }
+          ],
+          "ensures": [
+            {
+              "id": "thermostat.clamp_between.ensures.0",
+              "text": "r >= lowest && r <= highest",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "r"
+                      },
+                      "rhs": {
+                        "var": "lowest"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "r"
+                      },
+                      "rhs": {
+                        "var": "highest"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "thermostat.clamp_between.ensures.1",
+              "text": "t >= lowest && t <= highest ==> r == t",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": ">=",
+                          "lhs": {
+                            "var": "t"
+                          },
+                          "rhs": {
+                            "var": "lowest"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "t"
+                          },
+                          "rhs": {
+                            "var": "highest"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "r"
+                      },
+                      "rhs": {
+                        "var": "t"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "thermostat.next_setpoint.ensures.0",
+          "text": "target >= 10 && target <= 30",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "target"
+                  },
+                  "rhs": {
+                    "int": 10
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "target"
+                  },
+                  "rhs": {
+                    "int": 30
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "thermostat.next_setpoint.ensures.1",
+          "text": "current + step >= 10 && current + step <= 30 ==> target == current + step",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "current"
+                          },
+                          "rhs": {
+                            "var": "step"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 10
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "current"
+                          },
+                          "rhs": {
+                            "var": "step"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 30
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "target"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "current"
+                      },
+                      "rhs": {
+                        "var": "step"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

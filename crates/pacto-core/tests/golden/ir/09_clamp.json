@@ -1,0 +1,166 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.clamp",
+      "name": "clamp",
+      "inputs": [
+        {
+          "id": "payments.clamp.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.clamp.lowest",
+          "name": "lowest",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.clamp.highest",
+          "name": "highest",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.clamp.r",
+          "name": "r",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.clamp.adjusted",
+          "name": "adjusted",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "payments.clamp.requires.0",
+          "text": "lowest <= highest",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "lowest"
+              },
+              "rhs": {
+                "var": "highest"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "payments.clamp.ensures.0",
+          "text": "r >= lowest && r <= highest",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "lowest"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "highest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.clamp.ensures.1",
+          "text": "amount >= lowest && amount <= highest ==> r == amount",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "var": "lowest"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "var": "highest"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.clamp.ensures.2",
+          "text": "adjusted == (r != amount)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "adjusted"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "!=",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

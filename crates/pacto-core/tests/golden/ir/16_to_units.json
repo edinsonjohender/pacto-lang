@@ -1,0 +1,83 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.to_units",
+      "name": "to_units",
+      "inputs": [
+        {
+          "id": "payments.to_units.cents",
+          "name": "cents",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.to_units.units",
+          "name": "units",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.to_units.remainder",
+          "name": "remainder",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.to_units.ensures.0",
+          "text": "units * 100 + remainder == cents",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "units"
+                      },
+                      "rhs": {
+                        "int": 100
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "remainder"
+                  }
+                }
+              },
+              "rhs": {
+                "var": "cents"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.to_units.ensures.1",
+          "text": "remainder < 100",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "remainder"
+              },
+              "rhs": {
+                "int": 100
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

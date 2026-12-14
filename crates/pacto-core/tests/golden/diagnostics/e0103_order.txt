@@ -1,0 +1,16 @@
+error[E0103]: non-canonical clause order
+  → `requires` must come before `ensures`
+  at e0103_order.pacto:4:3
+
+
+[
+  {
+    "code": "E0103",
+    "title": "non-canonical clause order",
+    "detail": "`requires` must come before `ensures`",
+    "span": {
+      "line": 4,
+      "col": 3
+    }
+  }
+]

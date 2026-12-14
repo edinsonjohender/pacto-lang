@@ -1,0 +1,184 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.capped_fee",
+      "name": "capped_fee",
+      "inputs": [
+        {
+          "id": "payments.capped_fee.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.capped_fee.amount.where.0",
+              "text": "amount > 0 && amount <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.capped_fee.rate",
+          "name": "rate",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.capped_fee.rate.where.0",
+              "text": "rate <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "rate"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.capped_fee.cap",
+          "name": "cap",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.capped_fee.f",
+          "name": "f",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.capped_fee.ensures.0",
+          "text": "f <= cap",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "f"
+              },
+              "rhs": {
+                "var": "cap"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.capped_fee.ensures.1",
+          "text": "f <= amount * rate / 10000",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "f"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "var": "rate"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.capped_fee.ensures.2",
+          "text": "f == cap || f == amount * rate / 10000",
+          "term": {
+            "bin": {
+              "op": "||",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "f"
+                  },
+                  "rhs": {
+                    "var": "cap"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "f"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "/",
+                      "lhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "amount"
+                          },
+                          "rhs": {
+                            "var": "rate"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 10000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

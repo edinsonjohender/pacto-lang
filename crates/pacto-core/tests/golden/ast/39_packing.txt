@@ -1,0 +1,285 @@
+File {
+    module: Name {
+        text: "packing",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [],
+    ops: [
+        Op {
+            name: Name {
+                text: "cube_side",
+                span: Span {
+                    line: 4,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "boxes",
+                        span: Span {
+                            line: 4,
+                            col: 14,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: Some(
+                            Expr {
+                                kind: Binary(
+                                    Le,
+                                    Expr {
+                                        kind: Value,
+                                        span: Span {
+                                            line: 4,
+                                            col: 31,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Int(
+                                            1000000,
+                                        ),
+                                        span: Span {
+                                            line: 4,
+                                            col: 40,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 4,
+                                    col: 31,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 4,
+                            col: 21,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "side",
+                        span: Span {
+                            line: 4,
+                            col: 55,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 4,
+                            col: 61,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Le,
+                        Expr {
+                            kind: Binary(
+                                Mul,
+                                Expr {
+                                    kind: Binary(
+                                        Mul,
+                                        Expr {
+                                            kind: Var(
+                                                "side",
+                                            ),
+                                            span: Span {
+                                                line: 5,
+                                                col: 12,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Var(
+                                                "side",
+                                            ),
+                                            span: Span {
+                                                line: 5,
+                                                col: 19,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 5,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "side",
+                                    ),
+                                    span: Span {
+                                        line: 5,
+                                        col: 26,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "boxes",
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 34,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 5,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Lt,
+                        Expr {
+                            kind: Var(
+                                "boxes",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Mul,
+                                Expr {
+                                    kind: Binary(
+                                        Mul,
+                                        Expr {
+                                            kind: Binary(
+                                                Add,
+                                                Expr {
+                                                    kind: Var(
+                                                        "side",
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 21,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        1,
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 28,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 21,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Binary(
+                                                Add,
+                                                Expr {
+                                                    kind: Var(
+                                                        "side",
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 34,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        1,
+                                                    ),
+                                                    span: Span {
+                                                        line: 6,
+                                                        col: 41,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 34,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 21,
+                                    },
+                                },
+                                Expr {
+                                    kind: Binary(
+                                        Add,
+                                        Expr {
+                                            kind: Var(
+                                                "side",
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 47,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                1,
+                                            ),
+                                            span: Span {
+                                                line: 6,
+                                                col: 54,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 47,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 21,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 6,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+    ],
+}

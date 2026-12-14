@@ -1,0 +1,782 @@
+File {
+    module: Name {
+        text: "thermostat",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [
+        TypeDef {
+            name: Name {
+                text: "Celsius",
+                span: Span {
+                    line: 3,
+                    col: 6,
+                },
+            },
+            base: Int(
+                IntType {
+                    bits: 64,
+                    signed: true,
+                },
+            ),
+            refinement: Some(
+                Expr {
+                    kind: Binary(
+                        And,
+                        Expr {
+                            kind: Binary(
+                                Ge,
+                                Expr {
+                                    kind: Value,
+                                    span: Span {
+                                        line: 3,
+                                        col: 26,
+                                    },
+                                },
+                                Expr {
+                                    kind: Unary(
+                                        Neg,
+                                        Expr {
+                                            kind: Int(
+                                                50,
+                                            ),
+                                            span: Span {
+                                                line: 3,
+                                                col: 36,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 3,
+                                        col: 35,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 3,
+                                col: 26,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Le,
+                                Expr {
+                                    kind: Value,
+                                    span: Span {
+                                        line: 3,
+                                        col: 42,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        150,
+                                    ),
+                                    span: Span {
+                                        line: 3,
+                                        col: 51,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 3,
+                                col: 42,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 3,
+                        col: 26,
+                    },
+                },
+            ),
+        },
+    ],
+    ops: [
+        Op {
+            name: Name {
+                text: "clamp_between",
+                span: Span {
+                    line: 5,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "t",
+                        span: Span {
+                            line: 5,
+                            col: 18,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: true,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 21,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "lowest",
+                        span: Span {
+                            line: 5,
+                            col: 26,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: true,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 34,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "highest",
+                        span: Span {
+                            line: 5,
+                            col: 39,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: true,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 48,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "r",
+                        span: Span {
+                            line: 5,
+                            col: 57,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: true,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 60,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [
+                Expr {
+                    kind: Binary(
+                        Le,
+                        Expr {
+                            kind: Var(
+                                "lowest",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 13,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "highest",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 23,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 6,
+                        col: 13,
+                    },
+                },
+            ],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        And,
+                        Expr {
+                            kind: Binary(
+                                Ge,
+                                Expr {
+                                    kind: Var(
+                                        "r",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "lowest",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 17,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Le,
+                                Expr {
+                                    kind: Var(
+                                        "r",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 27,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "highest",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 32,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 27,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 7,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Implies,
+                        Expr {
+                            kind: Binary(
+                                And,
+                                Expr {
+                                    kind: Binary(
+                                        Ge,
+                                        Expr {
+                                            kind: Var(
+                                                "t",
+                                            ),
+                                            span: Span {
+                                                line: 8,
+                                                col: 13,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Var(
+                                                "lowest",
+                                            ),
+                                            span: Span {
+                                                line: 8,
+                                                col: 18,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 13,
+                                    },
+                                },
+                                Expr {
+                                    kind: Binary(
+                                        Le,
+                                        Expr {
+                                            kind: Var(
+                                                "t",
+                                            ),
+                                            span: Span {
+                                                line: 8,
+                                                col: 28,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Var(
+                                                "highest",
+                                            ),
+                                            span: Span {
+                                                line: 8,
+                                                col: 33,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 28,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 8,
+                                col: 13,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Eq,
+                                Expr {
+                                    kind: Var(
+                                        "r",
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 46,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "t",
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 51,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 8,
+                                col: 46,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 8,
+                        col: 13,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+        Op {
+            name: Name {
+                text: "next_setpoint",
+                span: Span {
+                    line: 11,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "current",
+                        span: Span {
+                            line: 11,
+                            col: 18,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Alias(
+                            "Celsius",
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 11,
+                            col: 27,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "step",
+                        span: Span {
+                            line: 11,
+                            col: 36,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: true,
+                                },
+                            ),
+                        ),
+                        refinement: Some(
+                            Expr {
+                                kind: Binary(
+                                    And,
+                                    Expr {
+                                        kind: Binary(
+                                            Ge,
+                                            Expr {
+                                                kind: Value,
+                                                span: Span {
+                                                    line: 11,
+                                                    col: 52,
+                                                },
+                                            },
+                                            Expr {
+                                                kind: Unary(
+                                                    Neg,
+                                                    Expr {
+                                                        kind: Int(
+                                                            10,
+                                                        ),
+                                                        span: Span {
+                                                            line: 11,
+                                                            col: 62,
+                                                        },
+                                                    },
+                                                ),
+                                                span: Span {
+                                                    line: 11,
+                                                    col: 61,
+                                                },
+                                            },
+                                        ),
+                                        span: Span {
+                                            line: 11,
+                                            col: 52,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Binary(
+                                            Le,
+                                            Expr {
+                                                kind: Value,
+                                                span: Span {
+                                                    line: 11,
+                                                    col: 68,
+                                                },
+                                            },
+                                            Expr {
+                                                kind: Int(
+                                                    10,
+                                                ),
+                                                span: Span {
+                                                    line: 11,
+                                                    col: 77,
+                                                },
+                                            },
+                                        ),
+                                        span: Span {
+                                            line: 11,
+                                            col: 68,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 11,
+                                    col: 52,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 11,
+                            col: 42,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "target",
+                        span: Span {
+                            line: 11,
+                            col: 85,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: true,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 11,
+                            col: 93,
+                        },
+                    },
+                },
+            ],
+            uses: [
+                Name {
+                    text: "clamp_between",
+                    span: Span {
+                        line: 12,
+                        col: 9,
+                    },
+                },
+            ],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        And,
+                        Expr {
+                            kind: Binary(
+                                Ge,
+                                Expr {
+                                    kind: Var(
+                                        "target",
+                                    ),
+                                    span: Span {
+                                        line: 13,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        10,
+                                    ),
+                                    span: Span {
+                                        line: 13,
+                                        col: 22,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 13,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Le,
+                                Expr {
+                                    kind: Var(
+                                        "target",
+                                    ),
+                                    span: Span {
+                                        line: 13,
+                                        col: 28,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        30,
+                                    ),
+                                    span: Span {
+                                        line: 13,
+                                        col: 38,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 13,
+                                col: 28,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 13,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Implies,
+                        Expr {
+                            kind: Binary(
+                                And,
+                                Expr {
+                                    kind: Binary(
+                                        Ge,
+                                        Expr {
+                                            kind: Binary(
+                                                Add,
+                                                Expr {
+                                                    kind: Var(
+                                                        "current",
+                                                    ),
+                                                    span: Span {
+                                                        line: 14,
+                                                        col: 13,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Var(
+                                                        "step",
+                                                    ),
+                                                    span: Span {
+                                                        line: 14,
+                                                        col: 23,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 14,
+                                                col: 13,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                10,
+                                            ),
+                                            span: Span {
+                                                line: 14,
+                                                col: 31,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 14,
+                                        col: 13,
+                                    },
+                                },
+                                Expr {
+                                    kind: Binary(
+                                        Le,
+                                        Expr {
+                                            kind: Binary(
+                                                Add,
+                                                Expr {
+                                                    kind: Var(
+                                                        "current",
+                                                    ),
+                                                    span: Span {
+                                                        line: 14,
+                                                        col: 37,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Var(
+                                                        "step",
+                                                    ),
+                                                    span: Span {
+                                                        line: 14,
+                                                        col: 47,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 14,
+                                                col: 37,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                30,
+                                            ),
+                                            span: Span {
+                                                line: 14,
+                                                col: 55,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 14,
+                                        col: 37,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 14,
+                                col: 13,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Eq,
+                                Expr {
+                                    kind: Var(
+                                        "target",
+                                    ),
+                                    span: Span {
+                                        line: 14,
+                                        col: 63,
+                                    },
+                                },
+                                Expr {
+                                    kind: Binary(
+                                        Add,
+                                        Expr {
+                                            kind: Var(
+                                                "current",
+                                            ),
+                                            span: Span {
+                                                line: 14,
+                                                col: 73,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Var(
+                                                "step",
+                                            ),
+                                            span: Span {
+                                                line: 14,
+                                                col: 83,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 14,
+                                        col: 73,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 14,
+                                col: 63,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 14,
+                        col: 13,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+    ],
+}

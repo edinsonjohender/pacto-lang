@@ -1,0 +1,84 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.is_majority",
+      "name": "is_majority",
+      "inputs": [
+        {
+          "id": "payments.is_majority.part",
+          "name": "part",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.is_majority.whole",
+          "name": "whole",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.is_majority.ok",
+          "name": "ok",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "payments.is_majority.requires.0",
+          "text": "part <= whole",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "part"
+              },
+              "rhs": {
+                "var": "whole"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "payments.is_majority.ensures.0",
+          "text": "ok == (part * 2 > whole)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "ok"
+              },
+              "rhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "part"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "whole"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

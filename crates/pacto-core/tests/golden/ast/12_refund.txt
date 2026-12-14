@@ -1,0 +1,309 @@
+File {
+    module: Name {
+        text: "payments",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [],
+    ops: [
+        Op {
+            name: Name {
+                text: "refund",
+                span: Span {
+                    line: 4,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "paid",
+                        span: Span {
+                            line: 4,
+                            col: 11,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 4,
+                            col: 17,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "refunded",
+                        span: Span {
+                            line: 4,
+                            col: 22,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 4,
+                            col: 32,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "amount",
+                        span: Span {
+                            line: 4,
+                            col: 37,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: Some(
+                            Expr {
+                                kind: Binary(
+                                    Gt,
+                                    Expr {
+                                        kind: Value,
+                                        span: Span {
+                                            line: 4,
+                                            col: 55,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Int(
+                                            0,
+                                        ),
+                                        span: Span {
+                                            line: 4,
+                                            col: 63,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 4,
+                                    col: 55,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 4,
+                            col: 45,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "total_refunded",
+                        span: Span {
+                            line: 4,
+                            col: 70,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 4,
+                            col: 86,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [
+                Expr {
+                    kind: Binary(
+                        Le,
+                        Expr {
+                            kind: Var(
+                                "refunded",
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 13,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "paid",
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 25,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 5,
+                        col: 13,
+                    },
+                },
+            ],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Var(
+                                "total_refunded",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Add,
+                                Expr {
+                                    kind: Var(
+                                        "refunded",
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 30,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "amount",
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 41,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 30,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 6,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [
+                Expr {
+                    kind: Binary(
+                        Gt,
+                        Expr {
+                            kind: Var(
+                                "total_refunded",
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 10,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "paid",
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 27,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 7,
+                        col: 10,
+                    },
+                },
+            ],
+            errors: [
+                ErrorCase {
+                    name: Name {
+                        text: "ExceedsPayment",
+                        span: Span {
+                            line: 8,
+                            col: 10,
+                        },
+                    },
+                    when: Expr {
+                        kind: Binary(
+                            Gt,
+                            Expr {
+                                kind: Binary(
+                                    Add,
+                                    Expr {
+                                        kind: Var(
+                                            "refunded",
+                                        ),
+                                        span: Span {
+                                            line: 8,
+                                            col: 30,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Var(
+                                            "amount",
+                                        ),
+                                        span: Span {
+                                            line: 8,
+                                            col: 41,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 8,
+                                    col: 30,
+                                },
+                            },
+                            Expr {
+                                kind: Var(
+                                    "paid",
+                                ),
+                                span: Span {
+                                    line: 8,
+                                    col: 50,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 8,
+                            col: 30,
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+}

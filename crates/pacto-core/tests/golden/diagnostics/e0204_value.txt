@@ -1,0 +1,16 @@
+error[E0204]: `value` outside a refinement
+  → `value` can only be used after `where`
+  at e0204_value.pacto:3:17
+
+
+[
+  {
+    "code": "E0204",
+    "title": "`value` outside a refinement",
+    "detail": "`value` can only be used after `where`",
+    "span": {
+      "line": 3,
+      "col": 17
+    }
+  }
+]

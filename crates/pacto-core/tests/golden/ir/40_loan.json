@@ -1,0 +1,185 @@
+{
+  "id": "loan",
+  "ops": [
+    {
+      "id": "loan.months_to_repay",
+      "name": "months_to_repay",
+      "inputs": [
+        {
+          "id": "loan.months_to_repay.debt",
+          "name": "debt",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "loan.months_to_repay.debt.where.0",
+              "text": "debt <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "debt"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "loan.months_to_repay.payment",
+          "name": "payment",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "loan.months_to_repay.payment.where.0",
+              "text": "payment <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "payment"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            },
+            {
+              "id": "loan.months_to_repay.payment.where.1",
+              "text": "payment > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "payment"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "loan.months_to_repay.months",
+          "name": "months",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "loan.months_to_repay.ensures.0",
+          "text": "months * payment >= debt",
+          "term": {
+            "bin": {
+              "op": ">=",
+              "lhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "var": "months"
+                  },
+                  "rhs": {
+                    "var": "payment"
+                  }
+                }
+              },
+              "rhs": {
+                "var": "debt"
+              }
+            }
+          }
+        },
+        {
+          "id": "loan.months_to_repay.ensures.1",
+          "text": "debt > 0 ==> (months - 1) * payment < debt",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "debt"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "bin": {
+                          "op": "-",
+                          "lhs": {
+                            "var": "months"
+                          },
+                          "rhs": {
+                            "int": 1
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "payment"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "debt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "loan.months_to_repay.ensures.2",
+          "text": "debt == 0 ==> months == 0",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "debt"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "months"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

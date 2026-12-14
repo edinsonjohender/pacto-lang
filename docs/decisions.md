@@ -23,6 +23,10 @@ What was decided while building the MVP, and why.
 | "Regenerate, never patch" | The retry prompt carries the errors and counterexamples but not the previous body; E0711 rejects a body more than 15 lines longer than the previous attempt | The generator cannot patch what it is not shown |
 | Trust in stored state | `build` re-verifies every accepted body before emitting anything | No library exists without passing verification, even if the record on disk was edited |
 | Generators | External command, recorded fixtures, or an agent over MCP | The model is a component, not a dependency |
+| Crate split | `pacto-core` is pure (no files, processes, environment or clock) and reaches Z3 through a `Prover` trait. `pacto` holds Z3, rustc, generators, state, the CLI and the MCP server | The core can be reused by another front end (a web playground, an editor) and is testable without a solver. Enforced by clippy `disallowed-types`/`disallowed-methods` and by building for `wasm32-unknown-unknown` |
+| Limits on Pacto's own code | Clippy `too_many_lines` at 40 (the limit for generated code), a test for 400 lines per file, one workspace version, a pinned toolchain | A project that limits generated code should meet the limits itself, and the check must not depend on a person remembering to run it |
+| Golden tests | AST, IR, diagnostics, prompts and proof scripts of every example are stored and compared; `PACTO_BLESS=1` accepts a change | Any change in what the generator is told or what the solver is asked becomes a reviewable diff. Counterexamples are not stored: they depend on the solver version |
+| Solver version | CI pins Z3 5.1.0, the version the examples were developed with | Proofs near the timeout and concrete counterexamples can change between solver versions |
 
 ## Still open
 

@@ -1,0 +1,145 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.add_tax",
+      "name": "add_tax",
+      "inputs": [
+        {
+          "id": "payments.add_tax.net",
+          "name": "net",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.add_tax.net.where.0",
+              "text": "net > 0 && net <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "net"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "net"
+                      },
+                      "rhs": {
+                        "int": 1000000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.add_tax.rate",
+          "name": "rate",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.add_tax.rate.where.0",
+              "text": "rate <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "rate"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.add_tax.gross",
+          "name": "gross",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.add_tax.tax",
+          "name": "tax",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.add_tax.ensures.0",
+          "text": "gross == net + tax",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "gross"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "net"
+                  },
+                  "rhs": {
+                    "var": "tax"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.add_tax.ensures.1",
+          "text": "tax == net * rate / 10000",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "tax"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "net"
+                      },
+                      "rhs": {
+                        "var": "rate"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

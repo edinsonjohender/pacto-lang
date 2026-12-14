@@ -1,0 +1,547 @@
+File {
+    module: Name {
+        text: "inventory",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [],
+    ops: [
+        Op {
+            name: Name {
+                text: "reserve",
+                span: Span {
+                    line: 3,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "stock",
+                        span: Span {
+                            line: 3,
+                            col: 12,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 19,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "quantity",
+                        span: Span {
+                            line: 3,
+                            col: 24,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: Some(
+                            Expr {
+                                kind: Binary(
+                                    Gt,
+                                    Expr {
+                                        kind: Value,
+                                        span: Span {
+                                            line: 3,
+                                            col: 44,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Int(
+                                            0,
+                                        ),
+                                        span: Span {
+                                            line: 3,
+                                            col: 52,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 3,
+                                    col: 44,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 3,
+                            col: 34,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "left",
+                        span: Span {
+                            line: 3,
+                            col: 59,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 65,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Var(
+                                "left",
+                            ),
+                            span: Span {
+                                line: 4,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Sub,
+                                Expr {
+                                    kind: Var(
+                                        "stock",
+                                    ),
+                                    span: Span {
+                                        line: 4,
+                                        col: 20,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "quantity",
+                                    ),
+                                    span: Span {
+                                        line: 4,
+                                        col: 28,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 4,
+                                col: 20,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 4,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [
+                ErrorCase {
+                    name: Name {
+                        text: "OutOfStock",
+                        span: Span {
+                            line: 5,
+                            col: 10,
+                        },
+                    },
+                    when: Expr {
+                        kind: Binary(
+                            Lt,
+                            Expr {
+                                kind: Var(
+                                    "stock",
+                                ),
+                                span: Span {
+                                    line: 5,
+                                    col: 26,
+                                },
+                            },
+                            Expr {
+                                kind: Var(
+                                    "quantity",
+                                ),
+                                span: Span {
+                                    line: 5,
+                                    col: 34,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 5,
+                            col: 26,
+                        },
+                    },
+                },
+            ],
+        },
+        Op {
+            name: Name {
+                text: "reserve_kit",
+                span: Span {
+                    line: 8,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "stock_a",
+                        span: Span {
+                            line: 8,
+                            col: 16,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 8,
+                            col: 25,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "stock_b",
+                        span: Span {
+                            line: 8,
+                            col: 30,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 8,
+                            col: 39,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "quantity",
+                        span: Span {
+                            line: 8,
+                            col: 44,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: Some(
+                            Expr {
+                                kind: Binary(
+                                    Gt,
+                                    Expr {
+                                        kind: Value,
+                                        span: Span {
+                                            line: 8,
+                                            col: 64,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Int(
+                                            0,
+                                        ),
+                                        span: Span {
+                                            line: 8,
+                                            col: 72,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 8,
+                                    col: 64,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 8,
+                            col: 54,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "left_a",
+                        span: Span {
+                            line: 8,
+                            col: 79,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 8,
+                            col: 87,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "left_b",
+                        span: Span {
+                            line: 8,
+                            col: 92,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 8,
+                            col: 100,
+                        },
+                    },
+                },
+            ],
+            uses: [
+                Name {
+                    text: "reserve",
+                    span: Span {
+                        line: 9,
+                        col: 9,
+                    },
+                },
+            ],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Var(
+                                "left_a",
+                            ),
+                            span: Span {
+                                line: 10,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Sub,
+                                Expr {
+                                    kind: Var(
+                                        "stock_a",
+                                    ),
+                                    span: Span {
+                                        line: 10,
+                                        col: 22,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "quantity",
+                                    ),
+                                    span: Span {
+                                        line: 10,
+                                        col: 32,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 10,
+                                col: 22,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 10,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Var(
+                                "left_b",
+                            ),
+                            span: Span {
+                                line: 11,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Sub,
+                                Expr {
+                                    kind: Var(
+                                        "stock_b",
+                                    ),
+                                    span: Span {
+                                        line: 11,
+                                        col: 22,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "quantity",
+                                    ),
+                                    span: Span {
+                                        line: 11,
+                                        col: 32,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 11,
+                                col: 22,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 11,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [
+                ErrorCase {
+                    name: Name {
+                        text: "OutOfStock",
+                        span: Span {
+                            line: 12,
+                            col: 10,
+                        },
+                    },
+                    when: Expr {
+                        kind: Binary(
+                            Or,
+                            Expr {
+                                kind: Binary(
+                                    Lt,
+                                    Expr {
+                                        kind: Var(
+                                            "stock_a",
+                                        ),
+                                        span: Span {
+                                            line: 12,
+                                            col: 26,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Var(
+                                            "quantity",
+                                        ),
+                                        span: Span {
+                                            line: 12,
+                                            col: 36,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 12,
+                                    col: 26,
+                                },
+                            },
+                            Expr {
+                                kind: Binary(
+                                    Lt,
+                                    Expr {
+                                        kind: Var(
+                                            "stock_b",
+                                        ),
+                                        span: Span {
+                                            line: 12,
+                                            col: 48,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Var(
+                                            "quantity",
+                                        ),
+                                        span: Span {
+                                            line: 12,
+                                            col: 58,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 12,
+                                    col: 48,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 12,
+                            col: 26,
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+}

@@ -1,0 +1,19 @@
+[package]
+name = "pacto"
+description = "A specification language for code written by AI: you write the contract, a model writes the implementation, a verifier decides"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+pacto-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+syn.workspace = true
+sha2.workspace = true

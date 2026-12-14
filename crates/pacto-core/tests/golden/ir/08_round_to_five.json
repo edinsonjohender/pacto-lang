@@ -1,0 +1,92 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.round_to_five",
+      "name": "round_to_five",
+      "inputs": [
+        {
+          "id": "payments.round_to_five.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.round_to_five.r",
+          "name": "r",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.round_to_five.ensures.0",
+          "text": "r % 5 == 0",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "%",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "int": 5
+                  }
+                }
+              },
+              "rhs": {
+                "int": 0
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.round_to_five.ensures.1",
+          "text": "r <= amount",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "r"
+              },
+              "rhs": {
+                "var": "amount"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.round_to_five.ensures.2",
+          "text": "amount - r < 5",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "var": "r"
+                  }
+                }
+              },
+              "rhs": {
+                "int": 5
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

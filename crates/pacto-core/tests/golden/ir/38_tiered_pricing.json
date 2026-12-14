@@ -1,0 +1,133 @@
+{
+  "id": "tiered_pricing",
+  "ops": [
+    {
+      "id": "tiered_pricing.units_affordable",
+      "name": "units_affordable",
+      "inputs": [
+        {
+          "id": "tiered_pricing.units_affordable.budget",
+          "name": "budget",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "tiered_pricing.units_affordable.budget.where.0",
+              "text": "budget <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "budget"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tiered_pricing.units_affordable.units",
+          "name": "units",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "tiered_pricing.units_affordable.ensures.0",
+          "text": "units * (units + 1) / 2 <= budget",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "units"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "units"
+                          },
+                          "rhs": {
+                            "int": 1
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 2
+                  }
+                }
+              },
+              "rhs": {
+                "var": "budget"
+              }
+            }
+          }
+        },
+        {
+          "id": "tiered_pricing.units_affordable.ensures.1",
+          "text": "budget < (units + 1) * (units + 2) / 2",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "budget"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "units"
+                          },
+                          "rhs": {
+                            "int": 1
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "units"
+                          },
+                          "rhs": {
+                            "int": 2
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

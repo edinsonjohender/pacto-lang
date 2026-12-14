@@ -1,0 +1,238 @@
+File {
+    module: Name {
+        text: "payments",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [],
+    ops: [
+        Op {
+            name: Name {
+                text: "three_installments",
+                span: Span {
+                    line: 4,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "total",
+                        span: Span {
+                            line: 4,
+                            col: 23,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 4,
+                            col: 30,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "first",
+                        span: Span {
+                            line: 4,
+                            col: 39,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 4,
+                            col: 46,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "other",
+                        span: Span {
+                            line: 4,
+                            col: 51,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 4,
+                            col: 58,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Binary(
+                                Add,
+                                Expr {
+                                    kind: Var(
+                                        "first",
+                                    ),
+                                    span: Span {
+                                        line: 5,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Binary(
+                                        Mul,
+                                        Expr {
+                                            kind: Int(
+                                                2,
+                                            ),
+                                            span: Span {
+                                                line: 5,
+                                                col: 20,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Var(
+                                                "other",
+                                            ),
+                                            span: Span {
+                                                line: 5,
+                                                col: 24,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 5,
+                                        col: 20,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "total",
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 33,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 5,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Ge,
+                        Expr {
+                            kind: Var(
+                                "first",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "other",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 21,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 6,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Lt,
+                        Expr {
+                            kind: Binary(
+                                Sub,
+                                Expr {
+                                    kind: Var(
+                                        "first",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "other",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 20,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Int(
+                                3,
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 28,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 7,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+    ],
+}

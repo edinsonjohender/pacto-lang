@@ -1,0 +1,16 @@
+error[E0203]: mismatched types
+  → expected integer, found boolean
+  at e0203_types.pacto:3:16
+
+
+[
+  {
+    "code": "E0203",
+    "title": "mismatched types",
+    "detail": "expected integer, found boolean",
+    "span": {
+      "line": 3,
+      "col": 16
+    }
+  }
+]

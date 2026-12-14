@@ -1,0 +1,109 @@
+{
+  "id": "tiles",
+  "ops": [
+    {
+      "id": "tiles.largest_square",
+      "name": "largest_square",
+      "inputs": [
+        {
+          "id": "tiles.largest_square.area",
+          "name": "area",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "tiles.largest_square.area.where.0",
+              "text": "area <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "area"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tiles.largest_square.side",
+          "name": "side",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "tiles.largest_square.ensures.0",
+          "text": "side * side <= area",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "var": "side"
+                  },
+                  "rhs": {
+                    "var": "side"
+                  }
+                }
+              },
+              "rhs": {
+                "var": "area"
+              }
+            }
+          }
+        },
+        {
+          "id": "tiles.largest_square.ensures.1",
+          "text": "area < (side + 1) * (side + 1)",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "area"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "side"
+                      },
+                      "rhs": {
+                        "int": 1
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "side"
+                      },
+                      "rhs": {
+                        "int": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

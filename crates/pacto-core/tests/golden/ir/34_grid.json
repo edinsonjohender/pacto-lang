@@ -1,0 +1,850 @@
+{
+  "id": "grid",
+  "ops": [
+    {
+      "id": "grid.distance",
+      "name": "distance",
+      "inputs": [
+        {
+          "id": "grid.distance.a",
+          "name": "a",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "grid.distance.a.where.0",
+              "text": "a >= -1000000000 && a <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "a"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "a"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "grid.distance.b",
+          "name": "b",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "grid.distance.b.where.0",
+              "text": "b >= -1000000000 && b <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "b"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "b"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "grid.distance.d",
+          "name": "d",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "grid.distance.ensures.0",
+          "text": "a >= b ==> d == a - b",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "a"
+                  },
+                  "rhs": {
+                    "var": "b"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "d"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "a"
+                      },
+                      "rhs": {
+                        "var": "b"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "grid.distance.ensures.1",
+          "text": "a < b ==> d == b - a",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "a"
+                  },
+                  "rhs": {
+                    "var": "b"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "d"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "b"
+                      },
+                      "rhs": {
+                        "var": "a"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "grid.manhattan",
+      "name": "manhattan",
+      "inputs": [
+        {
+          "id": "grid.manhattan.x1",
+          "name": "x1",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "grid.manhattan.x1.where.0",
+              "text": "x1 >= -1000000000 && x1 <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "x1"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "x1"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "grid.manhattan.y1",
+          "name": "y1",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "grid.manhattan.y1.where.0",
+              "text": "y1 >= -1000000000 && y1 <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "y1"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "y1"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "grid.manhattan.x2",
+          "name": "x2",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "grid.manhattan.x2.where.0",
+              "text": "x2 >= -1000000000 && x2 <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "x2"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "x2"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "grid.manhattan.y2",
+          "name": "y2",
+          "type": "i64",
+          "refinements": [
+            {
+              "id": "grid.manhattan.y2.where.0",
+              "text": "y2 >= -1000000000 && y2 <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "y2"
+                      },
+                      "rhs": {
+                        "un": {
+                          "op": "-",
+                          "arg": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "y2"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "grid.manhattan.d",
+          "name": "d",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "grid.distance",
+          "name": "distance",
+          "inputs": [
+            {
+              "id": "grid.distance.a",
+              "name": "a",
+              "type": "i64",
+              "refinements": [
+                {
+                  "id": "grid.distance.a.where.0",
+                  "text": "a >= -1000000000 && a <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": ">=",
+                          "lhs": {
+                            "var": "a"
+                          },
+                          "rhs": {
+                            "un": {
+                              "op": "-",
+                              "arg": {
+                                "int": 1000000000
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "a"
+                          },
+                          "rhs": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "grid.distance.b",
+              "name": "b",
+              "type": "i64",
+              "refinements": [
+                {
+                  "id": "grid.distance.b.where.0",
+                  "text": "b >= -1000000000 && b <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": ">=",
+                          "lhs": {
+                            "var": "b"
+                          },
+                          "rhs": {
+                            "un": {
+                              "op": "-",
+                              "arg": {
+                                "int": 1000000000
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "b"
+                          },
+                          "rhs": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "grid.distance.d",
+              "name": "d",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "grid.distance.ensures.0",
+              "text": "a >= b ==> d == a - b",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "a"
+                      },
+                      "rhs": {
+                        "var": "b"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "d"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "-",
+                          "lhs": {
+                            "var": "a"
+                          },
+                          "rhs": {
+                            "var": "b"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "grid.distance.ensures.1",
+              "text": "a < b ==> d == b - a",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "<",
+                      "lhs": {
+                        "var": "a"
+                      },
+                      "rhs": {
+                        "var": "b"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "d"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "-",
+                          "lhs": {
+                            "var": "b"
+                          },
+                          "rhs": {
+                            "var": "a"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "grid.manhattan.ensures.0",
+          "text": "x1 >= x2 && y1 >= y2 ==> d == x1 - x2 + y1 - y2",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "x1"
+                      },
+                      "rhs": {
+                        "var": "x2"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "y1"
+                      },
+                      "rhs": {
+                        "var": "y2"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "d"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "bin": {
+                              "op": "-",
+                              "lhs": {
+                                "var": "x1"
+                              },
+                              "rhs": {
+                                "var": "x2"
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "var": "y1"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "y2"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "grid.manhattan.ensures.1",
+          "text": "x1 >= x2 && y1 < y2 ==> d == x1 - x2 + y2 - y1",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "x1"
+                      },
+                      "rhs": {
+                        "var": "x2"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<",
+                      "lhs": {
+                        "var": "y1"
+                      },
+                      "rhs": {
+                        "var": "y2"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "d"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "bin": {
+                              "op": "-",
+                              "lhs": {
+                                "var": "x1"
+                              },
+                              "rhs": {
+                                "var": "x2"
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "var": "y2"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "y1"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "grid.manhattan.ensures.2",
+          "text": "x1 < x2 && y1 >= y2 ==> d == x2 - x1 + y1 - y2",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "<",
+                      "lhs": {
+                        "var": "x1"
+                      },
+                      "rhs": {
+                        "var": "x2"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "y1"
+                      },
+                      "rhs": {
+                        "var": "y2"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "d"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "bin": {
+                              "op": "-",
+                              "lhs": {
+                                "var": "x2"
+                              },
+                              "rhs": {
+                                "var": "x1"
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "var": "y1"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "y2"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "grid.manhattan.ensures.3",
+          "text": "x1 < x2 && y1 < y2 ==> d == x2 - x1 + y2 - y1",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "<",
+                      "lhs": {
+                        "var": "x1"
+                      },
+                      "rhs": {
+                        "var": "x2"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<",
+                      "lhs": {
+                        "var": "y1"
+                      },
+                      "rhs": {
+                        "var": "y2"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "d"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "bin": {
+                              "op": "-",
+                              "lhs": {
+                                "var": "x2"
+                              },
+                              "rhs": {
+                                "var": "x1"
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "var": "y2"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "y1"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

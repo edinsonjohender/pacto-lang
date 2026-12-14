@@ -1,0 +1,117 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.signed_diff",
+      "name": "signed_diff",
+      "inputs": [
+        {
+          "id": "payments.signed_diff.a",
+          "name": "a",
+          "type": "i64",
+          "refinements": []
+        },
+        {
+          "id": "payments.signed_diff.b",
+          "name": "b",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.signed_diff.d",
+          "name": "d",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.signed_diff.ensures.0",
+          "text": "d == a - b",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "d"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "a"
+                  },
+                  "rhs": {
+                    "var": "b"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "payments.signed_diff.error.Overflow",
+          "name": "Overflow",
+          "when": {
+            "id": "payments.signed_diff.error.Overflow",
+            "text": "a - b > 9223372036854775807 || a - b < -9223372036854775808",
+            "term": {
+              "bin": {
+                "op": "||",
+                "lhs": {
+                  "bin": {
+                    "op": ">",
+                    "lhs": {
+                      "bin": {
+                        "op": "-",
+                        "lhs": {
+                          "var": "a"
+                        },
+                        "rhs": {
+                          "var": "b"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "int": 9223372036854775807
+                    }
+                  }
+                },
+                "rhs": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "bin": {
+                        "op": "-",
+                        "lhs": {
+                          "var": "a"
+                        },
+                        "rhs": {
+                          "var": "b"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "un": {
+                        "op": "-",
+                        "arg": {
+                          "int": 9223372036854775808
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

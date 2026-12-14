@@ -1,0 +1,257 @@
+{
+  "id": "clock",
+  "ops": [
+    {
+      "id": "clock.split_minutes",
+      "name": "split_minutes",
+      "inputs": [
+        {
+          "id": "clock.split_minutes.total",
+          "name": "total",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "clock.split_minutes.hours",
+          "name": "hours",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "clock.split_minutes.minutes",
+          "name": "minutes",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "clock.split_minutes.ensures.0",
+          "text": "hours * 60 + minutes == total",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "hours"
+                      },
+                      "rhs": {
+                        "int": 60
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "minutes"
+                  }
+                }
+              },
+              "rhs": {
+                "var": "total"
+              }
+            }
+          }
+        },
+        {
+          "id": "clock.split_minutes.ensures.1",
+          "text": "minutes < 60",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "minutes"
+              },
+              "rhs": {
+                "int": 60
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "clock.minute_of_hour_after",
+      "name": "minute_of_hour_after",
+      "inputs": [
+        {
+          "id": "clock.minute_of_hour_after.start",
+          "name": "start",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "clock.minute_of_hour_after.start.where.0",
+              "text": "start <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "start"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "clock.minute_of_hour_after.elapsed",
+          "name": "elapsed",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "clock.minute_of_hour_after.elapsed.where.0",
+              "text": "elapsed <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "elapsed"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "clock.minute_of_hour_after.minute",
+          "name": "minute",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "clock.split_minutes",
+          "name": "split_minutes",
+          "inputs": [
+            {
+              "id": "clock.split_minutes.total",
+              "name": "total",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "clock.split_minutes.hours",
+              "name": "hours",
+              "type": "u64",
+              "refinements": []
+            },
+            {
+              "id": "clock.split_minutes.minutes",
+              "name": "minutes",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "clock.split_minutes.ensures.0",
+              "text": "hours * 60 + minutes == total",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "hours"
+                          },
+                          "rhs": {
+                            "int": 60
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "minutes"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "total"
+                  }
+                }
+              }
+            },
+            {
+              "id": "clock.split_minutes.ensures.1",
+              "text": "minutes < 60",
+              "term": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "minutes"
+                  },
+                  "rhs": {
+                    "int": 60
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "clock.minute_of_hour_after.ensures.0",
+          "text": "minute == (start + elapsed) % 60",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "minute"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "%",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "start"
+                      },
+                      "rhs": {
+                        "var": "elapsed"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 60
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

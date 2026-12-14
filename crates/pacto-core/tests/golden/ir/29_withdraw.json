@@ -1,0 +1,164 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.withdraw",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "id": "payments.withdraw.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.withdraw.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.withdraw.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.withdraw.daily_limit",
+          "name": "daily_limit",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.withdraw.withdrawn_today",
+          "name": "withdrawn_today",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.withdraw.new_balance",
+          "name": "new_balance",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.withdraw.new_withdrawn",
+          "name": "new_withdrawn",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.withdraw.ensures.0",
+          "text": "new_balance == balance - amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "new_balance"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.withdraw.ensures.1",
+          "text": "new_withdrawn == withdrawn_today + amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "new_withdrawn"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "withdrawn_today"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "payments.withdraw.error.LimitExceeded",
+          "name": "LimitExceeded",
+          "when": {
+            "id": "payments.withdraw.error.LimitExceeded",
+            "text": "withdrawn_today + amount > daily_limit",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "var": "withdrawn_today"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "var": "daily_limit"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.withdraw.error.InsufficientBalance",
+          "name": "InsufficientBalance",
+          "when": {
+            "id": "payments.withdraw.error.InsufficientBalance",
+            "text": "balance < amount",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "var": "balance"
+                },
+                "rhs": {
+                  "var": "amount"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

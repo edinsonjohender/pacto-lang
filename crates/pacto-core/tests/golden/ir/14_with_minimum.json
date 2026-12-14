@@ -1,0 +1,99 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.with_minimum",
+      "name": "with_minimum",
+      "inputs": [
+        {
+          "id": "payments.with_minimum.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.with_minimum.minimum",
+          "name": "minimum",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.with_minimum.charged",
+          "name": "charged",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.with_minimum.ensures.0",
+          "text": "charged >= amount && charged >= minimum",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "charged"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "charged"
+                  },
+                  "rhs": {
+                    "var": "minimum"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.with_minimum.ensures.1",
+          "text": "charged == amount || charged == minimum",
+          "term": {
+            "bin": {
+              "op": "||",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "charged"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "charged"
+                  },
+                  "rhs": {
+                    "var": "minimum"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

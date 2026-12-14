@@ -1,0 +1,85 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.ceil_units",
+      "name": "ceil_units",
+      "inputs": [
+        {
+          "id": "payments.ceil_units.cents",
+          "name": "cents",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.ceil_units.units",
+          "name": "units",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.ceil_units.ensures.0",
+          "text": "units * 100 >= cents",
+          "term": {
+            "bin": {
+              "op": ">=",
+              "lhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "var": "units"
+                  },
+                  "rhs": {
+                    "int": 100
+                  }
+                }
+              },
+              "rhs": {
+                "var": "cents"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.ceil_units.ensures.1",
+          "text": "units * 100 < cents + 100",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "var": "units"
+                  },
+                  "rhs": {
+                    "int": 100
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "cents"
+                  },
+                  "rhs": {
+                    "int": 100
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

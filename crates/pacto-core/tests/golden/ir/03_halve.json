@@ -1,0 +1,98 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.halve",
+      "name": "halve",
+      "inputs": [
+        {
+          "id": "payments.halve.total",
+          "name": "total",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.halve.a",
+          "name": "a",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.halve.b",
+          "name": "b",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.halve.ensures.0",
+          "text": "a + b == total",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "a"
+                  },
+                  "rhs": {
+                    "var": "b"
+                  }
+                }
+              },
+              "rhs": {
+                "var": "total"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.halve.ensures.1",
+          "text": "a >= b",
+          "term": {
+            "bin": {
+              "op": ">=",
+              "lhs": {
+                "var": "a"
+              },
+              "rhs": {
+                "var": "b"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.halve.ensures.2",
+          "text": "a - b <= 1",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "a"
+                  },
+                  "rhs": {
+                    "var": "b"
+                  }
+                }
+              },
+              "rhs": {
+                "int": 1
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,330 @@
+{
+  "id": "inventory",
+  "ops": [
+    {
+      "id": "inventory.reserve",
+      "name": "reserve",
+      "inputs": [
+        {
+          "id": "inventory.reserve.stock",
+          "name": "stock",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "inventory.reserve.quantity",
+          "name": "quantity",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "inventory.reserve.quantity.where.0",
+              "text": "quantity > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "quantity"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "inventory.reserve.left",
+          "name": "left",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "inventory.reserve.ensures.0",
+          "text": "left == stock - quantity",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "left"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "stock"
+                  },
+                  "rhs": {
+                    "var": "quantity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "inventory.reserve.error.OutOfStock",
+          "name": "OutOfStock",
+          "when": {
+            "id": "inventory.reserve.error.OutOfStock",
+            "text": "stock < quantity",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "var": "stock"
+                },
+                "rhs": {
+                  "var": "quantity"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "inventory.reserve_kit",
+      "name": "reserve_kit",
+      "inputs": [
+        {
+          "id": "inventory.reserve_kit.stock_a",
+          "name": "stock_a",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "inventory.reserve_kit.stock_b",
+          "name": "stock_b",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "inventory.reserve_kit.quantity",
+          "name": "quantity",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "inventory.reserve_kit.quantity.where.0",
+              "text": "quantity > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "quantity"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "inventory.reserve_kit.left_a",
+          "name": "left_a",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "inventory.reserve_kit.left_b",
+          "name": "left_b",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "inventory.reserve",
+          "name": "reserve",
+          "inputs": [
+            {
+              "id": "inventory.reserve.stock",
+              "name": "stock",
+              "type": "u64",
+              "refinements": []
+            },
+            {
+              "id": "inventory.reserve.quantity",
+              "name": "quantity",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "inventory.reserve.quantity.where.0",
+                  "text": "quantity > 0",
+                  "term": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "quantity"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "inventory.reserve.left",
+              "name": "left",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "inventory.reserve.ensures.0",
+              "text": "left == stock - quantity",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "stock"
+                      },
+                      "rhs": {
+                        "var": "quantity"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": [
+            {
+              "id": "inventory.reserve.error.OutOfStock",
+              "name": "OutOfStock",
+              "when": {
+                "id": "inventory.reserve.error.OutOfStock",
+                "text": "stock < quantity",
+                "term": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "var": "stock"
+                    },
+                    "rhs": {
+                      "var": "quantity"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "inventory.reserve_kit.ensures.0",
+          "text": "left_a == stock_a - quantity",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "left_a"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "stock_a"
+                  },
+                  "rhs": {
+                    "var": "quantity"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "inventory.reserve_kit.ensures.1",
+          "text": "left_b == stock_b - quantity",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "left_b"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "stock_b"
+                  },
+                  "rhs": {
+                    "var": "quantity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "inventory.reserve_kit.error.OutOfStock",
+          "name": "OutOfStock",
+          "when": {
+            "id": "inventory.reserve_kit.error.OutOfStock",
+            "text": "stock_a < quantity || stock_b < quantity",
+            "term": {
+              "bin": {
+                "op": "||",
+                "lhs": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "var": "stock_a"
+                    },
+                    "rhs": {
+                      "var": "quantity"
+                    }
+                  }
+                },
+                "rhs": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "var": "stock_b"
+                    },
+                    "rhs": {
+                      "var": "quantity"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+error[E0206]: undefined type
+  → type `Money` is not declared
+  at e0206_type.pacto:2:9
+
+
+[
+  {
+    "code": "E0206",
+    "title": "undefined type",
+    "detail": "type `Money` is not declared",
+    "span": {
+      "line": 2,
+      "col": 9
+    }
+  }
+]

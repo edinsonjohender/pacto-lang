@@ -1,0 +1,166 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.transfer",
+      "name": "transfer",
+      "inputs": [
+        {
+          "id": "payments.transfer.source",
+          "name": "source",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.transfer.target",
+          "name": "target",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.transfer.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.transfer.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.transfer.s",
+          "name": "s",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.transfer.t",
+          "name": "t",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.transfer.ensures.0",
+          "text": "s + t == source + target",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "s"
+                  },
+                  "rhs": {
+                    "var": "t"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "source"
+                  },
+                  "rhs": {
+                    "var": "target"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.transfer.ensures.1",
+          "text": "s == source - amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "s"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "source"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "payments.transfer.error.InsufficientBalance",
+          "name": "InsufficientBalance",
+          "when": {
+            "id": "payments.transfer.error.InsufficientBalance",
+            "text": "source < amount",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "var": "source"
+                },
+                "rhs": {
+                  "var": "amount"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.transfer.error.Overflow",
+          "name": "Overflow",
+          "when": {
+            "id": "payments.transfer.error.Overflow",
+            "text": "target + amount > 18446744073709551615",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "var": "target"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "int": 18446744073709551615
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+File {
+    module: Name {
+        text: "payments",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [],
+    ops: [
+        Op {
+            name: Name {
+                text: "within_limit",
+                span: Span {
+                    line: 3,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "spent",
+                        span: Span {
+                            line: 3,
+                            col: 17,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 24,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "amount",
+                        span: Span {
+                            line: 3,
+                            col: 29,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 37,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "limit",
+                        span: Span {
+                            line: 3,
+                            col: 42,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 49,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "ok",
+                        span: Span {
+                            line: 3,
+                            col: 58,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Bool,
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 62,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Var(
+                                "ok",
+                            ),
+                            span: Span {
+                                line: 4,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Le,
+                                Expr {
+                                    kind: Binary(
+                                        Add,
+                                        Expr {
+                                            kind: Var(
+                                                "spent",
+                                            ),
+                                            span: Span {
+                                                line: 4,
+                                                col: 19,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Var(
+                                                "amount",
+                                            ),
+                                            span: Span {
+                                                line: 4,
+                                                col: 27,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 4,
+                                        col: 19,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "limit",
+                                    ),
+                                    span: Span {
+                                        line: 4,
+                                        col: 37,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 4,
+                                col: 19,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 4,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+    ],
+}

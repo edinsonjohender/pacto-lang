@@ -1,0 +1,145 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.split_fee",
+      "name": "split_fee",
+      "inputs": [
+        {
+          "id": "payments.split_fee.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.split_fee.amount.where.0",
+              "text": "amount > 0 && amount <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.split_fee.rate",
+          "name": "rate",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.split_fee.rate.where.0",
+              "text": "rate <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "rate"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.split_fee.net",
+          "name": "net",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.split_fee.fee",
+          "name": "fee",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.split_fee.ensures.0",
+          "text": "net + fee == amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "net"
+                  },
+                  "rhs": {
+                    "var": "fee"
+                  }
+                }
+              },
+              "rhs": {
+                "var": "amount"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.split_fee.ensures.1",
+          "text": "fee == amount * rate / 10000",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "fee"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "var": "rate"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

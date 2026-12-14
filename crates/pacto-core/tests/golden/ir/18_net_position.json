@@ -1,0 +1,92 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.net_position",
+      "name": "net_position",
+      "inputs": [
+        {
+          "id": "payments.net_position.credits",
+          "name": "credits",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.net_position.credits.where.0",
+              "text": "credits <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "credits"
+                  },
+                  "rhs": {
+                    "int": 1000000000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.net_position.debits",
+          "name": "debits",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.net_position.debits.where.0",
+              "text": "debits <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "debits"
+                  },
+                  "rhs": {
+                    "int": 1000000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.net_position.net",
+          "name": "net",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.net_position.ensures.0",
+          "text": "net == credits - debits",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "net"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "credits"
+                  },
+                  "rhs": {
+                    "var": "debits"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

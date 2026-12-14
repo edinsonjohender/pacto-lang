@@ -1,0 +1,16 @@
+error[E0101]: unexpected character
+  → `#` is not part of the language
+  at e0101_character.pacto:3:19
+
+
+[
+  {
+    "code": "E0101",
+    "title": "unexpected character",
+    "detail": "`#` is not part of the language",
+    "span": {
+      "line": 3,
+      "col": 19
+    }
+  }
+]

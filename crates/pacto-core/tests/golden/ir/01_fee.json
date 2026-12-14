@@ -1,0 +1,131 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.fee",
+      "name": "fee",
+      "inputs": [
+        {
+          "id": "payments.fee.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.fee.amount.where.0",
+              "text": "amount > 0 && amount <= 1000000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.fee.rate",
+          "name": "rate",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.fee.rate.where.0",
+              "text": "rate <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "rate"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.fee.f",
+          "name": "f",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.fee.ensures.0",
+          "text": "f == amount * rate / 10000",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "f"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "var": "rate"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.fee.ensures.1",
+          "text": "f <= amount",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "f"
+              },
+              "rhs": {
+                "var": "amount"
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

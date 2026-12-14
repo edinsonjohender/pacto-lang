@@ -1,0 +1,98 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.abs_amount",
+      "name": "abs_amount",
+      "inputs": [
+        {
+          "id": "payments.abs_amount.x",
+          "name": "x",
+          "type": "i64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.abs_amount.r",
+          "name": "r",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.abs_amount.ensures.0",
+          "text": "x >= 0 ==> r == x",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "x"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "var": "x"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.abs_amount.ensures.1",
+          "text": "x < 0 ==> r == -x",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "x"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "r"
+                  },
+                  "rhs": {
+                    "un": {
+                      "op": "-",
+                      "arg": {
+                        "var": "x"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

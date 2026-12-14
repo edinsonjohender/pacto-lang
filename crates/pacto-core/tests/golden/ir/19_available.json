@@ -1,0 +1,107 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.available",
+      "name": "available",
+      "inputs": [
+        {
+          "id": "payments.available.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.available.held",
+          "name": "held",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.available.free",
+          "name": "free",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.available.ensures.0",
+          "text": "held <= balance ==> free == balance - held",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "held"
+                  },
+                  "rhs": {
+                    "var": "balance"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "free"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "var": "held"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.available.ensures.1",
+          "text": "held > balance ==> free == 0",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "held"
+                  },
+                  "rhs": {
+                    "var": "balance"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "free"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

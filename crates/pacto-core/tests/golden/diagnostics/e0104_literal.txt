@@ -1,0 +1,16 @@
+error[E0104]: integer literal out of range
+  → `999_999_999_999_999_999_999_999_999_999_999_999_999_999` exceeds 2^64-1
+  at e0104_literal.pacto:3:16
+
+
+[
+  {
+    "code": "E0104",
+    "title": "integer literal out of range",
+    "detail": "`999_999_999_999_999_999_999_999_999_999_999_999_999_999` exceeds 2^64-1",
+    "span": {
+      "line": 3,
+      "col": 16
+    }
+  }
+]

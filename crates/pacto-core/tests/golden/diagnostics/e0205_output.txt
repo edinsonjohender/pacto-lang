@@ -1,0 +1,16 @@
+error[E0205]: output not available
+  → `r` is an output and does not exist yet here
+  at e0205_output.pacto:3:13
+
+
+[
+  {
+    "code": "E0205",
+    "title": "output not available",
+    "detail": "`r` is an output and does not exist yet here",
+    "span": {
+      "line": 3,
+      "col": 13
+    }
+  }
+]

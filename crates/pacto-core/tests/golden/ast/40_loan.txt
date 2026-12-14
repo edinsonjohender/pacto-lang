@@ -1,0 +1,369 @@
+File {
+    module: Name {
+        text: "loan",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [
+        TypeDef {
+            name: Name {
+                text: "Money",
+                span: Span {
+                    line: 3,
+                    col: 6,
+                },
+            },
+            base: Int(
+                IntType {
+                    bits: 64,
+                    signed: false,
+                },
+            ),
+            refinement: Some(
+                Expr {
+                    kind: Binary(
+                        Le,
+                        Expr {
+                            kind: Value,
+                            span: Span {
+                                line: 3,
+                                col: 24,
+                            },
+                        },
+                        Expr {
+                            kind: Int(
+                                1000000,
+                            ),
+                            span: Span {
+                                line: 3,
+                                col: 33,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 3,
+                        col: 24,
+                    },
+                },
+            ),
+        },
+    ],
+    ops: [
+        Op {
+            name: Name {
+                text: "months_to_repay",
+                span: Span {
+                    line: 5,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "debt",
+                        span: Span {
+                            line: 5,
+                            col: 20,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Alias(
+                            "Money",
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 26,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "payment",
+                        span: Span {
+                            line: 5,
+                            col: 33,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Alias(
+                            "Money",
+                        ),
+                        refinement: Some(
+                            Expr {
+                                kind: Binary(
+                                    Gt,
+                                    Expr {
+                                        kind: Value,
+                                        span: Span {
+                                            line: 5,
+                                            col: 54,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Int(
+                                            0,
+                                        ),
+                                        span: Span {
+                                            line: 5,
+                                            col: 62,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 5,
+                                    col: 54,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 5,
+                            col: 42,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "months",
+                        span: Span {
+                            line: 5,
+                            col: 69,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 5,
+                            col: 77,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Ge,
+                        Expr {
+                            kind: Binary(
+                                Mul,
+                                Expr {
+                                    kind: Var(
+                                        "months",
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "payment",
+                                    ),
+                                    span: Span {
+                                        line: 6,
+                                        col: 21,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "debt",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 32,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 6,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Implies,
+                        Expr {
+                            kind: Binary(
+                                Gt,
+                                Expr {
+                                    kind: Var(
+                                        "debt",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        0,
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 19,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Lt,
+                                Expr {
+                                    kind: Binary(
+                                        Mul,
+                                        Expr {
+                                            kind: Binary(
+                                                Sub,
+                                                Expr {
+                                                    kind: Var(
+                                                        "months",
+                                                    ),
+                                                    span: Span {
+                                                        line: 7,
+                                                        col: 26,
+                                                    },
+                                                },
+                                                Expr {
+                                                    kind: Int(
+                                                        1,
+                                                    ),
+                                                    span: Span {
+                                                        line: 7,
+                                                        col: 35,
+                                                    },
+                                                },
+                                            ),
+                                            span: Span {
+                                                line: 7,
+                                                col: 26,
+                                            },
+                                        },
+                                        Expr {
+                                            kind: Var(
+                                                "payment",
+                                            ),
+                                            span: Span {
+                                                line: 7,
+                                                col: 40,
+                                            },
+                                        },
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 26,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "debt",
+                                    ),
+                                    span: Span {
+                                        line: 7,
+                                        col: 50,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 7,
+                                col: 26,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 7,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Implies,
+                        Expr {
+                            kind: Binary(
+                                Eq,
+                                Expr {
+                                    kind: Var(
+                                        "debt",
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 12,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        0,
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 20,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 8,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Eq,
+                                Expr {
+                                    kind: Var(
+                                        "months",
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 26,
+                                    },
+                                },
+                                Expr {
+                                    kind: Int(
+                                        0,
+                                    ),
+                                    span: Span {
+                                        line: 8,
+                                        col: 36,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 8,
+                                col: 26,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 8,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [],
+        },
+    ],
+}

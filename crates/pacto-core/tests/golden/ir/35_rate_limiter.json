@@ -1,0 +1,829 @@
+{
+  "id": "rate_limiter",
+  "ops": [
+    {
+      "id": "rate_limiter.refill",
+      "name": "refill",
+      "inputs": [
+        {
+          "id": "rate_limiter.refill.tokens",
+          "name": "tokens",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "rate_limiter.refill.capacity",
+          "name": "capacity",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rate_limiter.refill.capacity.where.0",
+              "text": "capacity <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "capacity"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "rate_limiter.refill.elapsed",
+          "name": "elapsed",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rate_limiter.refill.elapsed.where.0",
+              "text": "elapsed <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "elapsed"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "rate_limiter.refill.rate",
+          "name": "rate",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rate_limiter.refill.rate.where.0",
+              "text": "rate <= 1000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "rate"
+                  },
+                  "rhs": {
+                    "int": 1000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rate_limiter.refill.available",
+          "name": "available",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "rate_limiter.refill.requires.0",
+          "text": "tokens <= capacity",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "tokens"
+              },
+              "rhs": {
+                "var": "capacity"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "rate_limiter.refill.ensures.0",
+          "text": "tokens + elapsed * rate <= capacity ==> available == tokens + elapsed * rate",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "tokens"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "elapsed"
+                          },
+                          "rhs": {
+                            "var": "rate"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "capacity"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "available"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "tokens"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "elapsed"
+                          },
+                          "rhs": {
+                            "var": "rate"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "rate_limiter.refill.ensures.1",
+          "text": "tokens + elapsed * rate > capacity ==> available == capacity",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "tokens"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "elapsed"
+                          },
+                          "rhs": {
+                            "var": "rate"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "capacity"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "available"
+                  },
+                  "rhs": {
+                    "var": "capacity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "rate_limiter.take",
+      "name": "take",
+      "inputs": [
+        {
+          "id": "rate_limiter.take.tokens",
+          "name": "tokens",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "rate_limiter.take.capacity",
+          "name": "capacity",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rate_limiter.take.capacity.where.0",
+              "text": "capacity <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "capacity"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "rate_limiter.take.elapsed",
+          "name": "elapsed",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rate_limiter.take.elapsed.where.0",
+              "text": "elapsed <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "elapsed"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "rate_limiter.take.rate",
+          "name": "rate",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rate_limiter.take.rate.where.0",
+              "text": "rate <= 1000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "rate"
+                  },
+                  "rhs": {
+                    "int": 1000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "rate_limiter.take.cost",
+          "name": "cost",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rate_limiter.take.cost.where.0",
+              "text": "cost > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "cost"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rate_limiter.take.left",
+          "name": "left",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "rate_limiter.refill",
+          "name": "refill",
+          "inputs": [
+            {
+              "id": "rate_limiter.refill.tokens",
+              "name": "tokens",
+              "type": "u64",
+              "refinements": []
+            },
+            {
+              "id": "rate_limiter.refill.capacity",
+              "name": "capacity",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "rate_limiter.refill.capacity.where.0",
+                  "text": "capacity <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "capacity"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "rate_limiter.refill.elapsed",
+              "name": "elapsed",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "rate_limiter.refill.elapsed.where.0",
+                  "text": "elapsed <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "elapsed"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "rate_limiter.refill.rate",
+              "name": "rate",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "rate_limiter.refill.rate.where.0",
+                  "text": "rate <= 1000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "rate"
+                      },
+                      "rhs": {
+                        "int": 1000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "rate_limiter.refill.available",
+              "name": "available",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [
+            {
+              "id": "rate_limiter.refill.requires.0",
+              "text": "tokens <= capacity",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "tokens"
+                  },
+                  "rhs": {
+                    "var": "capacity"
+                  }
+                }
+              }
+            }
+          ],
+          "ensures": [
+            {
+              "id": "rate_limiter.refill.ensures.0",
+              "text": "tokens + elapsed * rate <= capacity ==> available == tokens + elapsed * rate",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "tokens"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "*",
+                              "lhs": {
+                                "var": "elapsed"
+                              },
+                              "rhs": {
+                                "var": "rate"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "capacity"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "available"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "tokens"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "*",
+                              "lhs": {
+                                "var": "elapsed"
+                              },
+                              "rhs": {
+                                "var": "rate"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "rate_limiter.refill.ensures.1",
+              "text": "tokens + elapsed * rate > capacity ==> available == capacity",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "tokens"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "*",
+                              "lhs": {
+                                "var": "elapsed"
+                              },
+                              "rhs": {
+                                "var": "rate"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "capacity"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "available"
+                      },
+                      "rhs": {
+                        "var": "capacity"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [
+        {
+          "id": "rate_limiter.take.requires.0",
+          "text": "tokens <= capacity",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "tokens"
+              },
+              "rhs": {
+                "var": "capacity"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "rate_limiter.take.ensures.0",
+          "text": "left <= capacity",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "left"
+              },
+              "rhs": {
+                "var": "capacity"
+              }
+            }
+          }
+        },
+        {
+          "id": "rate_limiter.take.ensures.1",
+          "text": "tokens + elapsed * rate <= capacity ==> left == tokens + elapsed * rate - cost",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "tokens"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "elapsed"
+                          },
+                          "rhs": {
+                            "var": "rate"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "capacity"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "bin": {
+                          "op": "+",
+                          "lhs": {
+                            "var": "tokens"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "*",
+                              "lhs": {
+                                "var": "elapsed"
+                              },
+                              "rhs": {
+                                "var": "rate"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "var": "cost"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "rate_limiter.take.ensures.2",
+          "text": "tokens + elapsed * rate > capacity ==> left == capacity - cost",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "tokens"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "*",
+                          "lhs": {
+                            "var": "elapsed"
+                          },
+                          "rhs": {
+                            "var": "rate"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "capacity"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "capacity"
+                      },
+                      "rhs": {
+                        "var": "cost"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "rate_limiter.take.error.Throttled",
+          "name": "Throttled",
+          "when": {
+            "id": "rate_limiter.take.error.Throttled",
+            "text": "tokens + elapsed * rate <= capacity && tokens + elapsed * rate < cost || tokens + elapsed * rate > capacity && capacity < cost",
+            "term": {
+              "bin": {
+                "op": "||",
+                "lhs": {
+                  "bin": {
+                    "op": "&&",
+                    "lhs": {
+                      "bin": {
+                        "op": "<=",
+                        "lhs": {
+                          "bin": {
+                            "op": "+",
+                            "lhs": {
+                              "var": "tokens"
+                            },
+                            "rhs": {
+                              "bin": {
+                                "op": "*",
+                                "lhs": {
+                                  "var": "elapsed"
+                                },
+                                "rhs": {
+                                  "var": "rate"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "rhs": {
+                          "var": "capacity"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "bin": {
+                        "op": "<",
+                        "lhs": {
+                          "bin": {
+                            "op": "+",
+                            "lhs": {
+                              "var": "tokens"
+                            },
+                            "rhs": {
+                              "bin": {
+                                "op": "*",
+                                "lhs": {
+                                  "var": "elapsed"
+                                },
+                                "rhs": {
+                                  "var": "rate"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "rhs": {
+                          "var": "cost"
+                        }
+                      }
+                    }
+                  }
+                },
+                "rhs": {
+                  "bin": {
+                    "op": "&&",
+                    "lhs": {
+                      "bin": {
+                        "op": ">",
+                        "lhs": {
+                          "bin": {
+                            "op": "+",
+                            "lhs": {
+                              "var": "tokens"
+                            },
+                            "rhs": {
+                              "bin": {
+                                "op": "*",
+                                "lhs": {
+                                  "var": "elapsed"
+                                },
+                                "rhs": {
+                                  "var": "rate"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "rhs": {
+                          "var": "capacity"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "bin": {
+                        "op": "<",
+                        "lhs": {
+                          "var": "capacity"
+                        },
+                        "rhs": {
+                          "var": "cost"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,517 @@
+{
+  "id": "calendar",
+  "ops": [
+    {
+      "id": "calendar.is_leap",
+      "name": "is_leap",
+      "inputs": [
+        {
+          "id": "calendar.is_leap.year",
+          "name": "year",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "calendar.is_leap.year.where.0",
+              "text": "year >= 1 && year <= 9999",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "year"
+                      },
+                      "rhs": {
+                        "int": 1
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "year"
+                      },
+                      "rhs": {
+                        "int": 9999
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "calendar.is_leap.leap",
+          "name": "leap",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "calendar.is_leap.ensures.0",
+          "text": "leap == (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "leap"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "bin": {
+                          "op": "%",
+                          "lhs": {
+                            "var": "year"
+                          },
+                          "rhs": {
+                            "int": 4
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "||",
+                      "lhs": {
+                        "bin": {
+                          "op": "!=",
+                          "lhs": {
+                            "bin": {
+                              "op": "%",
+                              "lhs": {
+                                "var": "year"
+                              },
+                              "rhs": {
+                                "int": 100
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "bin": {
+                              "op": "%",
+                              "lhs": {
+                                "var": "year"
+                              },
+                              "rhs": {
+                                "int": 400
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "calendar.days_in_february",
+      "name": "days_in_february",
+      "inputs": [
+        {
+          "id": "calendar.days_in_february.year",
+          "name": "year",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "calendar.days_in_february.year.where.0",
+              "text": "year >= 1 && year <= 9999",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "year"
+                      },
+                      "rhs": {
+                        "int": 1
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "year"
+                      },
+                      "rhs": {
+                        "int": 9999
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "calendar.days_in_february.days",
+          "name": "days",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "calendar.is_leap",
+          "name": "is_leap",
+          "inputs": [
+            {
+              "id": "calendar.is_leap.year",
+              "name": "year",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "calendar.is_leap.year.where.0",
+                  "text": "year >= 1 && year <= 9999",
+                  "term": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": ">=",
+                          "lhs": {
+                            "var": "year"
+                          },
+                          "rhs": {
+                            "int": 1
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "year"
+                          },
+                          "rhs": {
+                            "int": 9999
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "calendar.is_leap.leap",
+              "name": "leap",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "calendar.is_leap.ensures.0",
+              "text": "leap == (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "leap"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "bin": {
+                              "op": "%",
+                              "lhs": {
+                                "var": "year"
+                              },
+                              "rhs": {
+                                "int": 4
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "||",
+                          "lhs": {
+                            "bin": {
+                              "op": "!=",
+                              "lhs": {
+                                "bin": {
+                                  "op": "%",
+                                  "lhs": {
+                                    "var": "year"
+                                  },
+                                  "rhs": {
+                                    "int": 100
+                                  }
+                                }
+                              },
+                              "rhs": {
+                                "int": 0
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "==",
+                              "lhs": {
+                                "bin": {
+                                  "op": "%",
+                                  "lhs": {
+                                    "var": "year"
+                                  },
+                                  "rhs": {
+                                    "int": 400
+                                  }
+                                }
+                              },
+                              "rhs": {
+                                "int": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "calendar.days_in_february.ensures.0",
+          "text": "year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) ==> days == 29",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "bin": {
+                          "op": "%",
+                          "lhs": {
+                            "var": "year"
+                          },
+                          "rhs": {
+                            "int": 4
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "||",
+                      "lhs": {
+                        "bin": {
+                          "op": "!=",
+                          "lhs": {
+                            "bin": {
+                              "op": "%",
+                              "lhs": {
+                                "var": "year"
+                              },
+                              "rhs": {
+                                "int": 100
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "bin": {
+                              "op": "%",
+                              "lhs": {
+                                "var": "year"
+                              },
+                              "rhs": {
+                                "int": 400
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "days"
+                  },
+                  "rhs": {
+                    "int": 29
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calendar.days_in_february.ensures.1",
+          "text": "!(year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ==> days == 28",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "un": {
+                  "op": "!",
+                  "arg": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "bin": {
+                              "op": "%",
+                              "lhs": {
+                                "var": "year"
+                              },
+                              "rhs": {
+                                "int": 4
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "||",
+                          "lhs": {
+                            "bin": {
+                              "op": "!=",
+                              "lhs": {
+                                "bin": {
+                                  "op": "%",
+                                  "lhs": {
+                                    "var": "year"
+                                  },
+                                  "rhs": {
+                                    "int": 100
+                                  }
+                                }
+                              },
+                              "rhs": {
+                                "int": 0
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "==",
+                              "lhs": {
+                                "bin": {
+                                  "op": "%",
+                                  "lhs": {
+                                    "var": "year"
+                                  },
+                                  "rhs": {
+                                    "int": 400
+                                  }
+                                }
+                              },
+                              "rhs": {
+                                "int": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "days"
+                  },
+                  "rhs": {
+                    "int": 28
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

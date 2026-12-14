@@ -1,0 +1,16 @@
+error[E0102]: unexpected token
+  → expected `(`, found `r`
+  at e0102_token.pacto:2:17
+
+
+[
+  {
+    "code": "E0102",
+    "title": "unexpected token",
+    "detail": "expected `(`, found `r`",
+    "span": {
+      "line": 2,
+      "col": 17
+    }
+  }
+]

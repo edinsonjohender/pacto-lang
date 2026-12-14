@@ -1,0 +1,84 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.fee_any",
+      "name": "fee_any",
+      "inputs": [
+        {
+          "id": "payments.fee_any.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.fee_any.rate",
+          "name": "rate",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.fee_any.rate.where.0",
+              "text": "rate <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "rate"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.fee_any.f",
+          "name": "f",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.fee_any.ensures.0",
+          "text": "f == amount * rate / 10000",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "f"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "var": "rate"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

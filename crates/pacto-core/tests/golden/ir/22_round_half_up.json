@@ -1,0 +1,78 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.round_half_up",
+      "name": "round_half_up",
+      "inputs": [
+        {
+          "id": "payments.round_half_up.milli",
+          "name": "milli",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.round_half_up.milli.where.0",
+              "text": "milli <= 1000000000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "milli"
+                  },
+                  "rhs": {
+                    "int": 1000000000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.round_half_up.cents",
+          "name": "cents",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.round_half_up.ensures.0",
+          "text": "cents == (milli + 5) / 10",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "cents"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "/",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "milli"
+                      },
+                      "rhs": {
+                        "int": 5
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 10
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

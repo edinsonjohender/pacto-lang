@@ -1,0 +1,31 @@
+You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.
+
+## Contract of `withdraw`
+where: amount > 0
+ensures: new_balance == balance - amount
+ensures: new_withdrawn == withdrawn_today + amount
+error: LimitExceeded when withdrawn_today + amount > daily_limit
+error: InsufficientBalance when balance < amount
+
+## Rust signature
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WithdrawError { LimitExceeded, InsufficientBalance }
+pub fn withdraw(balance: u64, amount: u64, daily_limit: u64, withdrawn_today: u64) -> Result<(u64, u64), WithdrawError>
+
+## Rules
+- Write only the function body. The signature is fixed.
+- Contract arithmetic is over mathematical integers. Your code uses machine integers and must be provably free of overflow and division by zero on every path.
+- Allowed: `let` (annotate the type when the initializer is a bare literal), `let mut` and assignment, `if`/`else`, `return`, `+ - * / %`, comparisons, `&& || !`, `as` between integer types (`u128`/`i128` are available as intermediates, up to 2^127-1), `.min() .max() .abs_diff() .saturating_add() .saturating_sub()`, constants such as `u64::MAX`.
+- Forbidden: `unsafe`, macros (`panic!`, `unreachable!`, ...), `unwrap`/`expect`, `for`/`loop`/`break`/`continue`, calls to anything not listed under `Operations you may call`, and anything else not listed as allowed.
+- Several outputs are returned as a tuple in declared order.
+- `while` loops are allowed only with doc comments right above them that state what the verifier may assume:
+    /// invariant: i <= n && total == i * step
+    /// decreases: n - i
+    while i < n { .. }
+  Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.
+- Return `Err(WithdrawError::<Name>)` exactly when the contract says so, and `Ok(..)` otherwise.
+- At most 40 lines and cyclomatic complexity 10.
+
+## Output
+Answer with one JSON object and nothing else: {"body": "<the Rust body>"}
+If you believe the contract cannot be met, still give your best body and add "spec_change": "<what you would change and why>". Only a human can change the contract.

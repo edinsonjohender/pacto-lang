@@ -1,0 +1,308 @@
+File {
+    module: Name {
+        text: "payments",
+        span: Span {
+            line: 1,
+            col: 8,
+        },
+    },
+    types: [],
+    ops: [
+        Op {
+            name: Name {
+                text: "credit",
+                span: Span {
+                    line: 3,
+                    col: 4,
+                },
+            },
+            inputs: [
+                Param {
+                    name: Name {
+                        text: "balance",
+                        span: Span {
+                            line: 3,
+                            col: 11,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 20,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "amount",
+                        span: Span {
+                            line: 3,
+                            col: 25,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: Some(
+                            Expr {
+                                kind: Binary(
+                                    Gt,
+                                    Expr {
+                                        kind: Value,
+                                        span: Span {
+                                            line: 3,
+                                            col: 43,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Int(
+                                            0,
+                                        ),
+                                        span: Span {
+                                            line: 3,
+                                            col: 51,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 3,
+                                    col: 43,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 3,
+                            col: 33,
+                        },
+                    },
+                },
+                Param {
+                    name: Name {
+                        text: "limit",
+                        span: Span {
+                            line: 3,
+                            col: 54,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 61,
+                        },
+                    },
+                },
+            ],
+            outputs: [
+                Param {
+                    name: Name {
+                        text: "updated",
+                        span: Span {
+                            line: 3,
+                            col: 70,
+                        },
+                    },
+                    ty: TypeRef {
+                        name: Base(
+                            Int(
+                                IntType {
+                                    bits: 64,
+                                    signed: false,
+                                },
+                            ),
+                        ),
+                        refinement: None,
+                        span: Span {
+                            line: 3,
+                            col: 79,
+                        },
+                    },
+                },
+            ],
+            uses: [],
+            requires: [
+                Expr {
+                    kind: Binary(
+                        Le,
+                        Expr {
+                            kind: Var(
+                                "balance",
+                            ),
+                            span: Span {
+                                line: 4,
+                                col: 13,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "limit",
+                            ),
+                            span: Span {
+                                line: 4,
+                                col: 24,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 4,
+                        col: 13,
+                    },
+                },
+            ],
+            ensures: [
+                Expr {
+                    kind: Binary(
+                        Eq,
+                        Expr {
+                            kind: Var(
+                                "updated",
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Binary(
+                                Add,
+                                Expr {
+                                    kind: Var(
+                                        "balance",
+                                    ),
+                                    span: Span {
+                                        line: 5,
+                                        col: 23,
+                                    },
+                                },
+                                Expr {
+                                    kind: Var(
+                                        "amount",
+                                    ),
+                                    span: Span {
+                                        line: 5,
+                                        col: 33,
+                                    },
+                                },
+                            ),
+                            span: Span {
+                                line: 5,
+                                col: 23,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 5,
+                        col: 12,
+                    },
+                },
+                Expr {
+                    kind: Binary(
+                        Le,
+                        Expr {
+                            kind: Var(
+                                "updated",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 12,
+                            },
+                        },
+                        Expr {
+                            kind: Var(
+                                "limit",
+                            ),
+                            span: Span {
+                                line: 6,
+                                col: 23,
+                            },
+                        },
+                    ),
+                    span: Span {
+                        line: 6,
+                        col: 12,
+                    },
+                },
+            ],
+            never: [],
+            errors: [
+                ErrorCase {
+                    name: Name {
+                        text: "LimitExceeded",
+                        span: Span {
+                            line: 7,
+                            col: 10,
+                        },
+                    },
+                    when: Expr {
+                        kind: Binary(
+                            Gt,
+                            Expr {
+                                kind: Binary(
+                                    Add,
+                                    Expr {
+                                        kind: Var(
+                                            "balance",
+                                        ),
+                                        span: Span {
+                                            line: 7,
+                                            col: 29,
+                                        },
+                                    },
+                                    Expr {
+                                        kind: Var(
+                                            "amount",
+                                        ),
+                                        span: Span {
+                                            line: 7,
+                                            col: 39,
+                                        },
+                                    },
+                                ),
+                                span: Span {
+                                    line: 7,
+                                    col: 29,
+                                },
+                            },
+                            Expr {
+                                kind: Var(
+                                    "limit",
+                                ),
+                                span: Span {
+                                    line: 7,
+                                    col: 48,
+                                },
+                            },
+                        ),
+                        span: Span {
+                            line: 7,
+                            col: 29,
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+}

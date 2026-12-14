@@ -1,0 +1,74 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.within_limit",
+      "name": "within_limit",
+      "inputs": [
+        {
+          "id": "payments.within_limit.spent",
+          "name": "spent",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.within_limit.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.within_limit.limit",
+          "name": "limit",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.within_limit.ok",
+          "name": "ok",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.within_limit.ensures.0",
+          "text": "ok == (spent + amount <= limit)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "ok"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "spent"
+                      },
+                      "rhs": {
+                        "var": "amount"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "limit"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

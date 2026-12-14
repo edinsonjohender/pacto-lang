@@ -1,0 +1,141 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.credit",
+      "name": "credit",
+      "inputs": [
+        {
+          "id": "payments.credit.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.credit.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.credit.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "payments.credit.limit",
+          "name": "limit",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.credit.updated",
+          "name": "updated",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "payments.credit.requires.0",
+          "text": "balance <= limit",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "balance"
+              },
+              "rhs": {
+                "var": "limit"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "payments.credit.ensures.0",
+          "text": "updated == balance + amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "updated"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.credit.ensures.1",
+          "text": "updated <= limit",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "updated"
+              },
+              "rhs": {
+                "var": "limit"
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "payments.credit.error.LimitExceeded",
+          "name": "LimitExceeded",
+          "when": {
+            "id": "payments.credit.error.LimitExceeded",
+            "text": "balance + amount > limit",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "var": "balance"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "var": "limit"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

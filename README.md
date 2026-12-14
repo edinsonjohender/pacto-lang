@@ -129,6 +129,26 @@ cargo run --release -- bench specs/valid --fixtures fixtures
 
 The benchmark runs 40 specifications (46 operations) against recorded attempts and reports how many were accepted, on which attempt, and how long verification took.
 
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `crates/pacto-core` | The language: parser, checker, IR, proof obligations, Rust generation. Pure: no files, no processes, no clock. Builds for WebAssembly |
+| `crates/pacto` | The toolchain around it: Z3, rustc, generators, state on disk, the command line and the MCP server |
+| `specs`, `fixtures` | Example specifications and recorded attempts; also the test data and the benchmark |
+| `docs` | Grammar, comparison, decisions, and the roadmap reports |
+
+The checks CI runs, in order:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build -p pacto-core --target wasm32-unknown-unknown
+cargo test --workspace
+```
+
+Clippy enforces on Pacto's own code the limit Pacto puts on generated code: 40 lines per function. Golden tests under `crates/pacto-core/tests/golden` pin the AST, the IR, the diagnostics, the prompts and the proof scripts of every example; after an intended change, review the diff and run `PACTO_BLESS=1 cargo test -p pacto-core --test golden`.
+
 ## Documentation
 
 - [Grammar and semantics](docs/grammar.md)

@@ -1,0 +1,120 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.from_units",
+      "name": "from_units",
+      "inputs": [
+        {
+          "id": "payments.from_units.units",
+          "name": "units",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.from_units.cents",
+          "name": "cents",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.from_units.cents.where.0",
+              "text": "cents < 100",
+              "term": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "cents"
+                  },
+                  "rhs": {
+                    "int": 100
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.from_units.total",
+          "name": "total",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.from_units.ensures.0",
+          "text": "total == units * 100 + cents",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "total"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "var": "units"
+                      },
+                      "rhs": {
+                        "int": 100
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "var": "cents"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "payments.from_units.error.Overflow",
+          "name": "Overflow",
+          "when": {
+            "id": "payments.from_units.error.Overflow",
+            "text": "units * 100 + cents > 18446744073709551615",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "bin": {
+                        "op": "*",
+                        "lhs": {
+                          "var": "units"
+                        },
+                        "rhs": {
+                          "int": 100
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "var": "cents"
+                    }
+                  }
+                },
+                "rhs": {
+                  "int": 18446744073709551615
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

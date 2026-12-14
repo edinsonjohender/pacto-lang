@@ -1,0 +1,106 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.three_installments",
+      "name": "three_installments",
+      "inputs": [
+        {
+          "id": "payments.three_installments.total",
+          "name": "total",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.three_installments.first",
+          "name": "first",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "payments.three_installments.other",
+          "name": "other",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.three_installments.ensures.0",
+          "text": "first + 2 * other == total",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "first"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "int": 2
+                      },
+                      "rhs": {
+                        "var": "other"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "var": "total"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.three_installments.ensures.1",
+          "text": "first >= other",
+          "term": {
+            "bin": {
+              "op": ">=",
+              "lhs": {
+                "var": "first"
+              },
+              "rhs": {
+                "var": "other"
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.three_installments.ensures.2",
+          "text": "first - other < 3",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "first"
+                  },
+                  "rhs": {
+                    "var": "other"
+                  }
+                }
+              },
+              "rhs": {
+                "int": 3
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

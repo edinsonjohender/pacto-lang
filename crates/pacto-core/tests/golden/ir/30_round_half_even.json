@@ -1,0 +1,252 @@
+{
+  "id": "payments",
+  "ops": [
+    {
+      "id": "payments.round_half_even",
+      "name": "round_half_even",
+      "inputs": [
+        {
+          "id": "payments.round_half_even.milli",
+          "name": "milli",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "payments.round_half_even.milli.where.0",
+              "text": "milli <= 1000000000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "milli"
+                  },
+                  "rhs": {
+                    "int": 1000000000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "payments.round_half_even.cents",
+          "name": "cents",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "payments.round_half_even.ensures.0",
+          "text": "milli % 10 < 5 ==> cents == milli / 10",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "bin": {
+                      "op": "%",
+                      "lhs": {
+                        "var": "milli"
+                      },
+                      "rhs": {
+                        "int": 10
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 5
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "cents"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "/",
+                      "lhs": {
+                        "var": "milli"
+                      },
+                      "rhs": {
+                        "int": 10
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.round_half_even.ensures.1",
+          "text": "milli % 10 > 5 ==> cents == milli / 10 + 1",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "bin": {
+                      "op": "%",
+                      "lhs": {
+                        "var": "milli"
+                      },
+                      "rhs": {
+                        "int": 10
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 5
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "cents"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "bin": {
+                          "op": "/",
+                          "lhs": {
+                            "var": "milli"
+                          },
+                          "rhs": {
+                            "int": 10
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "payments.round_half_even.ensures.2",
+          "text": "milli % 10 == 5 ==> cents % 2 == 0 && (cents == milli / 10 || cents == milli / 10 + 1)",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "bin": {
+                      "op": "%",
+                      "lhs": {
+                        "var": "milli"
+                      },
+                      "rhs": {
+                        "int": 10
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 5
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "bin": {
+                          "op": "%",
+                          "lhs": {
+                            "var": "cents"
+                          },
+                          "rhs": {
+                            "int": 2
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "||",
+                      "lhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "cents"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "/",
+                              "lhs": {
+                                "var": "milli"
+                              },
+                              "rhs": {
+                                "int": 10
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "cents"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "+",
+                              "lhs": {
+                                "bin": {
+                                  "op": "/",
+                                  "lhs": {
+                                    "var": "milli"
+                                  },
+                                  "rhs": {
+                                    "int": 10
+                                  }
+                                }
+                              },
+                              "rhs": {
+                                "int": 1
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

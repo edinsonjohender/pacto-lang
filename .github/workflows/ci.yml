@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  # The solver version the proofs and the recorded counterexamples were produced with.
+  Z3_VERSION: 5.1.0
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Z3
+        run: |
+          name="z3-$Z3_VERSION-x64-glibc-2.39"
+          curl -sSfL -o z3.zip "https://github.com/Z3Prover/z3/releases/download/z3-$Z3_VERSION/$name.zip"
+          unzip -q z3.zip -d "$RUNNER_TEMP"
+          echo "PACTO_Z3=$RUNNER_TEMP/$name/bin/z3" >> "$GITHUB_ENV"
+      # rust-toolchain.toml selects the compiler, its components and the wasm target.
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lints and limits
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: The core builds without an operating system
+        run: cargo build -p pacto-core --target wasm32-unknown-unknown
+      - name: Tests
+        run: cargo test --workspace
