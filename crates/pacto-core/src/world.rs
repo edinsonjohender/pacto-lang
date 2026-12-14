@@ -1,6 +1,6 @@
 //! Every module checked together, and how a name written in one of them finds its declaration.
 
-use crate::ast::{File, Op, TypeDef};
+use crate::ast::{EntityDef, File, Op, TypeDef};
 use std::collections::BTreeSet;
 
 pub struct World<'a> {
@@ -30,6 +30,12 @@ impl<'a> World<'a> {
     pub fn type_def(&self, from: &'a File, name: &str) -> Option<(&'a File, &'a TypeDef)> {
         let (file, bare) = self.home(from, name)?;
         file.types.iter().find(|def| def.name.text == bare).map(|def| (file, def))
+    }
+
+    /// The declaration of an entity named in `from`, with the file that declares it.
+    pub fn entity(&self, from: &'a File, name: &str) -> Option<(&'a File, &'a EntityDef)> {
+        let (file, bare) = self.home(from, name)?;
+        file.entities.iter().find(|def| def.name.text == bare).map(|def| (file, def))
     }
 
     /// The declaration of an operation named in `from`, with the file that declares it.

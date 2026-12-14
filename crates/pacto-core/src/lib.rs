@@ -9,6 +9,7 @@ pub mod ast;
 pub mod body;
 pub mod check;
 pub mod diag;
+pub mod guard;
 pub mod ir;
 pub mod judge;
 pub mod lexer;

@@ -79,6 +79,18 @@ fn dependencies(op: &Operation) -> String {
     )
 }
 
+/// The entities in the signature: what they are in Rust, and the only ways to handle them.
+fn entities(op: &Operation) -> String {
+    let records = rustgen::records(op);
+    if records.is_empty() {
+        return String::new();
+    }
+    format!(
+        "\n## Records\n{records}\nRead a field as `account.balance`. Build a new value with a literal, `Name {{ field: value, ..other }}`; a record has no methods. \
+         The contract names fields the same way, and its `where` lines include the invariants: assume them for every input, prove them for every output.\n"
+    )
+}
+
 /// Minimal context: the contract of this operation and nothing about the rest of the project.
 pub fn prompt(request: &Request) -> String {
     let op = request.op;
@@ -92,11 +104,12 @@ pub fn prompt(request: &Request) -> String {
     };
     format!(
         "You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.\n\n\
-         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}\n## Rules\n{RULES}{errors_rule}\n\
+         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}\n## Rules\n{RULES}{errors_rule}\n\
          - At most {} lines and cyclomatic complexity {}.\n\n## Output\n{OUTPUT}\n{}",
         op.name,
         rustgen::contract(op).join("\n"),
         rustgen::signature(op),
+        entities(op),
         dependencies(op),
         request.limits.max_lines,
         request.limits.max_complexity,

@@ -113,6 +113,7 @@ Either way the model sees only the contract of the operation it is implementing 
 | `never` | What must not hold when outputs are returned |
 | `error: E when c` | The operation returns error `E` exactly when `c` holds |
 | `uses` | The other operations the implementation may call |
+| `entity` / `invariant` | A record with named fields, and conditions that hold for every value of it |
 
 Arithmetic in a contract is over mathematical integers. The implementation uses machine integers, so the verifier also proves that it never overflows and never divides by zero.
 
@@ -123,9 +124,10 @@ The full grammar and semantics are in [docs/grammar.md](docs/grammar.md).
 - Pure functions over integers and booleans.
 - Calls between operations, verified against the callee's contract alone.
 - `while` loops, verified by an invariant and a termination measure that the model writes above the loop.
+- Entities: records with invariants. State is a value that an operation takes and returns.
 - Limits on generated code: 40 lines and cyclomatic complexity 10 per function.
 
-Not supported yet: state, effects, collections, strings, recursion, concurrency.
+Not supported yet: stored state, effects, collections, strings, recursion, concurrency.
 
 ## Commands
 
@@ -169,7 +171,7 @@ cargo build -p pacto-core --target wasm32-unknown-unknown
 cargo test --workspace
 ```
 
-Clippy enforces on Pacto's own code the limit Pacto puts on generated code: 40 lines per function. Golden tests under `crates/pacto-core/tests/golden` pin the AST, the IR, the diagnostics, the prompts and the proof scripts of every example; after an intended change, review the diff and run `PACTO_BLESS=1 cargo test -p pacto-core --test golden`.
+Clippy enforces on Pacto's own code the limit Pacto puts on generated code: 40 lines per function. Golden tests under `crates/pacto-core/tests/golden` pin the IR, the diagnostics, the prompts and the proof scripts of every example; after an intended change, review the diff and run `PACTO_BLESS=1 cargo test -p pacto-core --test golden`.
 
 ## Documentation
 

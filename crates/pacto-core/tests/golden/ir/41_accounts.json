@@ -1,0 +1,1267 @@
+{
+  "id": "accounts",
+  "entities": [
+    {
+      "id": "accounts.Account",
+      "name": "Account",
+      "fields": [
+        {
+          "id": "accounts.Account.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "accounts.Account.limit",
+          "name": "limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.Account.limit.where.0",
+              "text": "limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "invariants": [
+        {
+          "id": "accounts.Account.invariant.0",
+          "text": "balance <= limit",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "balance"
+              },
+              "rhs": {
+                "var": "limit"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "ops": [
+    {
+      "id": "accounts.deposit",
+      "name": "deposit",
+      "inputs": [
+        {
+          "id": "accounts.deposit.account.balance",
+          "name": "account.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.deposit.account.invariant.0",
+              "text": "account.balance <= account.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "account.balance"
+                  },
+                  "rhs": {
+                    "var": "account.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "account",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.deposit.account.limit",
+          "name": "account.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.deposit.account.limit.where.0",
+              "text": "account.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "account.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "account",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "accounts.deposit.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.deposit.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "accounts.deposit.after.balance",
+          "name": "after.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.deposit.after.invariant.0",
+              "text": "after.balance <= after.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.balance"
+                  },
+                  "rhs": {
+                    "var": "after.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.deposit.after.limit",
+          "name": "after.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.deposit.after.limit.where.0",
+              "text": "after.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "accounts.deposit.ensures.0",
+          "text": "after.balance == account.balance + amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.balance"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "account.balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "accounts.deposit.ensures.1",
+          "text": "after.limit == account.limit",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.limit"
+              },
+              "rhs": {
+                "var": "account.limit"
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "accounts.deposit.error.LimitExceeded",
+          "name": "LimitExceeded",
+          "when": {
+            "id": "accounts.deposit.error.LimitExceeded",
+            "text": "account.balance + amount > account.limit",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "var": "account.balance"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "var": "account.limit"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "accounts.withdraw",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "id": "accounts.withdraw.account.balance",
+          "name": "account.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.withdraw.account.invariant.0",
+              "text": "account.balance <= account.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "account.balance"
+                  },
+                  "rhs": {
+                    "var": "account.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "account",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.withdraw.account.limit",
+          "name": "account.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.withdraw.account.limit.where.0",
+              "text": "account.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "account.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "account",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "accounts.withdraw.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.withdraw.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "accounts.withdraw.after.balance",
+          "name": "after.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.withdraw.after.invariant.0",
+              "text": "after.balance <= after.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.balance"
+                  },
+                  "rhs": {
+                    "var": "after.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.withdraw.after.limit",
+          "name": "after.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.withdraw.after.limit.where.0",
+              "text": "after.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "accounts.withdraw.ensures.0",
+          "text": "after.balance == account.balance - amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.balance"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "account.balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "accounts.withdraw.ensures.1",
+          "text": "after.limit == account.limit",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.limit"
+              },
+              "rhs": {
+                "var": "account.limit"
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "accounts.withdraw.error.InsufficientBalance",
+          "name": "InsufficientBalance",
+          "when": {
+            "id": "accounts.withdraw.error.InsufficientBalance",
+            "text": "account.balance < amount",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "var": "account.balance"
+                },
+                "rhs": {
+                  "var": "amount"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "accounts.transfer",
+      "name": "transfer",
+      "inputs": [
+        {
+          "id": "accounts.transfer.source.balance",
+          "name": "source.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.source.invariant.0",
+              "text": "source.balance <= source.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "source.balance"
+                  },
+                  "rhs": {
+                    "var": "source.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "source",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.transfer.source.limit",
+          "name": "source.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.source.limit.where.0",
+              "text": "source.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "source.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "source",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "accounts.transfer.target.balance",
+          "name": "target.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.target.invariant.0",
+              "text": "target.balance <= target.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "target.balance"
+                  },
+                  "rhs": {
+                    "var": "target.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "target",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.transfer.target.limit",
+          "name": "target.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.target.limit.where.0",
+              "text": "target.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "target.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "target",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "accounts.transfer.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "accounts.transfer.from.balance",
+          "name": "from.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.from.invariant.0",
+              "text": "from.balance <= from.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "from.balance"
+                  },
+                  "rhs": {
+                    "var": "from.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "from",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.transfer.from.limit",
+          "name": "from.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.from.limit.where.0",
+              "text": "from.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "from.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "from",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "accounts.transfer.to.balance",
+          "name": "to.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.to.invariant.0",
+              "text": "to.balance <= to.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "to.balance"
+                  },
+                  "rhs": {
+                    "var": "to.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "to",
+            "entity": "accounts.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "accounts.transfer.to.limit",
+          "name": "to.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "accounts.transfer.to.limit.where.0",
+              "text": "to.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "to.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "to",
+            "entity": "accounts.Account",
+            "field": "limit"
+          }
+        }
+      ],
+      "uses": [
+        {
+          "id": "accounts.withdraw",
+          "name": "withdraw",
+          "inputs": [
+            {
+              "id": "accounts.withdraw.account.balance",
+              "name": "account.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.withdraw.account.invariant.0",
+                  "text": "account.balance <= account.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "account.balance"
+                      },
+                      "rhs": {
+                        "var": "account.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "account",
+                "entity": "accounts.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "accounts.withdraw.account.limit",
+              "name": "account.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.withdraw.account.limit.where.0",
+                  "text": "account.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "account.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "account",
+                "entity": "accounts.Account",
+                "field": "limit"
+              }
+            },
+            {
+              "id": "accounts.withdraw.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.withdraw.amount.where.0",
+                  "text": "amount > 0",
+                  "term": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "accounts.withdraw.after.balance",
+              "name": "after.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.withdraw.after.invariant.0",
+                  "text": "after.balance <= after.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.balance"
+                      },
+                      "rhs": {
+                        "var": "after.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "accounts.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "accounts.withdraw.after.limit",
+              "name": "after.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.withdraw.after.limit.where.0",
+                  "text": "after.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "accounts.Account",
+                "field": "limit"
+              }
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "accounts.withdraw.ensures.0",
+              "text": "after.balance == account.balance - amount",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.balance"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "account.balance"
+                      },
+                      "rhs": {
+                        "var": "amount"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "accounts.withdraw.ensures.1",
+              "text": "after.limit == account.limit",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.limit"
+                  },
+                  "rhs": {
+                    "var": "account.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": [
+            {
+              "id": "accounts.withdraw.error.InsufficientBalance",
+              "name": "InsufficientBalance",
+              "when": {
+                "id": "accounts.withdraw.error.InsufficientBalance",
+                "text": "account.balance < amount",
+                "term": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "var": "account.balance"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "accounts.deposit",
+          "name": "deposit",
+          "inputs": [
+            {
+              "id": "accounts.deposit.account.balance",
+              "name": "account.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.deposit.account.invariant.0",
+                  "text": "account.balance <= account.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "account.balance"
+                      },
+                      "rhs": {
+                        "var": "account.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "account",
+                "entity": "accounts.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "accounts.deposit.account.limit",
+              "name": "account.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.deposit.account.limit.where.0",
+                  "text": "account.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "account.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "account",
+                "entity": "accounts.Account",
+                "field": "limit"
+              }
+            },
+            {
+              "id": "accounts.deposit.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.deposit.amount.where.0",
+                  "text": "amount > 0",
+                  "term": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "accounts.deposit.after.balance",
+              "name": "after.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.deposit.after.invariant.0",
+                  "text": "after.balance <= after.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.balance"
+                      },
+                      "rhs": {
+                        "var": "after.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "accounts.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "accounts.deposit.after.limit",
+              "name": "after.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "accounts.deposit.after.limit.where.0",
+                  "text": "after.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "accounts.Account",
+                "field": "limit"
+              }
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "accounts.deposit.ensures.0",
+              "text": "after.balance == account.balance + amount",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.balance"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "account.balance"
+                      },
+                      "rhs": {
+                        "var": "amount"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "accounts.deposit.ensures.1",
+              "text": "after.limit == account.limit",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.limit"
+                  },
+                  "rhs": {
+                    "var": "account.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": [
+            {
+              "id": "accounts.deposit.error.LimitExceeded",
+              "name": "LimitExceeded",
+              "when": {
+                "id": "accounts.deposit.error.LimitExceeded",
+                "text": "account.balance + amount > account.limit",
+                "term": {
+                  "bin": {
+                    "op": ">",
+                    "lhs": {
+                      "bin": {
+                        "op": "+",
+                        "lhs": {
+                          "var": "account.balance"
+                        },
+                        "rhs": {
+                          "var": "amount"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "var": "account.limit"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "accounts.transfer.ensures.0",
+          "text": "from.balance + to.balance == source.balance + target.balance",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "from.balance"
+                  },
+                  "rhs": {
+                    "var": "to.balance"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "source.balance"
+                  },
+                  "rhs": {
+                    "var": "target.balance"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "accounts.transfer.ensures.1",
+          "text": "from.balance == source.balance - amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "from.balance"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "source.balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "accounts.transfer.ensures.2",
+          "text": "from.limit == source.limit && to.limit == target.limit",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "from.limit"
+                  },
+                  "rhs": {
+                    "var": "source.limit"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "to.limit"
+                  },
+                  "rhs": {
+                    "var": "target.limit"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "accounts.transfer.error.InsufficientBalance",
+          "name": "InsufficientBalance",
+          "when": {
+            "id": "accounts.transfer.error.InsufficientBalance",
+            "text": "source.balance < amount",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "var": "source.balance"
+                },
+                "rhs": {
+                  "var": "amount"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "accounts.transfer.error.LimitExceeded",
+          "name": "LimitExceeded",
+          "when": {
+            "id": "accounts.transfer.error.LimitExceeded",
+            "text": "target.balance + amount > target.limit",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "var": "target.balance"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "var": "target.limit"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

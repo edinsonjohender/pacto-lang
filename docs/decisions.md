@@ -36,6 +36,12 @@ What was decided while building the MVP, and why.
 | Secrets | A lint on credential shapes, `.env.example` and `.gitignore`; the finding never prints the secret | Cheap and useful now. It is the weak layer: the proof that code cannot leak a secret belongs to effects, in a later phase |
 | Project map | `pacto map` and the MCP tool `map`: contracts and dependencies, never bodies | What an agent needs to work on a project without reading its sources |
 | Error precedence in the prompt | When an operation declares several errors, the prompt says the first one declared wins | A real agent pointed out the prompt did not say it, although the verifier enforces it |
+| State | A value, not a place: an operation takes an entity and returns the entity after it. No mutation, identity or storage in the language | The whole verifier works on pure functions over values; state as a value needs no new proof machinery, and keeps every operation a function one can prove on its own |
+| Entities in the verifier | Flattened in the IR: a parameter that is an entity is one variable per field, named `parameter.field`, with the invariants attached as refinements | The prover, the proof scripts and every existing contract are untouched. The IR and proof-script golden files of the 40 earlier specifications did not change |
+| Entities across types | The proof matches fields by name and does not know which entity a record belongs to; rustc rejects a record of the wrong entity | rustc is already the second verifier and already does this exactly. A test pins it: the proof accepts, rustc refuses |
+| Values built outside the proof | In a project the generated struct has private fields and a constructor that evaluates the entity's conditions at run time, in 128-bit checked arithmetic where failure to evaluate counts as false | Hand-written code cannot hand proved code a value that breaks an invariant. The check can refuse a valid value (a contract whose arithmetic exceeds 128 bits); it cannot accept an invalid one |
+| Generated code behind its contracts | `check --locked` also compares every generated file with what the contracts and accepted bodies produce today (`E0732`) | A new entity or catalog entry leaves every implementation valid and the generated file out of date; hashes of the operations alone do not see it |
+| Syntax-tree golden files | Removed | They changed with every field added to the tree and never caught anything the IR golden files did not |
 
 ## Still open
 

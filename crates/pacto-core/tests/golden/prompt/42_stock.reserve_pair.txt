@@ -1,0 +1,66 @@
+You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.
+
+## Contract of `reserve_pair`
+where: first.reserved <= first.on_hand
+where: second.reserved <= second.on_hand
+where: units > 0
+where: a.reserved <= a.on_hand
+where: b.reserved <= b.on_hand
+ensures: a.reserved == first.reserved + units && b.reserved == second.reserved + units
+error: Closed when !first.open || !second.open
+error: OutOfStock when first.on_hand - first.reserved < units || second.on_hand - second.reserved < units
+
+## Rust signature
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReservePairError { Closed, OutOfStock }
+pub fn reserve_pair(first: Shelf, second: Shelf, units: u32) -> Result<(Shelf, Shelf), ReservePairError>
+
+## Records
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Shelf {
+    pub on_hand: u32,
+    pub reserved: u32,
+    pub open: bool,
+}
+
+Read a field as `account.balance`. Build a new value with a literal, `Name { field: value, ..other }`; a record has no methods. The contract names fields the same way, and its `where` lines include the invariants: assume them for every input, prove them for every output.
+
+## Operations you may call
+You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.
+An operation that can fail returns a `Result`: handle it with `match callee(..) { Ok(x) => .., Err(CalleeError::Name) => .., }`. Bind several outputs with `let (a, b) = callee(..);`.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReserveError { Closed, OutOfStock }
+pub fn reserve(shelf: Shelf, units: u32) -> Result<Shelf, ReserveError>
+where: shelf.reserved <= shelf.on_hand
+where: units > 0
+where: after.reserved <= after.on_hand
+ensures: after.reserved == shelf.reserved + units
+ensures: after.on_hand == shelf.on_hand && after.open == shelf.open
+error: Closed when !shelf.open
+error: OutOfStock when shelf.on_hand - shelf.reserved < units
+
+pub fn release(shelf: Shelf, units: u32) -> Shelf
+where: shelf.reserved <= shelf.on_hand
+where: after.reserved <= after.on_hand
+requires: units <= shelf.reserved
+ensures: after.reserved == shelf.reserved - units
+ensures: after.on_hand == shelf.on_hand && after.open == shelf.open
+
+## Rules
+- Write only the function body. The signature is fixed.
+- Contract arithmetic is over mathematical integers. Your code uses machine integers and must be provably free of overflow and division by zero on every path.
+- Allowed: `let` (annotate the type when the initializer is a bare literal), `let mut` and assignment, `if`/`else`, `return`, `+ - * / %`, comparisons, `&& || !`, `as` between integer types (`u128`/`i128` are available as intermediates, up to 2^127-1), `.min() .max() .abs_diff() .saturating_add() .saturating_sub()`, constants such as `u64::MAX`.
+- Forbidden: `unsafe`, macros (`panic!`, `unreachable!`, ...), `unwrap`/`expect`, `for`/`loop`/`break`/`continue`, calls to anything not listed under `Operations you may call`, and anything else not listed as allowed.
+- Several outputs are returned as a tuple in declared order.
+- `while` loops are allowed only with doc comments right above them that state what the verifier may assume:
+    /// invariant: i <= n && total == i * step
+    /// decreases: n - i
+    while i < n { .. }
+  Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.
+- Return `Err(ReservePairError::<Name>)` exactly when the contract says so, and `Ok(..)` otherwise. When several error conditions hold, the first one declared wins.
+- At most 40 lines and cyclomatic complexity 10.
+
+## Output
+Answer with one JSON object and nothing else: {"body": "<the Rust body>"}
+If you believe the contract cannot be met, still give your best body and add "spec_change": "<what you would change and why>". Only a human can change the contract.

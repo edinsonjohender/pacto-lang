@@ -103,17 +103,18 @@ impl Parser {
     fn file(&mut self) -> Res<File> {
         self.expect_kw("module")?;
         let module = self.ident("a module name")?;
-        let mut file = File { module, errors: Vec::new(), types: Vec::new(), ops: Vec::new() };
+        let mut file = File { module, errors: Vec::new(), types: Vec::new(), entities: Vec::new(), ops: Vec::new() };
         loop {
             match self.peek() {
                 Tok::Kw("type") => file.types.push(self.type_def()?),
+                Tok::Kw("entity") => file.entities.push(self.entity()?),
                 Tok::Kw("op") => file.ops.push(self.op()?),
                 Tok::Kw("error") => {
                     self.bump();
                     file.errors.push(self.ident("an error name")?);
                 }
                 Tok::Eof => return Ok(file),
-                _ => return Err(self.unexpected("`type`, `op` or `error`")),
+                _ => return Err(self.unexpected("`type`, `entity`, `op` or `error`")),
             }
         }
     }
@@ -146,6 +147,28 @@ impl Parser {
             return Err(Diagnostic::new("E0206", detail).at(base_name.span));
         };
         Ok(TypeDef { name, base, refinement: self.refinement()? })
+    }
+
+    /// `entity Name`, its fields, then its invariants.
+    fn entity(&mut self) -> Res<EntityDef> {
+        self.expect_kw("entity")?;
+        let name = self.ident("an entity name")?;
+        let mut fields = vec![self.field()?];
+        while matches!(self.peek(), Tok::Ident(_)) {
+            fields.push(self.field()?);
+        }
+        let mut invariants = Vec::new();
+        while self.eat(&Tok::Kw("invariant")) {
+            self.expect_sym(":")?;
+            invariants.push(self.expr()?);
+        }
+        Ok(EntityDef { name, fields, invariants })
+    }
+
+    fn field(&mut self) -> Res<Param> {
+        let name = self.ident("a field name")?;
+        self.expect_sym(":")?;
+        Ok(Param { name, ty: self.type_ref()? })
     }
 
     fn type_ref(&mut self) -> Res<TypeRef> {
@@ -282,7 +305,8 @@ impl Parser {
             Tok::Kw("true") => ExprKind::Bool(true),
             Tok::Kw("false") => ExprKind::Bool(false),
             Tok::Kw("value") => ExprKind::Value,
-            Tok::Ident(name) => ExprKind::Var(name),
+            // `account.balance`: a field of an entity is a variable with a dotted name.
+            Tok::Ident(_) => return self.path("a name").map(|name| Expr { kind: ExprKind::Var(name.text), span }),
             Tok::Sym("(") => {
                 self.bump();
                 let inner = self.expr()?;

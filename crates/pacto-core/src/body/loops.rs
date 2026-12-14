@@ -6,15 +6,26 @@ use super::*;
 #[derive(Default)]
 pub(super) struct Assigned(Vec<String>);
 
+impl Assigned {
+    fn target(&mut self, left: &Expr) {
+        self.0.push(show(left).replace(' ', ""));
+    }
+
+    /// Whether a variable is assigned: by its own name, or as a field of a record assigned whole.
+    fn touches(&self, variable: &str) -> bool {
+        self.0.iter().any(|name| variable == name || variable.strip_prefix(name.as_str()).is_some_and(|rest| rest.starts_with('.')))
+    }
+}
+
 impl<'ast> Visit<'ast> for Assigned {
     fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
-        self.0.push(show(&node.left));
+        self.target(&node.left);
         syn::visit::visit_expr_assign(self, node);
     }
 
     fn visit_expr_binary(&mut self, node: &'ast syn::ExprBinary) {
         if is_compound(&node.op) {
-            self.0.push(show(&node.left));
+            self.target(&node.left);
         }
         syn::visit::visit_expr_binary(self, node);
     }
@@ -71,7 +82,7 @@ impl<'a> Exec<'a> {
         assigned.visit_block(body);
         self.calls += 1;
         let mut shown = Vec::new();
-        for (name, value) in state.env.iter_mut().filter(|(name, _)| assigned.0.contains(name)) {
+        for (name, value) in state.env.iter_mut().filter(|(name, _)| assigned.touches(name)) {
             let symbol = format!("{name}@{}", self.calls);
             value.smt = smt::name(&symbol);
             if let Ty::Int(int) = value.ty {

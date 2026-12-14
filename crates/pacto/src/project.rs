@@ -13,6 +13,7 @@ use pacto_core::map::{self, Status};
 use pacto_core::project::{self as core, Project, Source, Unit};
 use pacto_core::verify;
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub struct Workspace {
@@ -160,16 +161,37 @@ fn counts(state: &State) -> String {
 
 /// Proves again every implementation the lock calls accepted. The lock is a file like any other:
 /// someone can edit it together with the code, and only the proof tells.
+/// Generated files that are not what the contracts and the accepted bodies produce today:
+/// a changed entity or error catalog leaves every operation valid and its file behind.
+fn behind(workspace: &Workspace, bodies: &BTreeMap<String, String>) -> Vec<Diagnostic> {
+    let mut errors = Vec::new();
+    for (path, wanted) in crate::assemble::files(workspace, bodies) {
+        let found = std::fs::read_to_string(workspace.root.join(&path)).unwrap_or_default();
+        if lock::hash(&found) != lock::hash(&wanted) {
+            let detail = "the generated file is behind the contracts; run `pacto build`";
+            errors.push(Diagnostic::new("E0732", detail).in_file(path));
+        }
+    }
+    errors
+}
+
 fn reproved(workspace: &Workspace, state: &State) -> Vec<Diagnostic> {
     let mut errors = Vec::new();
+    let mut bodies = BTreeMap::new();
     for op in workspace.project.ops().filter(|op| state.status.get(&op.id).is_some_and(|label| label == "implemented")) {
         match crate::assemble::kept(workspace, state, op) {
             None => {
                 let detail = format!("the body of `{}` is not the one recorded in {}", op.id, lock::FILE);
                 errors.push(Diagnostic::new("E0731", detail).in_file(module_file(op.module())));
             }
-            Some((body, _)) => errors.extend(judge(op, &body, &workspace.solver, &workspace.config.limits).errors),
+            Some((body, _)) => {
+                errors.extend(judge(op, &body, &workspace.solver, &workspace.config.limits).errors);
+                bodies.insert(op.id.clone(), body);
+            }
         }
+    }
+    if errors.is_empty() && bodies.len() == workspace.project.ops().count() {
+        errors.extend(behind(workspace, &bodies));
     }
     errors
 }

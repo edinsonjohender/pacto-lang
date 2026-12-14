@@ -1,0 +1,16 @@
+error[E0214]: invalid use of an entity
+  → entities are compared field by field
+  at e0214_entity.pacto:10:21
+
+
+[
+  {
+    "code": "E0214",
+    "title": "invalid use of an entity",
+    "detail": "entities are compared field by field",
+    "span": {
+      "line": 10,
+      "col": 21
+    }
+  }
+]

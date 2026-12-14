@@ -87,6 +87,14 @@ pub struct TypeDef {
     pub refinement: Option<Expr>,
 }
 
+/// A record with named fields and conditions that hold for every value of it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityDef {
+    pub name: Name,
+    pub fields: Vec<Param>,
+    pub invariants: Vec<Expr>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Param {
     pub name: Name,
@@ -118,6 +126,7 @@ pub struct File {
     /// Errors this file adds to the project's catalog.
     pub errors: Vec<Name>,
     pub types: Vec<TypeDef>,
+    pub entities: Vec<EntityDef>,
     pub ops: Vec<Op>,
 }
 

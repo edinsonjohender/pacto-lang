@@ -2,8 +2,23 @@
 
 use crate::diag::{Diagnostic, Span};
 
-pub const KEYWORDS: &[&str] =
-    &["module", "type", "op", "where", "value", "uses", "requires", "ensures", "never", "error", "when", "true", "false"];
+pub const KEYWORDS: &[&str] = &[
+    "module",
+    "type",
+    "entity",
+    "invariant",
+    "op",
+    "where",
+    "value",
+    "uses",
+    "requires",
+    "ensures",
+    "never",
+    "error",
+    "when",
+    "true",
+    "false",
+];
 
 /// Longest first, so that `==>` wins over `==`.
 const SYMBOLS: &[&str] =

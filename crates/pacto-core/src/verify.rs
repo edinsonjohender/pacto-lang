@@ -144,7 +144,8 @@ impl Builder<'_> {
             return self.push("E0523", &op.id, detail, &path.when, "false".to_string(), &[]);
         };
         let case = &op.errors[index];
-        let detail = format!("returns `{error}` although `{}` does not hold", case.when.text);
+        let earlier = if index == 0 { "" } else { ", or an error declared before it applies" };
+        let detail = format!("returns `{error}` where `{}` does not hold{earlier}", case.when.text);
         self.push("E0523", &case.id, detail, &path.when, error_condition(op, index), &[]);
     }
 

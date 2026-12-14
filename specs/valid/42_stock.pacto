@@ -1,0 +1,32 @@
+module stock
+
+entity Shelf
+  on_hand: u32
+  reserved: u32
+  open: bool
+  invariant: reserved <= on_hand
+
+op reserve(shelf: Shelf, units: u32 where value > 0) -> (after: Shelf)
+  ensures: after.reserved == shelf.reserved + units
+  ensures: after.on_hand == shelf.on_hand && after.open == shelf.open
+  error: Closed when !shelf.open
+  error: OutOfStock when shelf.on_hand - shelf.reserved < units
+
+op release(shelf: Shelf, units: u32) -> (after: Shelf)
+  requires: units <= shelf.reserved
+  ensures: after.reserved == shelf.reserved - units
+  ensures: after.on_hand == shelf.on_hand && after.open == shelf.open
+
+// Both or neither: a second reservation that fails gives the first one back.
+op reserve_pair(first: Shelf, second: Shelf, units: u32 where value > 0) -> (a: Shelf, b: Shelf)
+  uses: reserve, release
+  ensures: a.reserved == first.reserved + units && b.reserved == second.reserved + units
+  error: Closed when !first.open || !second.open
+  error: OutOfStock when first.on_hand - first.reserved < units || second.on_hand - second.reserved < units
+
+// Adds stock one crate at a time until the shelf holds at least the target.
+op restock(shelf: Shelf, target: u32, crate_size: u32 where value > 0 && value <= 1000) -> (after: Shelf)
+  requires: target <= 1_000_000 && shelf.on_hand <= 1_000_000
+  ensures: after.on_hand >= target && after.on_hand >= shelf.on_hand
+  ensures: after.on_hand < target + crate_size || after.on_hand == shelf.on_hand
+  ensures: after.reserved == shelf.reserved && after.open == shelf.open

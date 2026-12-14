@@ -1,0 +1,1538 @@
+{
+  "id": "stock",
+  "entities": [
+    {
+      "id": "stock.Shelf",
+      "name": "Shelf",
+      "fields": [
+        {
+          "id": "stock.Shelf.on_hand",
+          "name": "on_hand",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "stock.Shelf.reserved",
+          "name": "reserved",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "stock.Shelf.open",
+          "name": "open",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "invariants": [
+        {
+          "id": "stock.Shelf.invariant.0",
+          "text": "reserved <= on_hand",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "reserved"
+              },
+              "rhs": {
+                "var": "on_hand"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "ops": [
+    {
+      "id": "stock.reserve",
+      "name": "reserve",
+      "inputs": [
+        {
+          "id": "stock.reserve.shelf.on_hand",
+          "name": "shelf.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve.shelf.invariant.0",
+              "text": "shelf.reserved <= shelf.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "shelf.reserved"
+                  },
+                  "rhs": {
+                    "var": "shelf.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.reserve.shelf.reserved",
+          "name": "shelf.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.reserve.shelf.open",
+          "name": "shelf.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        },
+        {
+          "id": "stock.reserve.units",
+          "name": "units",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve.units.where.0",
+              "text": "units > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "units"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stock.reserve.after.on_hand",
+          "name": "after.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve.after.invariant.0",
+              "text": "after.reserved <= after.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.reserved"
+                  },
+                  "rhs": {
+                    "var": "after.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.reserve.after.reserved",
+          "name": "after.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.reserve.after.open",
+          "name": "after.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "stock.reserve.ensures.0",
+          "text": "after.reserved == shelf.reserved + units",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.reserved"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "shelf.reserved"
+                  },
+                  "rhs": {
+                    "var": "units"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "stock.reserve.ensures.1",
+          "text": "after.on_hand == shelf.on_hand && after.open == shelf.open",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.on_hand"
+                  },
+                  "rhs": {
+                    "var": "shelf.on_hand"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.open"
+                  },
+                  "rhs": {
+                    "var": "shelf.open"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "stock.reserve.error.Closed",
+          "name": "Closed",
+          "when": {
+            "id": "stock.reserve.error.Closed",
+            "text": "!shelf.open",
+            "term": {
+              "un": {
+                "op": "!",
+                "arg": {
+                  "var": "shelf.open"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "stock.reserve.error.OutOfStock",
+          "name": "OutOfStock",
+          "when": {
+            "id": "stock.reserve.error.OutOfStock",
+            "text": "shelf.on_hand - shelf.reserved < units",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "bin": {
+                    "op": "-",
+                    "lhs": {
+                      "var": "shelf.on_hand"
+                    },
+                    "rhs": {
+                      "var": "shelf.reserved"
+                    }
+                  }
+                },
+                "rhs": {
+                  "var": "units"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "stock.release",
+      "name": "release",
+      "inputs": [
+        {
+          "id": "stock.release.shelf.on_hand",
+          "name": "shelf.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.release.shelf.invariant.0",
+              "text": "shelf.reserved <= shelf.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "shelf.reserved"
+                  },
+                  "rhs": {
+                    "var": "shelf.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.release.shelf.reserved",
+          "name": "shelf.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.release.shelf.open",
+          "name": "shelf.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        },
+        {
+          "id": "stock.release.units",
+          "name": "units",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stock.release.after.on_hand",
+          "name": "after.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.release.after.invariant.0",
+              "text": "after.reserved <= after.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.reserved"
+                  },
+                  "rhs": {
+                    "var": "after.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.release.after.reserved",
+          "name": "after.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.release.after.open",
+          "name": "after.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "stock.release.requires.0",
+          "text": "units <= shelf.reserved",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "units"
+              },
+              "rhs": {
+                "var": "shelf.reserved"
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "stock.release.ensures.0",
+          "text": "after.reserved == shelf.reserved - units",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.reserved"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "shelf.reserved"
+                  },
+                  "rhs": {
+                    "var": "units"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "stock.release.ensures.1",
+          "text": "after.on_hand == shelf.on_hand && after.open == shelf.open",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.on_hand"
+                  },
+                  "rhs": {
+                    "var": "shelf.on_hand"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.open"
+                  },
+                  "rhs": {
+                    "var": "shelf.open"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "stock.reserve_pair",
+      "name": "reserve_pair",
+      "inputs": [
+        {
+          "id": "stock.reserve_pair.first.on_hand",
+          "name": "first.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve_pair.first.invariant.0",
+              "text": "first.reserved <= first.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "first.reserved"
+                  },
+                  "rhs": {
+                    "var": "first.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "first",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.first.reserved",
+          "name": "first.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "first",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.first.open",
+          "name": "first.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "first",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.second.on_hand",
+          "name": "second.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve_pair.second.invariant.0",
+              "text": "second.reserved <= second.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "second.reserved"
+                  },
+                  "rhs": {
+                    "var": "second.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "second",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.second.reserved",
+          "name": "second.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "second",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.second.open",
+          "name": "second.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "second",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.units",
+          "name": "units",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve_pair.units.where.0",
+              "text": "units > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "units"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stock.reserve_pair.a.on_hand",
+          "name": "a.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve_pair.a.invariant.0",
+              "text": "a.reserved <= a.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "a.reserved"
+                  },
+                  "rhs": {
+                    "var": "a.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "a",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.a.reserved",
+          "name": "a.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "a",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.a.open",
+          "name": "a.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "a",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.b.on_hand",
+          "name": "b.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.reserve_pair.b.invariant.0",
+              "text": "b.reserved <= b.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "b.reserved"
+                  },
+                  "rhs": {
+                    "var": "b.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "b",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.b.reserved",
+          "name": "b.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "b",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.reserve_pair.b.open",
+          "name": "b.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "b",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        }
+      ],
+      "uses": [
+        {
+          "id": "stock.reserve",
+          "name": "reserve",
+          "inputs": [
+            {
+              "id": "stock.reserve.shelf.on_hand",
+              "name": "shelf.on_hand",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "stock.reserve.shelf.invariant.0",
+                  "text": "shelf.reserved <= shelf.on_hand",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "shelf.reserved"
+                      },
+                      "rhs": {
+                        "var": "shelf.on_hand"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "shelf",
+                "entity": "stock.Shelf",
+                "field": "on_hand"
+              }
+            },
+            {
+              "id": "stock.reserve.shelf.reserved",
+              "name": "shelf.reserved",
+              "type": "u32",
+              "refinements": [],
+              "part": {
+                "slot": "shelf",
+                "entity": "stock.Shelf",
+                "field": "reserved"
+              }
+            },
+            {
+              "id": "stock.reserve.shelf.open",
+              "name": "shelf.open",
+              "type": "bool",
+              "refinements": [],
+              "part": {
+                "slot": "shelf",
+                "entity": "stock.Shelf",
+                "field": "open"
+              }
+            },
+            {
+              "id": "stock.reserve.units",
+              "name": "units",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "stock.reserve.units.where.0",
+                  "text": "units > 0",
+                  "term": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "units"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "stock.reserve.after.on_hand",
+              "name": "after.on_hand",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "stock.reserve.after.invariant.0",
+                  "text": "after.reserved <= after.on_hand",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.reserved"
+                      },
+                      "rhs": {
+                        "var": "after.on_hand"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "stock.Shelf",
+                "field": "on_hand"
+              }
+            },
+            {
+              "id": "stock.reserve.after.reserved",
+              "name": "after.reserved",
+              "type": "u32",
+              "refinements": [],
+              "part": {
+                "slot": "after",
+                "entity": "stock.Shelf",
+                "field": "reserved"
+              }
+            },
+            {
+              "id": "stock.reserve.after.open",
+              "name": "after.open",
+              "type": "bool",
+              "refinements": [],
+              "part": {
+                "slot": "after",
+                "entity": "stock.Shelf",
+                "field": "open"
+              }
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "stock.reserve.ensures.0",
+              "text": "after.reserved == shelf.reserved + units",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.reserved"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "shelf.reserved"
+                      },
+                      "rhs": {
+                        "var": "units"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "stock.reserve.ensures.1",
+              "text": "after.on_hand == shelf.on_hand && after.open == shelf.open",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.on_hand"
+                      },
+                      "rhs": {
+                        "var": "shelf.on_hand"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.open"
+                      },
+                      "rhs": {
+                        "var": "shelf.open"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": [
+            {
+              "id": "stock.reserve.error.Closed",
+              "name": "Closed",
+              "when": {
+                "id": "stock.reserve.error.Closed",
+                "text": "!shelf.open",
+                "term": {
+                  "un": {
+                    "op": "!",
+                    "arg": {
+                      "var": "shelf.open"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "stock.reserve.error.OutOfStock",
+              "name": "OutOfStock",
+              "when": {
+                "id": "stock.reserve.error.OutOfStock",
+                "text": "shelf.on_hand - shelf.reserved < units",
+                "term": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "bin": {
+                        "op": "-",
+                        "lhs": {
+                          "var": "shelf.on_hand"
+                        },
+                        "rhs": {
+                          "var": "shelf.reserved"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "var": "units"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "stock.release",
+          "name": "release",
+          "inputs": [
+            {
+              "id": "stock.release.shelf.on_hand",
+              "name": "shelf.on_hand",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "stock.release.shelf.invariant.0",
+                  "text": "shelf.reserved <= shelf.on_hand",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "shelf.reserved"
+                      },
+                      "rhs": {
+                        "var": "shelf.on_hand"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "shelf",
+                "entity": "stock.Shelf",
+                "field": "on_hand"
+              }
+            },
+            {
+              "id": "stock.release.shelf.reserved",
+              "name": "shelf.reserved",
+              "type": "u32",
+              "refinements": [],
+              "part": {
+                "slot": "shelf",
+                "entity": "stock.Shelf",
+                "field": "reserved"
+              }
+            },
+            {
+              "id": "stock.release.shelf.open",
+              "name": "shelf.open",
+              "type": "bool",
+              "refinements": [],
+              "part": {
+                "slot": "shelf",
+                "entity": "stock.Shelf",
+                "field": "open"
+              }
+            },
+            {
+              "id": "stock.release.units",
+              "name": "units",
+              "type": "u32",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "stock.release.after.on_hand",
+              "name": "after.on_hand",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "stock.release.after.invariant.0",
+                  "text": "after.reserved <= after.on_hand",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.reserved"
+                      },
+                      "rhs": {
+                        "var": "after.on_hand"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "stock.Shelf",
+                "field": "on_hand"
+              }
+            },
+            {
+              "id": "stock.release.after.reserved",
+              "name": "after.reserved",
+              "type": "u32",
+              "refinements": [],
+              "part": {
+                "slot": "after",
+                "entity": "stock.Shelf",
+                "field": "reserved"
+              }
+            },
+            {
+              "id": "stock.release.after.open",
+              "name": "after.open",
+              "type": "bool",
+              "refinements": [],
+              "part": {
+                "slot": "after",
+                "entity": "stock.Shelf",
+                "field": "open"
+              }
+            }
+          ],
+          "uses": [],
+          "requires": [
+            {
+              "id": "stock.release.requires.0",
+              "text": "units <= shelf.reserved",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "units"
+                  },
+                  "rhs": {
+                    "var": "shelf.reserved"
+                  }
+                }
+              }
+            }
+          ],
+          "ensures": [
+            {
+              "id": "stock.release.ensures.0",
+              "text": "after.reserved == shelf.reserved - units",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.reserved"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "shelf.reserved"
+                      },
+                      "rhs": {
+                        "var": "units"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "stock.release.ensures.1",
+              "text": "after.on_hand == shelf.on_hand && after.open == shelf.open",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.on_hand"
+                      },
+                      "rhs": {
+                        "var": "shelf.on_hand"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.open"
+                      },
+                      "rhs": {
+                        "var": "shelf.open"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "stock.reserve_pair.ensures.0",
+          "text": "a.reserved == first.reserved + units && b.reserved == second.reserved + units",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "a.reserved"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "first.reserved"
+                      },
+                      "rhs": {
+                        "var": "units"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "b.reserved"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "second.reserved"
+                      },
+                      "rhs": {
+                        "var": "units"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "stock.reserve_pair.error.Closed",
+          "name": "Closed",
+          "when": {
+            "id": "stock.reserve_pair.error.Closed",
+            "text": "!first.open || !second.open",
+            "term": {
+              "bin": {
+                "op": "||",
+                "lhs": {
+                  "un": {
+                    "op": "!",
+                    "arg": {
+                      "var": "first.open"
+                    }
+                  }
+                },
+                "rhs": {
+                  "un": {
+                    "op": "!",
+                    "arg": {
+                      "var": "second.open"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "stock.reserve_pair.error.OutOfStock",
+          "name": "OutOfStock",
+          "when": {
+            "id": "stock.reserve_pair.error.OutOfStock",
+            "text": "first.on_hand - first.reserved < units || second.on_hand - second.reserved < units",
+            "term": {
+              "bin": {
+                "op": "||",
+                "lhs": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "bin": {
+                        "op": "-",
+                        "lhs": {
+                          "var": "first.on_hand"
+                        },
+                        "rhs": {
+                          "var": "first.reserved"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "var": "units"
+                    }
+                  }
+                },
+                "rhs": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "bin": {
+                        "op": "-",
+                        "lhs": {
+                          "var": "second.on_hand"
+                        },
+                        "rhs": {
+                          "var": "second.reserved"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "var": "units"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "stock.restock",
+      "name": "restock",
+      "inputs": [
+        {
+          "id": "stock.restock.shelf.on_hand",
+          "name": "shelf.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.restock.shelf.invariant.0",
+              "text": "shelf.reserved <= shelf.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "shelf.reserved"
+                  },
+                  "rhs": {
+                    "var": "shelf.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.restock.shelf.reserved",
+          "name": "shelf.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.restock.shelf.open",
+          "name": "shelf.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "shelf",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        },
+        {
+          "id": "stock.restock.target",
+          "name": "target",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "stock.restock.crate_size",
+          "name": "crate_size",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.restock.crate_size.where.0",
+              "text": "crate_size > 0 && crate_size <= 1000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "crate_size"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "crate_size"
+                      },
+                      "rhs": {
+                        "int": 1000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stock.restock.after.on_hand",
+          "name": "after.on_hand",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "stock.restock.after.invariant.0",
+              "text": "after.reserved <= after.on_hand",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.reserved"
+                  },
+                  "rhs": {
+                    "var": "after.on_hand"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "on_hand"
+          }
+        },
+        {
+          "id": "stock.restock.after.reserved",
+          "name": "after.reserved",
+          "type": "u32",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "reserved"
+          }
+        },
+        {
+          "id": "stock.restock.after.open",
+          "name": "after.open",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "stock.Shelf",
+            "field": "open"
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "stock.restock.requires.0",
+          "text": "target <= 1000000 && shelf.on_hand <= 1000000",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "target"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "shelf.on_hand"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "stock.restock.ensures.0",
+          "text": "after.on_hand >= target && after.on_hand >= shelf.on_hand",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "after.on_hand"
+                  },
+                  "rhs": {
+                    "var": "target"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "after.on_hand"
+                  },
+                  "rhs": {
+                    "var": "shelf.on_hand"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "stock.restock.ensures.1",
+          "text": "after.on_hand < target + crate_size || after.on_hand == shelf.on_hand",
+          "term": {
+            "bin": {
+              "op": "||",
+              "lhs": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "after.on_hand"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "target"
+                      },
+                      "rhs": {
+                        "var": "crate_size"
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.on_hand"
+                  },
+                  "rhs": {
+                    "var": "shelf.on_hand"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "stock.restock.ensures.2",
+          "text": "after.reserved == shelf.reserved && after.open == shelf.open",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.reserved"
+                  },
+                  "rhs": {
+                    "var": "shelf.reserved"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.open"
+                  },
+                  "rhs": {
+                    "var": "shelf.open"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

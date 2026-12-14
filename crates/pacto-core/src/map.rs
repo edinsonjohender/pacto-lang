@@ -37,6 +37,7 @@ pub fn to_json(name: &str, project: &Project, state: &Status) -> Value {
             "file": unit.path,
             "shared": unit.shared,
             "types": unit.types,
+            "entities": unit.module.entities,
             "operations": unit.module.ops.iter().map(|op| op_json(project, state, op)).collect::<Vec<_>>(),
         })
     };
@@ -68,6 +69,13 @@ pub fn to_text(name: &str, project: &Project, state: &Status) -> String {
         for info in &unit.types {
             let refinement = info.refinement.as_ref().map(|text| format!(" where {text}")).unwrap_or_default();
             text.push_str(&format!("  type {} = {}{refinement}\n", info.name, info.base.name()));
+        }
+        for entity in &unit.module.entities {
+            let fields: Vec<String> = entity.fields.iter().map(|field| format!("{}: {}", field.name, field.ty.name())).collect();
+            text.push_str(&format!("  entity {} {{ {} }}\n", entity.name, fields.join(", ")));
+            for clause in entity.fields.iter().flat_map(|field| &field.refinements).chain(&entity.invariants) {
+                text.push_str(&format!("      invariant: {}\n", clause.text));
+            }
         }
         for op in &unit.module.ops {
             text.push_str(&op_text(project, state, op));

@@ -1,6 +1,7 @@
 //! Golden tests: what the core produces for every example, compared with files under `tests/golden`.
 //!
-//! A change in the AST, the IR, a diagnostic, a prompt or a proof script shows up as a diff to review.
+//! A change in the IR, a diagnostic, a prompt or a proof script shows up as a diff to review.
+//! The syntax tree is not pinned: it changed with every new field and never told anything the IR did not.
 //! Run with `PACTO_BLESS=1` to accept the new output.
 
 // Tests read the examples from disk; the crate itself may not.
@@ -38,15 +39,6 @@ fn golden(kind: &str, name: &str, actual: &str) -> Option<String> {
 
 fn settle(kind: &str, differing: Vec<String>) {
     assert!(differing.is_empty(), "{kind} changed for {differing:?}; review the diff and run with PACTO_BLESS=1");
-}
-
-#[test]
-fn ast_of_every_valid_example() {
-    let differing = examples("specs/valid").into_iter().filter_map(|(stem, text)| {
-        let file = pacto_core::parser::parse(&text).unwrap();
-        golden("ast", &format!("{stem}.txt"), &format!("{file:#?}\n"))
-    });
-    settle("AST", differing.collect());
 }
 
 #[test]

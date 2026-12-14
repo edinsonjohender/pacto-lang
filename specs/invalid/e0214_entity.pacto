@@ -1,0 +1,10 @@
+module accounts
+
+entity Account
+  balance: u64
+  limit: u64
+  invariant: balance <= limit
+
+// Entities are compared field by field, never whole.
+op keep(account: Account) -> (after: Account)
+  ensures: after == account

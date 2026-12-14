@@ -71,6 +71,7 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("E0210", "duplicate module", "Two files declare the same module. Module names are unique across the project."),
     ("E0211", "error declared outside the catalog", "`error Name` declarations live only under `contracts/errors`, so the project has a single list of errors."),
     ("E0213", "duplicate of a shared definition", "A type or an operation repeats one that already exists under `contracts/shared`. Use the shared one instead of declaring it again."),
+    ("E0214", "invalid use of an entity", "An entity is a record: a contract names its fields (`account.balance`), a field is an integer or a boolean, and a condition on an entity goes in an invariant or in `requires`."),
     ("E0412", "forbidden dependency", "The implementation calls something its contract does not list under `uses`. Dependencies are declared by the human, not chosen by the generator."),
     ("E0501", "contradictory contracts", "The refined types and the `requires` clauses cannot hold together: the operation admits no input."),
     ("E0502", "possible division by zero in a contract", "A contract divides by something that may be zero. Add a condition that rules it out before dividing."),

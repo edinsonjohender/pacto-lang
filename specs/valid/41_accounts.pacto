@@ -1,0 +1,26 @@
+module accounts
+
+// State is a value: an operation takes an account and returns the account after it.
+entity Account
+  balance: u64
+  limit: u64 where value <= 1_000_000_000
+  invariant: balance <= limit
+
+op deposit(account: Account, amount: u64 where value > 0) -> (after: Account)
+  ensures: after.balance == account.balance + amount
+  ensures: after.limit == account.limit
+  error: LimitExceeded when account.balance + amount > account.limit
+
+op withdraw(account: Account, amount: u64 where value > 0) -> (after: Account)
+  ensures: after.balance == account.balance - amount
+  ensures: after.limit == account.limit
+  error: InsufficientBalance when account.balance < amount
+
+// Nothing is created or lost: what leaves one account enters the other.
+op transfer(source: Account, target: Account, amount: u64 where value > 0) -> (from: Account, to: Account)
+  uses: withdraw, deposit
+  ensures: from.balance + to.balance == source.balance + target.balance
+  ensures: from.balance == source.balance - amount
+  ensures: from.limit == source.limit && to.limit == target.limit
+  error: InsufficientBalance when source.balance < amount
+  error: LimitExceeded when target.balance + amount > target.limit

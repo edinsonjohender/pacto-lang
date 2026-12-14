@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 enum Ty {
     Int,
     Bool,
+    /// A parameter that is an entity: only its fields have values.
+    Entity,
 }
 
 impl Ty {
@@ -21,10 +23,10 @@ impl Ty {
     }
 
     fn name(&self) -> &'static str {
-        if *self == Ty::Bool {
-            "boolean"
-        } else {
-            "integer"
+        match self {
+            Ty::Bool => "boolean",
+            Ty::Int => "integer",
+            Ty::Entity => "an entity (name one of its fields)",
         }
     }
 }
@@ -55,6 +57,7 @@ pub fn check(file: &File) -> Vec<Diagnostic> {
 pub fn check_in(file: &File, world: &World) -> Vec<Diagnostic> {
     let mut checker = Checker { file, world, catalog: world.catalog(), errors: Vec::new() };
     checker.declare_types(file);
+    checker.declare_entities(file);
     checker.unique(file.ops.iter().map(|op| &op.name), "operation");
     checker.unique(file.errors.iter(), "error");
     for op in &file.ops {
@@ -88,7 +91,7 @@ impl<'a> Checker<'a> {
     }
 
     fn declare_types(&mut self, file: &'a File) {
-        self.unique(file.types.iter().map(|def| &def.name), "type");
+        self.unique(file.types.iter().map(|def| &def.name).chain(file.entities.iter().map(|def| &def.name)), "type");
         for def in &file.types {
             if Base::parse(&def.name.text).is_some() {
                 let detail = format!("`{}` is a base type and cannot be redefined", def.name.text);
@@ -104,6 +107,49 @@ impl<'a> Checker<'a> {
         let outputs = BTreeMap::new();
         let scope = Scope { inputs, outputs: &outputs, outputs_visible: false, value: Some(Ty::of(base)) };
         self.expect(expr, Ty::Bool, &scope);
+    }
+
+    fn declare_entities(&mut self, file: &'a File) {
+        for def in &file.entities {
+            self.unique(def.fields.iter().map(|field| &field.name), "field");
+            if let Some(reserved) = def.fields.iter().find(|field| field.name.text == "new") {
+                let detail = "`new` is reserved: it is the name of the generated constructor";
+                self.errors.push(Diagnostic::new("E0202", detail).at(reserved.name.span));
+            }
+            let fields = self.params(&def.fields);
+            if let Some(nested) = def.fields.iter().find(|field| fields.get(&field.name.text) == Some(&Some(Ty::Entity))) {
+                let detail = format!("field `{}` is an entity; fields are integers or booleans", nested.name.text);
+                self.errors.push(Diagnostic::new("E0214", detail).at(nested.ty.span));
+            }
+            let outputs = BTreeMap::new();
+            let scope = Scope { inputs: &fields, outputs: &outputs, outputs_visible: false, value: None };
+            for invariant in &def.invariants {
+                self.expect(invariant, Ty::Bool, &scope);
+            }
+        }
+    }
+
+    /// The type of a field, looked up where its entity is declared. Its errors are reported there.
+    fn field_ty(&self, home: &File, field: &Param) -> Option<Ty> {
+        match &field.ty.name {
+            TypeName::Base(base) => Some(Ty::of(*base)),
+            TypeName::Alias(alias) => self.world.type_def(home, alias).map(|(_, def)| Ty::of(def.base)),
+        }
+    }
+
+    /// Declares `name.field` for every field if the parameter is an entity.
+    fn entity_param(&mut self, param: &Param, scope: &mut BTreeMap<String, Option<Ty>>) -> bool {
+        let TypeName::Alias(alias) = &param.ty.name else { return false };
+        let Some((home, entity)) = self.world.entity(self.file, alias) else { return false };
+        if param.ty.refinement.is_some() {
+            let detail = "`where` cannot refine an entity; state the condition with `requires` or as an invariant";
+            self.errors.push(Diagnostic::new("E0214", detail).at(param.ty.span));
+        }
+        scope.insert(param.name.text.clone(), Some(Ty::Entity));
+        for field in &entity.fields {
+            scope.insert(format!("{}.{}", param.name.text, field.name.text), self.field_ty(home, field));
+        }
+        true
     }
 
     fn base_of(&mut self, ty: &TypeRef) -> Option<Base> {
@@ -123,6 +169,9 @@ impl<'a> Checker<'a> {
     fn params(&mut self, params: &[Param]) -> BTreeMap<String, Option<Ty>> {
         let mut scope = BTreeMap::new();
         for param in params {
+            if self.entity_param(param, &mut scope) {
+                continue;
+            }
             // A parameter of unknown type enters untyped: it already has its error.
             let base = self.base_of(&param.ty);
             if let Some(base) = base {
@@ -234,7 +283,10 @@ impl<'a> Checker<'a> {
         let left = self.infer(lhs, scope);
         let right = self.infer(rhs, scope);
         if let (Some(left), Some(right)) = (left, right) {
-            if left != right {
+            if left == Ty::Entity && right == Ty::Entity {
+                let detail = "entities are compared field by field";
+                self.errors.push(Diagnostic::new("E0214", detail).at(rhs.span));
+            } else if left != right {
                 let detail = format!("comparing {} with {}", left.name(), right.name());
                 self.errors.push(Diagnostic::new("E0203", detail).at(rhs.span));
             }

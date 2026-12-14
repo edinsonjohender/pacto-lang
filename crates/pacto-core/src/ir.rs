@@ -11,7 +11,51 @@ use serde::Serialize;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Module {
     pub id: String,
+    /// The entities the module declares. Absent from the serialized form when there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub entities: Vec<Entity>,
     pub ops: Vec<Operation>,
+}
+
+/// A record type: its fields, with the conditions of their types, and its invariants over the field names.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Entity {
+    pub id: String,
+    pub name: String,
+    pub fields: Vec<Var>,
+    pub invariants: Vec<Clause>,
+}
+
+/// Says that a variable is one field of a parameter that is an entity.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Part {
+    /// The parameter, as the signature names it.
+    pub slot: String,
+    /// The entity, as `module.Name`.
+    pub entity: String,
+    pub field: String,
+}
+
+/// One parameter of the Rust signature: a scalar, or an entity whose fields are separate variables.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Slot<'a> {
+    pub name: &'a str,
+    /// `module.Name` if the parameter is an entity.
+    pub entity: Option<&'a str>,
+    pub vars: Vec<&'a Var>,
+}
+
+/// Groups the variables of an operation into the parameters of its signature.
+pub fn slots(vars: &[Var]) -> Vec<Slot<'_>> {
+    let mut slots: Vec<Slot> = Vec::new();
+    for var in vars {
+        match (&var.part, slots.last_mut()) {
+            (Some(part), Some(last)) if last.entity.is_some() && last.name == part.slot => last.vars.push(var),
+            (Some(part), _) => slots.push(Slot { name: &part.slot, entity: Some(&part.entity), vars: vec![var] }),
+            (None, _) => slots.push(Slot { name: &var.name, entity: None, vars: vec![var] }),
+        }
+    }
+    slots
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -36,7 +80,10 @@ pub struct Var {
     #[serde(rename = "type")]
     pub ty: Base,
     /// Conditions of the refined type, with `value` already replaced by the name.
+    /// The first field of an entity also carries the entity's invariants.
     pub refinements: Vec<Clause>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<Part>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -172,9 +219,9 @@ pub fn refinement_text(expr: &ast::Expr) -> String {
     term(expr, "value").text()
 }
 
-fn var(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Var {
-    let name = &param.name.text;
-    let id = format!("{op_id}.{name}");
+/// A scalar variable. `name` is what contracts call it; its id hangs from `parent`.
+fn scalar(world: &World, file: &ast::File, parent: &str, param: &ast::Param, name: &str) -> Var {
+    let id = format!("{parent}.{}", param.name.text);
     let alias = match &param.ty.name {
         ast::TypeName::Alias(alias) => world.type_def(file, alias).map(|(_, def)| def),
         ast::TypeName::Base(_) => None,
@@ -186,7 +233,52 @@ fn var(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Var 
     };
     let conditions = alias.and_then(|def| def.refinement.as_ref()).into_iter().chain(&param.ty.refinement);
     let refinements = conditions.enumerate().map(|(i, expr)| clause(format!("{id}.where.{i}"), expr, name)).collect();
-    Var { id, name: name.clone(), ty, refinements }
+    Var { id, name: name.to_string(), ty, refinements, part: None }
+}
+
+/// An invariant, with its field names replaced by what `rename` says.
+fn invariants(prefix: &str, entity: &ast::EntityDef, rename: &dyn Fn(&str) -> String) -> Vec<Clause> {
+    let is_field = |name: &str| entity.fields.iter().any(|field| field.name.text == name);
+    let place = |name: &str| if is_field(name) { rename(name) } else { name.to_string() };
+    let lowered = entity.invariants.iter().enumerate().map(|(i, expr)| {
+        let written = clause(format!("{prefix}.invariant.{i}"), expr, "");
+        let term = written.term.rename(&place);
+        Clause { text: term.text(), term, ..written }
+    });
+    lowered.collect()
+}
+
+/// A parameter that is an entity: one variable per field, named `slot.field`, and the invariants over them.
+fn entity_vars(world: &World, home: &ast::File, entity: &ast::EntityDef, op_id: &str, slot: &str) -> Vec<Var> {
+    let dotted = |field: &str| format!("{slot}.{field}");
+    let parent = format!("{op_id}.{slot}");
+    let entity_id = format!("{}.{}", home.module.text, entity.name.text);
+    let mut vars: Vec<Var> = Vec::new();
+    for field in &entity.fields {
+        let part = Part { slot: slot.to_string(), entity: entity_id.clone(), field: field.name.text.clone() };
+        vars.push(Var { part: Some(part), ..scalar(world, home, &parent, field, &dotted(&field.name.text)) });
+    }
+    vars[0].refinements.extend(invariants(&parent, entity, &dotted));
+    vars
+}
+
+/// The variables a parameter stands for: itself, or the fields of its entity.
+fn vars(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Vec<Var> {
+    let entity = match &param.ty.name {
+        ast::TypeName::Alias(alias) => world.entity(file, alias),
+        ast::TypeName::Base(_) => None,
+    };
+    match entity {
+        Some((home, entity)) => entity_vars(world, home, entity, op_id, &param.name.text),
+        None => vec![scalar(world, file, op_id, param, &param.name.text)],
+    }
+}
+
+fn entity(world: &World, file: &ast::File, def: &ast::EntityDef) -> Entity {
+    let id = format!("{}.{}", file.module.text, def.name.text);
+    let fields = def.fields.iter().map(|field| scalar(world, file, &id, field, &field.name.text)).collect();
+    let invariants = invariants(&id, def, &|name| name.to_string());
+    Entity { name: def.name.text.clone(), fields, invariants, id }
 }
 
 /// The checker guarantees every used operation exists and that there are no cycles.
@@ -207,8 +299,8 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
         .collect();
     Operation {
         name: op.name.text.clone(),
-        inputs: op.inputs.iter().map(|p| var(world, file, &id, p)).collect(),
-        outputs: op.outputs.iter().map(|p| var(world, file, &id, p)).collect(),
+        inputs: op.inputs.iter().flat_map(|p| vars(world, file, &id, p)).collect(),
+        outputs: op.outputs.iter().flat_map(|p| vars(world, file, &id, p)).collect(),
         uses: used(world, file, op),
         requires: clauses(&format!("{id}.requires"), &op.requires),
         ensures: clauses(&format!("{id}.ensures"), &op.ensures),
@@ -231,5 +323,6 @@ pub fn lower(file: &ast::File) -> Module {
 /// Lowers an already checked file of a project: aliases and dependencies may come from other modules.
 pub fn lower_in(file: &ast::File, world: &World) -> Module {
     let ops = file.ops.iter().map(|op| operation(world, file, op)).collect();
-    Module { id: file.module.text.clone(), ops }
+    let entities = file.entities.iter().map(|def| entity(world, file, def)).collect();
+    Module { id: file.module.text.clone(), entities, ops }
 }

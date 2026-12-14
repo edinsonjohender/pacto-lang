@@ -1,6 +1,6 @@
 # Core grammar (MVP)
 
-Covers pure functions: refined types, operations and contracts. No effects, entities, capabilities or budgets.
+Covers pure functions: refined types, entities with invariants, operations and contracts. No effects, capabilities or budgets.
 
 ## Lexical structure
 
@@ -15,12 +15,16 @@ Covers pure functions: refined types, operations and contracts. No effects, enti
 
 ```
 file       := "module" IDENT item*
-item       := type | op | error_decl
+item       := type | entity | op | error_decl
 name       := IDENT ("." IDENT)?               // `Amount`, or `money.Amount` from another module
 
 type       := "type" IDENT "=" BASE ("where" expr)?
 type_ref   := (BASE | name) ("where" expr)?
 error_decl := "error" IDENT                    // an entry of the project's error catalog
+
+entity     := "entity" IDENT field+ invariant*
+field      := IDENT ":" type_ref               // an integer or a boolean, never another entity
+invariant  := "invariant" ":" expr             // over the field names
 
 op         := "op" IDENT "(" params? ")" "->" "(" params ")" clause*
 params     := param ("," param)*
@@ -40,7 +44,8 @@ cmp        := sum (("==" | "!=" | "<" | "<=" | ">" | ">=") sum)?
 sum        := prod (("+" | "-") prod)*
 prod       := unary (("*" | "/" | "%") unary)*
 unary      := ("!" | "-") unary | atom
-atom       := INTEGER | "true" | "false" | "value" | IDENT | "(" expr ")"
+atom       := INTEGER | "true" | "false" | "value" | IDENT ("." IDENT)? | "(" expr ")"
+                                               // `account.balance`: a field of a parameter that is an entity
 ```
 
 ## Canonical form
@@ -56,6 +61,13 @@ atom       := INTEGER | "true" | "false" | "value" | IDENT | "(" expr ")"
 **Division.** `/` and `%` truncate toward zero, as in Rust. A divisor that may be zero in a contract is error `E0502`.
 
 **Refined types.** `type Amount = u64 where value > 0` is `u64` plus a condition. On an input, the condition is an assumption for the implementation and an obligation for the caller. On an output, it is an obligation for the implementation.
+
+**Entities.** An entity is a record: named fields and conditions that hold for every value of it. State is a value: an operation that changes an account takes the account before and returns the account after, and its contract relates the two (`after.balance == account.balance - amount`). There is no mutation, no identity and no storage.
+
+- A parameter whose type is an entity stands for one variable per field, named `parameter.field`. A contract always names fields; an entity as a whole cannot be compared or computed with (`E0214`).
+- The conditions of an entity are the `where` of each field and its `invariant` lines. On an input they are assumed. On an output they must be proved, together with `ensures`.
+- An entity cannot be refined with `where` at the point of use; say it with `requires`.
+- Fields are integers or booleans. Entities do not nest.
 
 **`uses`.** The operations of the module the implementation may call. Calling anything else is error `E0412`. The caller is verified against the contract of the callee and nothing else: it must prove the callee's `requires` and input refinements at every call (`E0524`), and may assume its `ensures`. Recursion, direct or indirect, is error `E0207`.
 
@@ -119,6 +131,11 @@ Annotations are contract expressions (mathematical integers) over the inputs and
 | `op f(a: u64) -> (q: u64, r: u64)` | `fn f(a: u64) -> (u64, u64)` |
 | operation with `error` clauses | `fn f(..) -> Result<T, FError>`, with a generated `enum FError` |
 | `type Amount = u64 where ...` | `u64`; the refinement lives only in the verifier |
+| `entity Account` with fields | `struct Account`, `Copy`; a parameter of that type is passed by value |
+
+In a project, the fields of the generated struct are private to the generated crate. Code outside it reads them through one method per field and builds a value only through `Account::new(..) -> Option<Account>`, which evaluates the conditions of the entity at run time. The proof covers the generated code; the constructor covers the values that code receives from outside.
+
+A body reads a field as `account.balance`, builds a value with `Account { balance: .., ..account }`, and may assign to a field of a `let mut` record. A record can be the value of an `if`, a `match` or a block. It has no methods.
 
 The error enum is named after the operation in PascalCase followed by `Error`.
 
@@ -131,6 +148,10 @@ payments                       module
 payments.fee                   operation
 payments.fee.amount            parameter
 payments.fee.amount.where.0    first refinement of the parameter
+accounts.Account               entity
+accounts.Account.invariant.0   first invariant of the entity
+accounts.debit.account.balance field of a parameter that is an entity
+accounts.debit.account.invariant.0   the invariant, as it applies to that parameter
 payments.fee.requires.0        first `requires` clause
 payments.fee.ensures.1         second `ensures` clause
 payments.debit.error.InsufficientBalance

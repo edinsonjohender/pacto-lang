@@ -21,8 +21,8 @@ fn rustc(op: &Operation, source: &str) -> Option<Diagnostic> {
         return failed(format!("could not create {}: {error}", dir.display()));
     }
     let file = dir.join("check.rs");
-    let stubs = rustgen::stubs(op);
-    let code = format!("#![forbid(unsafe_code)]\n{stubs}{}", rustgen::function(op, source));
+
+    let code = rustgen::isolated(op, source);
     let output = std::fs::write(&file, code).and_then(|_| {
         Command::new("rustc")
             .args([

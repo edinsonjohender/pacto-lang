@@ -84,7 +84,7 @@ fn manifest(workspace: &Workspace) -> String {
 }
 
 /// Every generated file, by path from the project root.
-fn files(workspace: &Workspace, bodies: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+pub(crate) fn files(workspace: &Workspace, bodies: &BTreeMap<String, String>) -> BTreeMap<String, String> {
     let catalog = &workspace.project.errors;
     let mut files = BTreeMap::new();
     let mut modules: Vec<String> = Vec::new();
@@ -92,12 +92,17 @@ fn files(workspace: &Workspace, bodies: &BTreeMap<String, String>) -> BTreeMap<S
         modules.push("errors".to_string());
         files.insert(module_file("errors"), rustgen::errors_module(catalog));
     }
-    for unit in workspace.project.units.iter().filter(|unit| !unit.module.ops.is_empty()) {
+    let units = &workspace.project.units;
+    let guarded = units.iter().any(|unit| !unit.module.entities.is_empty());
+    if guarded {
+        files.insert(module_file("guard"), pacto_core::guard::RUNTIME.to_string());
+    }
+    for unit in units.iter().filter(|unit| !unit.module.ops.is_empty() || !unit.module.entities.is_empty()) {
         let chosen: Vec<String> = unit.module.ops.iter().map(|op| bodies[&op.id].clone()).collect();
         modules.push(unit.module.id.clone());
         files.insert(module_file(&unit.module.id), rustgen::crate_module(&unit.module, &chosen, catalog));
     }
-    files.insert("impl/src/lib.rs".to_string(), rustgen::crate_root(&modules));
+    files.insert("impl/src/lib.rs".to_string(), rustgen::crate_root(&modules, guarded));
     files.insert("impl/Cargo.toml".to_string(), manifest(workspace));
     files
 }

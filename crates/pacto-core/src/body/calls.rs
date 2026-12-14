@@ -11,7 +11,8 @@ pub(super) struct Called<'a> {
     pub(super) ok: String,
     /// Condition under which the callee returns each of its errors.
     pub(super) errors: Vec<(String, String)>,
-    pub(super) outputs: Vec<(String, Value)>,
+    /// What the callee returns, one record per declared output.
+    pub(super) outputs: Vec<Fields>,
 }
 
 /// One arm of a `match` on a call.
@@ -22,7 +23,7 @@ pub(super) struct Arm<'e> {
 }
 
 /// Names the outputs of a call the way a pattern such as `x`, `(a, b)` or `_` asks.
-pub(super) fn bind_pattern(pattern: &syn::Pat, outputs: &[(String, Value)]) -> Res<Vec<(String, Value)>> {
+pub(super) fn bind_pattern(pattern: &syn::Pat, outputs: &[Fields]) -> Res<Vec<(String, Value)>> {
     let unsupported = || outside(format!("pattern `{}` for {} outputs", show(pattern), outputs.len()));
     let elems: Vec<&syn::Pat> = match pattern {
         syn::Pat::Wild(_) => return Ok(Vec::new()),
@@ -32,20 +33,20 @@ pub(super) fn bind_pattern(pattern: &syn::Pat, outputs: &[(String, Value)]) -> R
     if elems.len() != outputs.len() {
         return Err(unsupported());
     }
-    let mut bindings = Vec::new();
-    for (elem, (_, value)) in elems.into_iter().zip(outputs) {
+    let mut bound = State { env: Vec::new(), alive: Vec::new() };
+    for (elem, fields) in elems.into_iter().zip(outputs) {
         match elem {
-            syn::Pat::Ident(ident) => bindings.push((ident.ident.to_string(), value.clone())),
+            syn::Pat::Ident(ident) => bind_record(&ident.ident.to_string(), fields.clone(), &mut bound),
             syn::Pat::Wild(_) => {}
             _ => return Err(unsupported()),
         }
     }
-    Ok(bindings)
+    Ok(bound.env)
 }
 
 impl Called<'_> {
     /// The value of a call used as an expression: only for operations that cannot fail.
-    pub(super) fn plain(&self) -> Res<&[(String, Value)]> {
+    pub(super) fn plain(&self) -> Res<&[Fields]> {
         if self.op.errors.is_empty() {
             return Ok(&self.outputs);
         }
@@ -72,22 +73,25 @@ impl Called<'_> {
 }
 
 impl<'a> Exec<'a> {
+    /// The declared dependency a call names, if it names one.
+    pub(super) fn callee(&self, call: &syn::ExprCall) -> Option<&'a Operation> {
+        let name = show(&call.func).replace(' ', "");
+        self.op.uses.iter().find(|used| rustgen::call_path(self.op, used) == name)
+    }
+
     /// A call to a declared dependency: prove its precondition, then know only its contract.
     pub(super) fn call(&mut self, call: &syn::ExprCall, state: &mut State) -> Res<Called<'a>> {
         let name = show(&call.func).replace(' ', "");
         if ["Ok", "Err", "Some"].contains(&name.as_str()) {
             return Err(outside(format!("`{}` outside return position", show(call))));
         }
-        let listed = self.op.uses.iter().find(|used| rustgen::call_path(self.op, used) == name);
-        let op = listed.ok_or_else(|| Diagnostic::new("E0412", format!("`{name}` is not listed under `uses`")))?;
-        if call.args.len() != op.inputs.len() {
-            return Err(outside(format!("`{}` passes {} arguments; `{name}` takes {}", show(call), call.args.len(), op.inputs.len())));
+        let op = self.callee(call).ok_or_else(|| Diagnostic::new("E0412", format!("`{name}` is not listed under `uses`")))?;
+        let params = ir::slots(&op.inputs).len();
+        if call.args.len() != params {
+            return Err(outside(format!("`{}` passes {} arguments; `{name}` takes {params}", show(call), call.args.len())));
         }
-        let mut args = Vec::new();
-        for (arg, var) in call.args.iter().zip(&op.inputs) {
-            let value = self.eval(arg, state)?;
-            args.push(fit(&value, ty_of(var.ty), &show(arg))?.smt);
-        }
+        let given: Vec<&Expr> = call.args.iter().collect();
+        let args = self.flatten(&given, &op.inputs, state)?;
         let bind = |goal: &str| verify::bind(&op.inputs, &args, goal);
         let pre = verify::precondition(op);
         if pre != "true" {
@@ -100,26 +104,30 @@ impl<'a> Exec<'a> {
     }
 
     /// Fresh symbols for the outputs of a call, constrained by the callee's contract.
-    pub(super) fn results(&mut self, op: &Operation, args: &[String]) -> Vec<(String, Value)> {
+    pub(super) fn results(&mut self, op: &Operation, args: &[String]) -> Vec<Fields> {
         self.calls += 1;
-        let mut outputs = Vec::new();
-        for var in &op.outputs {
-            let symbol = format!("{}#{}.{}", op.name, self.calls, var.name);
-            let value = Value { smt: smt::name(&symbol), ty: ty_of(var.ty) };
-            if let Ty::Int(int) = value.ty {
-                self.body.facts.push(in_range(&value.smt, int));
+        let mut outputs: Vec<Fields> = Vec::new();
+        for slot in ir::slots(&op.outputs) {
+            let mut fields = Fields::new();
+            for var in slot.vars {
+                let symbol = format!("{}#{}.{}", op.name, self.calls, var.name);
+                let value = Value { smt: smt::name(&symbol), ty: ty_of(var.ty) };
+                if let Ty::Int(int) = value.ty {
+                    self.body.facts.push(in_range(&value.smt, int));
+                }
+                self.body.fresh.push((symbol, verify::sort(var)));
+                fields.push((var.part.as_ref().map(|part| part.field.clone()).unwrap_or_default(), value));
             }
-            self.body.fresh.push((symbol, verify::sort(var)));
-            outputs.push((var.name.clone(), value));
+            outputs.push(fields);
         }
-        let values: Vec<String> = outputs.iter().map(|(_, value)| value.smt.clone()).collect();
+        let values: Vec<String> = outputs.iter().flatten().map(|(_, value)| value.smt.clone()).collect();
         let post = verify::bind(&op.outputs, &values, &verify::postcondition(op));
         let promise = format!("(=> (and {} {}) {post})", verify::precondition(op), verify::no_error(op));
         self.body.facts.push(verify::bind(&op.inputs, args, &promise));
         outputs
     }
 
-    pub(super) fn matching(&mut self, matched: &syn::ExprMatch, state: &mut State, tail: bool) -> Res<Option<Value>> {
+    pub(super) fn matching(&mut self, matched: &syn::ExprMatch, state: &mut State, tail: bool) -> Res<Option<Fields>> {
         let Expr::Call(call) = &*matched.expr else {
             return Err(outside("`match` on anything but a call to an operation"));
         };
@@ -129,7 +137,7 @@ impl<'a> Exec<'a> {
     }
 
     /// Runs the arms as an if / else-if chain. rustc guarantees they are exhaustive.
-    pub(super) fn chain(&mut self, arms: &[Arm], state: &mut State, tail: bool) -> Res<Option<Value>> {
+    pub(super) fn chain(&mut self, arms: &[Arm], state: &mut State, tail: bool) -> Res<Option<Fields>> {
         let Some((first, rest)) = arms.split_first() else {
             state.alive.push("false".to_string());
             return Ok(None);
@@ -141,7 +149,7 @@ impl<'a> Exec<'a> {
             body if tail => self.tail(body, &mut then_state).map(|_| None)?,
             Expr::Block(inner) => self.block(&inner.block, &mut then_state, false)?,
             body @ Expr::Return(_) => self.statement(body, &mut then_state).map(|_| None)?,
-            body => Some(self.eval(body, &mut then_state)?),
+            body => Some(self.any(body, &mut then_state)?),
         };
         let mut else_state = state.clone();
         else_state.alive.push(smt::not(&first.cond));

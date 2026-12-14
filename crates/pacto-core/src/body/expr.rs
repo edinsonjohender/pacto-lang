@@ -96,22 +96,21 @@ impl<'a> Exec<'a> {
         match expr {
             Expr::Lit(lit) => literal(&lit.lit),
             Expr::Path(path) => variable(&show(path).replace(' ', ""), state),
+            Expr::Field(field) => variable(&show(field).replace(' ', ""), state),
             Expr::Paren(inner) => self.eval(&inner.expr, state),
             Expr::Group(inner) => self.eval(&inner.expr, state),
             Expr::Unary(unary) => self.unary(unary, state),
             Expr::Binary(binary) => self.binary(binary, state),
             Expr::Cast(cast) => self.cast(cast, state),
             Expr::MethodCall(call) => self.method(call, state),
-            Expr::If(branch) => self.branch(branch, state)?.ok_or_else(|| outside("`if` without a value used as a value")),
-            Expr::Block(inner) => self.block(&inner.block, state, false)?.ok_or_else(|| outside("block without a value used as a value")),
+            Expr::If(_) | Expr::Block(_) | Expr::Match(_) => scalar(self.any(expr, state)?, &show(expr)),
             Expr::Macro(mac) => Err(forbidden(format!("macro `{}!`", show(&mac.mac.path)))),
             Expr::Unsafe(_) => Err(forbidden("`unsafe` block")),
             Expr::While(_) | Expr::Loop(_) | Expr::ForLoop(_) | Expr::Break(_) | Expr::Continue(_) => {
                 Err(outside("only `while` loops used as statements are supported, without `break` or `continue`"))
             }
-            Expr::Match(matched) => self.matching(matched, state, false)?.ok_or_else(|| outside("`match` without a value used as a value")),
             Expr::Call(call) => match self.call(call, state)?.plain()? {
-                [(_, value)] => Ok(value.clone()),
+                [one] if one.len() == 1 && one[0].0.is_empty() => Ok(one[0].1.clone()),
                 many => Err(outside(format!("`{}` returns {} values; bind them with `let (a, b) = ..`", show(call), many.len()))),
             },
             other => Err(outside(format!("`{}`", show(other)))),

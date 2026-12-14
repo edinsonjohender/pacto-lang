@@ -15,9 +15,11 @@ use syn::{Expr, Stmt};
 mod calls;
 mod expr;
 mod loops;
+mod records;
 
 use calls::bind_pattern;
 use expr::{fit, is_compound, unify};
+use records::{bind_record, scalar, single, Fields};
 
 type Res<T> = Result<T, Diagnostic>;
 
@@ -108,14 +110,19 @@ pub fn translate(op: &Operation, block: &syn::Block) -> Res<Body> {
 }
 
 /// The value of a two-way choice; a side that returned early contributes none.
-fn join(cond: &str, then: Option<Value>, otherwise: Option<Value>) -> Res<Option<Value>> {
-    match (then, otherwise) {
-        (Some(then), Some(otherwise)) => {
-            let (then, otherwise) = unify(&then, &otherwise, "branches")?;
-            Ok(Some(Value { smt: ite(cond, &then.smt, &otherwise.smt), ty: then.ty }))
-        }
-        (then, otherwise) => Ok(then.or(otherwise)),
+fn join(cond: &str, then: Option<Fields>, otherwise: Option<Fields>) -> Res<Option<Fields>> {
+    let (Some(then), Some(otherwise)) = (&then, &otherwise) else { return Ok(then.or(otherwise)) };
+    let mut joined = Fields::new();
+    for (name, then) in then {
+        let other = otherwise.iter().find(|(known, _)| known == name);
+        let (_, other) = other.ok_or_else(|| outside("branches with values of different kinds"))?;
+        let (then, other) = unify(then, other, "branches")?;
+        joined.push((name.clone(), Value { smt: ite(cond, &then.smt, &other.smt), ty: then.ty }));
     }
+    if joined.len() != otherwise.len() {
+        return Err(outside("branches with values of different kinds"));
+    }
+    Ok(Some(joined))
 }
 
 /// Joins the two sides of an `if`: variables that differ become `ite`, and so does liveness.
@@ -136,7 +143,7 @@ impl<'a> Exec<'a> {
     }
 
     /// Runs a block. In tail position its final expression is a return value of the function.
-    fn block(&mut self, block: &syn::Block, state: &mut State, tail: bool) -> Res<Option<Value>> {
+    fn block(&mut self, block: &syn::Block, state: &mut State, tail: bool) -> Res<Option<Fields>> {
         let scope = state.env.len();
         let mut value = None;
         for (index, stmt) in block.stmts.iter().enumerate() {
@@ -147,7 +154,7 @@ impl<'a> Exec<'a> {
                 Stmt::Expr(expr, None) if last && tail => self.tail(expr, state)?,
                 Stmt::Expr(Expr::If(branch), None) => value = self.branch(branch, state)?,
                 Stmt::Expr(Expr::Match(matched), None) => value = self.matching(matched, state, false)?,
-                Stmt::Expr(expr, None) if last => value = Some(self.eval(expr, state)?),
+                Stmt::Expr(expr, None) if last => value = Some(self.any(expr, state)?),
                 Stmt::Expr(expr, _) => self.statement(expr, state)?,
                 Stmt::Macro(mac) => return Err(forbidden(format!("macro `{}!`", show(&mac.mac.path)))),
                 Stmt::Item(item) => return Err(outside(format!("nested item `{}`", show(item)))),
@@ -167,24 +174,36 @@ impl<'a> Exec<'a> {
         Ok(())
     }
 
+    /// The name a `let` binds and its type annotation, if it has one.
+    fn binding(local: &syn::Local) -> Res<(String, Option<String>)> {
+        let (pattern, annotation) = match &local.pat {
+            syn::Pat::Type(typed) => (&*typed.pat, Some(show(&typed.ty))),
+            other => (other, None),
+        };
+        match pattern {
+            syn::Pat::Ident(ident) => Ok((ident.ident.to_string(), annotation)),
+            other => Err(outside(format!("pattern `{}`; bind one name per `let`", show(other)))),
+        }
+    }
+
     fn local(&mut self, local: &syn::Local, state: &mut State) -> Res<()> {
         if matches!(local.pat, syn::Pat::Tuple(_)) {
             return self.destructure(local, state);
         }
-        let (pattern, annotation) = match &local.pat {
-            syn::Pat::Type(typed) => (&*typed.pat, Some(parse_ty(&show(&typed.ty))?)),
-            other => (other, None),
-        };
-        let syn::Pat::Ident(ident) = pattern else {
-            return Err(outside(format!("pattern `{}`; bind one name per `let`", show(pattern))));
-        };
-        let name = ident.ident.to_string();
+        let (name, annotation) = Self::binding(local)?;
         let Some(init) = local.init.as_ref().filter(|init| init.diverge.is_none()) else {
             return Err(outside(format!("`let {name}` needs a plain initializer")));
         };
-        let value = self.eval(&init.expr, state)?;
+        let value = match single(self.any(&init.expr, state)?) {
+            Ok(value) => value,
+            Err(fields) => {
+                // rustc checks the annotation of a record; the proof only needs its fields.
+                bind_record(&name, fields, state);
+                return Ok(());
+            }
+        };
         let value = match (annotation, value.ty) {
-            (Some(wanted), _) => fit(&value, wanted, &name)?,
+            (Some(wanted), _) => fit(&value, parse_ty(&wanted)?, &name)?,
             (None, Ty::Literal(_)) => return Err(outside(format!("`let {name}` needs a type annotation"))),
             (None, _) => value,
         };
@@ -192,12 +211,16 @@ impl<'a> Exec<'a> {
         Ok(())
     }
 
+    /// Assigns to a variable or to one field of a record (`x` or `x.field`).
     fn assign(&mut self, target: &Expr, value: Value, state: &mut State) -> Res<()> {
-        let name = show(target);
+        self.assign_named(&show(target).replace(' ', ""), value, state)
+    }
+
+    fn assign_named(&mut self, name: &str, value: Value, state: &mut State) -> Res<()> {
         let Some(slot) = state.env.iter().rposition(|(known, _)| *known == name) else {
             return Err(outside(format!("cannot assign to `{name}`")));
         };
-        state.env[slot].1 = fit(&value, state.env[slot].1.ty, &name)?;
+        state.env[slot].1 = fit(&value, state.env[slot].1.ty, name)?;
         Ok(())
     }
 
@@ -208,10 +231,10 @@ impl<'a> Exec<'a> {
                 self.tail(inner, state)?;
                 state.alive.push("false".to_string());
             }
-            Expr::Assign(assign) => {
-                let value = self.eval(&assign.right, state)?;
-                self.assign(&assign.left, value, state)?;
-            }
+            Expr::Assign(assign) => match single(self.any(&assign.right, state)?) {
+                Ok(value) => self.assign(&assign.left, value, state)?,
+                Err(fields) => self.assign_record(&assign.left, fields, state)?,
+            },
             Expr::Binary(binary) if is_compound(&binary.op) => {
                 let value = self.binary(binary, state)?;
                 self.assign(&binary.left, value, state)?;
@@ -281,16 +304,13 @@ impl<'a> Exec<'a> {
             Expr::Tuple(tuple) => tuple.elems.iter().collect(),
             single => vec![single],
         };
-        if exprs.len() != self.op.outputs.len() {
-            let detail = format!("`{}` has {} values; the operation declares {}", show(expr), exprs.len(), self.op.outputs.len());
+        let declared = ir::slots(&self.op.outputs).len();
+        if exprs.len() != declared {
+            let detail = format!("`{}` has {} values; the operation declares {declared}", show(expr), exprs.len());
             return Err(outside(detail));
         }
-        let mut values = Vec::new();
-        for (expr, var) in exprs.into_iter().zip(&self.op.outputs) {
-            let value = self.eval(expr, state)?;
-            values.push(fit(&value, ty_of(var.ty), &show(expr))?.smt);
-        }
-        Ok(values)
+        let outputs = &self.op.outputs;
+        self.flatten(&exprs, outputs, state)
     }
 
     fn condition(&mut self, expr: &Expr, state: &mut State) -> Res<String> {
@@ -299,7 +319,7 @@ impl<'a> Exec<'a> {
     }
 
     /// An `if` that execution continues after: both sides are merged back into `state`.
-    fn branch(&mut self, branch: &syn::ExprIf, state: &mut State) -> Res<Option<Value>> {
+    fn branch(&mut self, branch: &syn::ExprIf, state: &mut State) -> Res<Option<Fields>> {
         let cond = self.condition(&branch.cond, state)?;
         let mut then_state = state.clone();
         then_state.alive.push(cond.clone());
