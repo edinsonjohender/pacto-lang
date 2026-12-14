@@ -41,7 +41,7 @@ fn fixtures() -> Vec<(Operation, Vec<String>)> {
 #[test]
 fn last_fixture_of_every_spec_is_accepted() {
     let all = fixtures();
-    assert_eq!(all.len(), 57);
+    assert_eq!(all.len(), 60);
     for (op, attempts) in all {
         let report = run(&op, attempts.last().unwrap());
         assert_eq!(report.errors, vec![], "{}", op.id);

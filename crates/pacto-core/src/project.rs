@@ -1,5 +1,6 @@
 //! A project: several modules checked together, and the rules that only make sense across files.
 
+use crate::architecture::{self, Layer};
 use crate::ast::{self, Base};
 use crate::diag::Diagnostic;
 use crate::ir::{self, Clause, Module, Operation};
@@ -16,15 +17,17 @@ pub struct Source {
 }
 
 /// Limits on the contracts themselves, read from `pacto.toml`.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Rules {
     pub max_file_lines: usize,
     pub max_operations: usize,
+    /// The layers of the project. Empty: no architecture is declared.
+    pub layers: Vec<Layer>,
 }
 
 impl Default for Rules {
     fn default() -> Self {
-        Rules { max_file_lines: 200, max_operations: 20 }
+        Rules { max_file_lines: 200, max_operations: 20, layers: Vec::new() }
     }
 }
 
@@ -42,6 +45,8 @@ pub struct Unit {
     pub path: String,
     /// Under `shared`: meant to be used by other modules.
     pub shared: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layer: Option<String>,
     pub types: Vec<TypeInfo>,
     pub module: Module,
 }
@@ -184,7 +189,7 @@ fn duplicates(units: &[Unit], files: &Parsed) -> Vec<Diagnostic> {
     errors
 }
 
-fn unit(source: &Source, file: &ast::File, world: &World) -> Unit {
+fn unit(source: &Source, file: &ast::File, world: &World, rules: &Rules) -> Unit {
     let info = |def: &ast::TypeDef| TypeInfo {
         name: def.name.text.clone(),
         base: def.base,
@@ -193,6 +198,7 @@ fn unit(source: &Source, file: &ast::File, world: &World) -> Unit {
     Unit {
         path: source.path.clone(),
         shared: is_shared(&source.path),
+        layer: architecture::layer_of(&rules.layers, &file.module.text).map(str::to_string),
         types: file.types.iter().map(info).collect(),
         module: ir::lower_in(file, world),
     }
@@ -207,10 +213,13 @@ pub fn compile(sources: &[Source], rules: &Rules) -> Result<Project, Vec<Diagnos
         let found = check::check_in(file, &world).into_iter().chain(placement(source, file, rules));
         errors.extend(found.map(|error| error.in_file(&source.path)));
     }
+    if errors.is_empty() {
+        errors.extend(architecture::check(&rules.layers, &files));
+    }
     if !errors.is_empty() {
         return Err(errors);
     }
-    let units: Vec<Unit> = files.iter().map(|(source, file)| unit(source, file, &world)).collect();
+    let units: Vec<Unit> = files.iter().map(|(source, file)| unit(source, file, &world, rules)).collect();
     let errors = duplicates(&units, &files);
     if !errors.is_empty() {
         return Err(errors);

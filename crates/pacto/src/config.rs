@@ -1,6 +1,7 @@
 //! `pacto.toml`: the name of the project, its generator and its limits.
 
 use crate::session::Config;
+use pacto_core::architecture::Layer;
 use pacto_core::diag::Diagnostic;
 use pacto_core::limits::Limits;
 use pacto_core::project::Rules;
@@ -17,6 +18,21 @@ pub struct Manifest {
     pub generator: GeneratorConfig,
     #[serde(default)]
     pub limits: LimitConfig,
+    /// The architecture: `[[layer]]` tables. None declared, none enforced.
+    #[serde(default, rename = "layer")]
+    pub layers: Vec<LayerConfig>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LayerConfig {
+    pub name: String,
+    pub modules: Vec<String>,
+    /// The other layers this one may depend on.
+    #[serde(default)]
+    pub uses: Vec<String>,
+    /// The effects its operations may have. Left out: any.
+    pub effects: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -89,6 +105,13 @@ impl Manifest {
     }
 
     pub fn rules(&self) -> Rules {
-        Rules { max_file_lines: self.limits.contract_lines, max_operations: self.limits.operations_per_module }
+        let layer = |layer: &LayerConfig| Layer {
+            name: layer.name.clone(),
+            modules: layer.modules.clone(),
+            uses: layer.uses.clone(),
+            effects: layer.effects.clone(),
+        };
+        let layers = self.layers.iter().map(layer).collect();
+        Rules { max_file_lines: self.limits.contract_lines, max_operations: self.limits.operations_per_module, layers }
     }
 }

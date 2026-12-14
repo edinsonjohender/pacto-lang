@@ -103,6 +103,12 @@ pub fn contract(op: &Operation) -> Vec<String> {
     if !secrets.is_empty() {
         lines.push(format!("secret: {}", secrets.join(", ")));
     }
+    lines.extend(op.quotas.iter().map(|quota| format!("quota: {} <= {}", quota.effect, quota.max)));
+    for (label, capabilities) in [("needs", &op.needs), ("grants", &op.grants)] {
+        if !capabilities.is_empty() {
+            lines.push(format!("{label}: {}", capabilities.join(", ")));
+        }
+    }
     lines.extend(refinements.map(|c| format!("where: {}", c.text)));
     lines.extend(op.reveals.iter().map(|c| format!("reveals: {}", c.text)));
     lines.extend(op.requires.iter().map(|c| format!("requires: {}", c.text)));

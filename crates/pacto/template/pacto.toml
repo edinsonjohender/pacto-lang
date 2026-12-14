@@ -14,3 +14,14 @@ patch_growth = 15            # lines a retry may add over the previous attempt
 attempts = 5                 # per operation, before a person must look
 contract_lines = 200         # per contract file
 operations_per_module = 20
+
+# The architecture. With no layer declared, none is enforced.
+# [[layer]]
+# name = "core"
+# modules = ["money"]
+# effects = []                 # what its operations may touch; leave out to allow anything
+#
+# [[layer]]
+# name = "services"
+# modules = ["payments"]
+# uses = ["core"]              # the layers it may depend on

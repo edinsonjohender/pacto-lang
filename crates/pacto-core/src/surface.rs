@@ -137,10 +137,37 @@ fn arguments(op: &Operation) -> String {
     host.into_iter().chain(ir::slots(&op.inputs).iter().map(|slot| slot.name.to_string())).collect::<Vec<_>>().join(", ")
 }
 
+/// A capability as Rust names it from anywhere in the crate: `module.Name` → `crate::module::Name`.
+fn capability_path(id: &str) -> String {
+    format!("crate::{}", id.replace('.', "::"))
+}
+
+/// A capability: a value only this crate can make, handed out by the operations that grant it.
+fn capability(name: &String) -> String {
+    format!(
+        "/// Held by a caller that an operation granting `{name}` returned outputs to. Nothing outside this crate can build one.
+         #[derive(Debug)]
+pub struct {name} {{
+    _granted: (),
+}}
+
+impl {name} {{
+    pub(crate) fn granted() -> Self {{
+        {name} {{ _granted: () }}
+    }}
+}}
+"
+    )
+}
+
 /// The public entry of an operation: refuse a call outside the contract, then run the proved code.
 fn entry(op: &Operation) -> String {
     let (generics, mut params) = rustgen::host_params(op);
+    // Holding the capability is the check: the parameter is never read.
+    params.extend(op.needs.iter().enumerate().map(|(index, id)| format!("_held{index}: &{}", capability_path(id))));
     params.extend(public_params(op, true));
+    let granted: Vec<String> = op.grants.iter().map(|id| format!("{}::granted()", capability_path(id))).collect();
+    let granted_types: Vec<String> = op.grants.iter().map(|id| capability_path(id)).collect();
     let scalars = op.inputs.iter().filter(|var| var.part.is_none()).flat_map(|var| &var.refinements);
     let checks = conditions(op, scalars.chain(&op.requires));
     let refuse = match checks.is_empty() {
@@ -148,13 +175,15 @@ fn entry(op: &Operation) -> String {
         false => format!("    if !guard::holds(&[\n{checks}    ]) {{\n        return Err(Error::{REJECTED});\n    }}\n"),
     };
     let (names, wrapped) = returned(op);
+    let with = |outputs: String, extra: &[String]| tuple(&std::iter::once(outputs).chain(extra.iter().cloned()).collect::<Vec<_>>());
+    let wrapped = with(wrapped, &granted);
     let question = if op.errors.is_empty() { "" } else { "?" };
     format!(
         "{}pub fn {}{generics}({}) -> Result<{}, Error> {{\n{}{refuse}    let {names} = proved::{}({}){question};\n    Ok({wrapped})\n}}\n",
         rustgen::contract_doc(op),
         op.name,
         params.join(", "),
-        tuple(&public_params(op, false)),
+        with(tuple(&public_params(op, false)), &granted_types),
         unwrapped(op),
         op.name,
         arguments(op)
@@ -240,6 +269,7 @@ fn imports(module: &Module, from: &str) -> String {
 pub fn proved_module(module: &Module, bodies: &[String]) -> String {
     let function = |(op, body): (&Operation, &String)| format!("{}{}", rustgen::function(op, body), conversion(op));
     let mut items: Vec<String> = module.entities.iter().map(entity_struct).collect();
+    items.extend(module.capabilities.iter().map(capability));
     if !module.externals.is_empty() {
         items.push(host_trait(module));
         items.extend(module.externals.iter().map(external));
@@ -251,6 +281,7 @@ pub fn proved_module(module: &Module, bodies: &[String]) -> String {
 /// `<module>`: what the shell can name. Types are the proved ones; operations are checked entries.
 pub fn public_module(module: &Module) -> String {
     let mut exported: Vec<String> = module.entities.iter().map(|entity| entity.name.clone()).collect();
+    exported.extend(module.capabilities.iter().cloned());
     exported.extend(module.ops.iter().filter(|op| !op.errors.is_empty()).map(rustgen::error_enum_name));
     if !module.externals.is_empty() {
         exported.push("Host".to_string());

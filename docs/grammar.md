@@ -1,6 +1,6 @@
 # Core grammar (MVP)
 
-Covers refined types, entities with invariants, operations and contracts, declared effects and secrets. No capabilities or budgets.
+Covers refined types, entities with invariants, operations and contracts, declared effects, secrets, quotas, capabilities and the layers of a project.
 
 ## Lexical structure
 
@@ -15,12 +15,14 @@ Covers refined types, entities with invariants, operations and contracts, declar
 
 ```
 file       := "module" IDENT item*
-item       := type | entity | op | extern_op | error_decl
+item       := type | entity | capability | op | extern_op | error_decl
 name       := IDENT ("." IDENT)?               // `Amount`, or `money.Amount` from another module
 
 type       := "type" IDENT "=" BASE ("where" expr)?
 type_ref   := (BASE | name) ("where" expr)?
 error_decl := "error" IDENT                    // an entry of the project's error catalog
+
+capability := "capability" IDENT               // something a caller has to hold
 
 entity     := "entity" IDENT field+ invariant*
 field      := IDENT ":" type_ref               // an integer or a boolean, never another entity
@@ -33,6 +35,9 @@ param      := IDENT ":" "secret"? type_ref     // also the form of an entity's f
 
 clause     := "uses" ":" name ("," name)*
             | "effects" ":" EFFECT ("," EFFECT)*
+            | "quota" ":" EFFECT "<=" INTEGER ("," EFFECT "<=" INTEGER)*
+            | "needs" ":" name ("," name)*
+            | "grants" ":" name ("," name)*
             | "requires" ":" expr
             | "reveals" ":" expr
             | "ensures" ":" expr
@@ -131,6 +136,57 @@ op is_expired(issued: u64, ttl: u64) -> (expired: bool)
 - In Rust, an operation with effects takes the host as its first parameter and passes it on: `now(host)`. Generated code has no other way out.
 - Nothing is assumed about an external operation beyond its contract. Two calls are two values.
 - The generated crate checks every result the host returns against that contract before proved code sees it, and stops if it does not hold.
+
+## Quotas
+
+`quota: storage <= 2` says that one call of the operation uses the effect at most that many times. The verifier proves it for every input (`E0560`), counting along each path: two branches with one call each use one.
+
+- A call to an external operation with the effect counts one.
+- A call to another operation with the effect counts its whole quota. If it has none, the caller's quota cannot be proved.
+- A call inside a loop cannot be counted.
+
+This is the only budget Pacto proves. Time and memory are not modelled.
+
+## Capabilities
+
+```
+capability Session
+
+op login(pin: secret u32, stored: secret u32) -> (attempts_left: u8)
+  grants: Session
+  error: WrongPin when pin != stored
+
+op withdraw(account: u32, amount: u64) -> (done: bool)
+  needs: Session
+```
+
+- `needs` says what a caller must hold. An operation that uses one that needs a capability declares the same `needs` (`E0430`), so there is no way around it through another operation.
+- `grants` says the capability is handed out when the operation returns outputs, never when it returns an error.
+- In the generated crate a capability is a type whose only constructor is private to the crate. The public entry of an operation that needs it takes a reference to it; the entry of one that grants it returns it next to the outputs. Hand-written code that never got one cannot call the operation: it does not compile.
+- A capability is not tied to a subject or to a time. Whoever holds it can use it as often as they like.
+
+## Layers
+
+`pacto.toml` may declare the architecture of a project:
+
+```toml
+[[layer]]
+name = "core"
+modules = ["money", "auth"]
+effects = []                  # what its operations may touch; leave out to allow anything
+
+[[layer]]
+name = "services"
+modules = ["teller"]
+uses = ["core", "ports"]      # the layers it may depend on
+effects = ["storage"]
+```
+
+- Once a layer is declared, every module with code belongs to exactly one.
+- A module depends on another when it names one of its operations, types, entities or capabilities. That is allowed inside a layer and towards the layers listed under `uses`; anything else is `E0440`, reported on the name in the contract.
+- An operation may only have the effects its layer allows.
+- Layers may not depend on each other in a circle.
+- With or without layers, a module under `shared/` depends only on modules under `shared/`.
 
 ## Secrets
 

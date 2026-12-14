@@ -50,6 +50,8 @@ struct Exec<'a> {
     body: Body,
     /// Calls seen so far; numbers the symbols that stand for their results.
     calls: usize,
+    /// How many loops enclose what is being executed.
+    loops: usize,
 }
 
 fn show(tokens: &impl ToTokens) -> String {
@@ -104,7 +106,7 @@ pub fn parse(source: &str) -> Res<syn::Block> {
 pub fn translate(op: &Operation, block: &syn::Block) -> Res<Body> {
     let env = op.inputs.iter().map(|var| (var.name.clone(), Value { smt: smt::name(&var.name), ty: ty_of(var.ty) }));
     let mut state = State { env: env.collect(), alive: Vec::new() };
-    let mut exec = Exec { op, body: Body::default(), calls: 0 };
+    let mut exec = Exec { op, body: Body::default(), calls: 0, loops: 0 };
     exec.block(block, &mut state, true)?;
     Ok(exec.body)
 }

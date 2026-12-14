@@ -109,7 +109,7 @@ impl<'a> Exec<'a> {
         let (ok, errors) = (bind(&verify::no_error(op)), errors.collect());
         let outputs = self.results(op, &args);
         let results = outputs.iter().flatten().map(|(_, value)| value.smt.clone()).collect();
-        self.body.calls.push(verify::Call { callee: op.clone(), when: state.alive.clone(), args, results });
+        self.body.calls.push(verify::Call { callee: op.clone(), when: state.alive.clone(), args, results, in_loop: self.loops > 0 });
         Ok(Called { op, error_enum: rustgen::error_enum_path(self.op, op), ok, errors, outputs })
     }
 

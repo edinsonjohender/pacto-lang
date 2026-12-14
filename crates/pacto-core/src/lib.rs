@@ -5,6 +5,7 @@
 
 #![allow(clippy::result_large_err)]
 
+pub mod architecture;
 pub mod ast;
 pub mod body;
 pub mod check;

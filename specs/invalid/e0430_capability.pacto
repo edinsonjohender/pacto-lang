@@ -1,0 +1,10 @@
+module teller
+
+capability Session
+
+op withdraw(amount: u64) -> (left: u64)
+  needs: Session
+
+// Reaches `withdraw` without holding what it needs.
+op drain(amount: u64) -> (left: u64)
+  uses: withdraw

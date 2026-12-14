@@ -1,0 +1,16 @@
+error[E0430]: capability missing
+  → `drain` uses `withdraw`, which needs `teller.Session`; declare `needs: teller.Session`
+  at e0430_capability.pacto:9:4
+
+
+[
+  {
+    "code": "E0430",
+    "title": "capability missing",
+    "detail": "`drain` uses `withdraw`, which needs `teller.Session`; declare `needs: teller.Session`",
+    "span": {
+      "line": 9,
+      "col": 4
+    }
+  }
+]

@@ -116,6 +116,8 @@ Either way the model sees only the contract of the operation it is implementing 
 | `entity` / `invariant` | A record with named fields, and conditions that hold for every value of it |
 | `extern op` / `effects` | The outside world as contracts the shell implements; every operation declares exactly the effects it has |
 | `secret` / `reveals` | Values that must not influence anything public, and the one thing that may be learned about them |
+| `quota` | A proved bound on how many times one call uses an effect |
+| `capability` / `needs` / `grants` | Something a caller has to hold to invoke an operation, and the operations that hand it out |
 
 Arithmetic in a contract is over mathematical integers. The implementation uses machine integers, so the verifier also proves that it never overflows and never divides by zero.
 
@@ -130,6 +132,7 @@ The full grammar and semantics are in [docs/grammar.md](docs/grammar.md).
 - Effects: time, storage, network and the rest reach an operation only through a host the shell provides, and each result is checked against its contract.
 - Secrets: a proof that public outputs, errors and what is sent outside do not depend on them.
 - In a project, a public surface that refuses any call outside the contract before proved code runs.
+- Architecture: layers in `pacto.toml`, with the dependencies and effects each may have, checked on every `pacto check`.
 - Limits on generated code: 40 lines and cyclomatic complexity 10 per function.
 
 Not supported yet: collections, strings, recursion, concurrency. Timing and other side channels are outside what is proved.

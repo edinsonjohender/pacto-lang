@@ -126,7 +126,7 @@ fn repeating_a_shared_contract_is_rejected_even_with_other_names() {
 
 #[test]
 fn contract_files_and_modules_have_a_size_limit() {
-    let rules = Rules { max_file_lines: 5, max_operations: 1 };
+    let rules = Rules { max_file_lines: 5, max_operations: 1, ..Rules::default() };
     let two = "module m\nop f(a: u64) -> (r: u64)\n  ensures: r == a\nop g(a: u64) -> (r: u64)\n  ensures: r == a\n\n\n";
     let errors = compile(&[source("m.pacto", two)], &rules).unwrap_err();
     assert_eq!(errors.iter().map(|e| e.code).collect::<Vec<_>>(), ["E0611", "E0611"]);

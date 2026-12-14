@@ -1,0 +1,677 @@
+{
+  "id": "teller",
+  "capabilities": [
+    "Session"
+  ],
+  "externals": [
+    {
+      "id": "teller.read_balance",
+      "name": "read_balance",
+      "inputs": [
+        {
+          "id": "teller.read_balance.account",
+          "name": "account",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "teller.read_balance.found",
+          "name": "found",
+          "type": "bool",
+          "refinements": []
+        },
+        {
+          "id": "teller.read_balance.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "teller.read_balance.balance.where.0",
+              "text": "balance <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "balance"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "uses": [],
+      "external": true,
+      "effects": [
+        "storage"
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "teller.write_balance",
+      "name": "write_balance",
+      "inputs": [
+        {
+          "id": "teller.write_balance.account",
+          "name": "account",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "teller.write_balance.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "teller.write_balance.balance.where.0",
+              "text": "balance <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "balance"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "teller.write_balance.saved",
+          "name": "saved",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "external": true,
+      "effects": [
+        "storage"
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    }
+  ],
+  "ops": [
+    {
+      "id": "teller.login",
+      "name": "login",
+      "inputs": [
+        {
+          "id": "teller.login.pin",
+          "name": "pin",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        },
+        {
+          "id": "teller.login.stored",
+          "name": "stored",
+          "type": "u32",
+          "refinements": [],
+          "secret": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "teller.login.attempts_left",
+          "name": "attempts_left",
+          "type": "u8",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "reveals": [
+        {
+          "id": "teller.login.reveals.0",
+          "text": "pin == stored",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "pin"
+              },
+              "rhs": {
+                "var": "stored"
+              }
+            }
+          }
+        }
+      ],
+      "grants": [
+        "teller.Session"
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "teller.login.ensures.0",
+          "text": "attempts_left == 3",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "attempts_left"
+              },
+              "rhs": {
+                "int": 3
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "teller.login.error.WrongPin",
+          "name": "WrongPin",
+          "when": {
+            "id": "teller.login.error.WrongPin",
+            "text": "pin != stored",
+            "term": {
+              "bin": {
+                "op": "!=",
+                "lhs": {
+                  "var": "pin"
+                },
+                "rhs": {
+                  "var": "stored"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "teller.withdraw",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "id": "teller.withdraw.account",
+          "name": "account",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "teller.withdraw.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "teller.withdraw.amount.where.0",
+              "text": "amount > 0 && amount <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "teller.withdraw.done",
+          "name": "done",
+          "type": "bool",
+          "refinements": []
+        },
+        {
+          "id": "teller.withdraw.left",
+          "name": "left",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "teller.withdraw.left.where.0",
+              "text": "left <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "uses": [
+        {
+          "id": "teller.read_balance",
+          "name": "read_balance",
+          "inputs": [
+            {
+              "id": "teller.read_balance.account",
+              "name": "account",
+              "type": "u32",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "teller.read_balance.found",
+              "name": "found",
+              "type": "bool",
+              "refinements": []
+            },
+            {
+              "id": "teller.read_balance.balance",
+              "name": "balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "teller.read_balance.balance.where.0",
+                  "text": "balance <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        },
+        {
+          "id": "teller.write_balance",
+          "name": "write_balance",
+          "inputs": [
+            {
+              "id": "teller.write_balance.account",
+              "name": "account",
+              "type": "u32",
+              "refinements": []
+            },
+            {
+              "id": "teller.write_balance.balance",
+              "name": "balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "teller.write_balance.balance.where.0",
+                  "text": "balance <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "balance"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "teller.write_balance.saved",
+              "name": "saved",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "storage"
+      ],
+      "needs": [
+        "teller.Session"
+      ],
+      "quotas": [
+        {
+          "effect": "storage",
+          "max": 2
+        }
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "teller.withdraw_twice",
+      "name": "withdraw_twice",
+      "inputs": [
+        {
+          "id": "teller.withdraw_twice.account",
+          "name": "account",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "teller.withdraw_twice.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "teller.withdraw_twice.amount.where.0",
+              "text": "amount > 0 && amount <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "teller.withdraw_twice.done",
+          "name": "done",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "teller.withdraw",
+          "name": "withdraw",
+          "inputs": [
+            {
+              "id": "teller.withdraw.account",
+              "name": "account",
+              "type": "u32",
+              "refinements": []
+            },
+            {
+              "id": "teller.withdraw.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "teller.withdraw.amount.where.0",
+                  "text": "amount > 0 && amount <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": ">",
+                          "lhs": {
+                            "var": "amount"
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "amount"
+                          },
+                          "rhs": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "teller.withdraw.done",
+              "name": "done",
+              "type": "bool",
+              "refinements": []
+            },
+            {
+              "id": "teller.withdraw.left",
+              "name": "left",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "teller.withdraw.left.where.0",
+                  "text": "left <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "left"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "uses": [
+            {
+              "id": "teller.read_balance",
+              "name": "read_balance",
+              "inputs": [
+                {
+                  "id": "teller.read_balance.account",
+                  "name": "account",
+                  "type": "u32",
+                  "refinements": []
+                }
+              ],
+              "outputs": [
+                {
+                  "id": "teller.read_balance.found",
+                  "name": "found",
+                  "type": "bool",
+                  "refinements": []
+                },
+                {
+                  "id": "teller.read_balance.balance",
+                  "name": "balance",
+                  "type": "u64",
+                  "refinements": [
+                    {
+                      "id": "teller.read_balance.balance.where.0",
+                      "text": "balance <= 1000000000",
+                      "term": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "balance"
+                          },
+                          "rhs": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "uses": [],
+              "external": true,
+              "effects": [
+                "storage"
+              ],
+              "requires": [],
+              "ensures": [],
+              "never": [],
+              "errors": []
+            },
+            {
+              "id": "teller.write_balance",
+              "name": "write_balance",
+              "inputs": [
+                {
+                  "id": "teller.write_balance.account",
+                  "name": "account",
+                  "type": "u32",
+                  "refinements": []
+                },
+                {
+                  "id": "teller.write_balance.balance",
+                  "name": "balance",
+                  "type": "u64",
+                  "refinements": [
+                    {
+                      "id": "teller.write_balance.balance.where.0",
+                      "text": "balance <= 1000000000",
+                      "term": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "balance"
+                          },
+                          "rhs": {
+                            "int": 1000000000
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "id": "teller.write_balance.saved",
+                  "name": "saved",
+                  "type": "bool",
+                  "refinements": []
+                }
+              ],
+              "uses": [],
+              "external": true,
+              "effects": [
+                "storage"
+              ],
+              "requires": [],
+              "ensures": [],
+              "never": [],
+              "errors": []
+            }
+          ],
+          "effects": [
+            "storage"
+          ],
+          "needs": [
+            "teller.Session"
+          ],
+          "quotas": [
+            {
+              "effect": "storage",
+              "max": 2
+            }
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "storage"
+      ],
+      "needs": [
+        "teller.Session"
+      ],
+      "quotas": [
+        {
+          "effect": "storage",
+          "max": 4
+        }
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

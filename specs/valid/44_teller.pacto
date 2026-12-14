@@ -1,0 +1,29 @@
+module teller
+
+capability Session
+
+extern op read_balance(account: u32) -> (found: bool, balance: u64 where value <= 1_000_000_000)
+  effects: storage
+
+extern op write_balance(account: u32, balance: u64 where value <= 1_000_000_000) -> (saved: bool)
+  effects: storage
+
+// The only way to a Session: the right pin.
+op login(pin: secret u32, stored: secret u32) -> (attempts_left: u8)
+  grants: Session
+  reveals: pin == stored
+  ensures: attempts_left == 3
+  error: WrongPin when pin != stored
+
+// One read and at most one write, and only for a caller that holds a Session.
+op withdraw(account: u32, amount: u64 where value > 0 && value <= 1_000_000_000) -> (done: bool, left: u64 where value <= 1_000_000_000)
+  uses: read_balance, write_balance
+  effects: storage
+  quota: storage <= 2
+  needs: Session
+
+op withdraw_twice(account: u32, amount: u64 where value > 0 && value <= 1_000_000_000) -> (done: bool)
+  uses: withdraw
+  effects: storage
+  quota: storage <= 4
+  needs: Session

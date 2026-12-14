@@ -49,6 +49,11 @@ What was decided while building the MVP, and why.
 | Secrets | `secret` on values, `reveals` on operations; proved by running the body twice in one formula and comparing what is public (`E0550`) | A property of two runs cannot be stated as a postcondition. This needs no new solver feature: the second run is the same formula with renamed symbols |
 | What a secret may reveal | Only what `reveals` states, and the public results of external operations | Checking a PIN has to reveal one bit. Saying which bit, in the contract, is what makes the rest provable |
 | Loops and secrets | Not together | Relating two runs across a loop needs an invariant over both; the generator would have to write it |
+| Architecture | `[[layer]]` tables in `pacto.toml`: modules, the layers a layer may use, the effects it may have; checked on the contracts (`E0440`) | A generated body can only call what a contract lists under `uses`, so the dependency graph of the contracts is the dependency graph of the code. Nothing has to be extracted from Rust |
+| Where the architecture lives | In `pacto.toml`, not in the contracts | It is a decision about the whole project that a person takes once; a contract says what one operation does |
+| Budgets | One kind: `quota`, a proved bound on how many times one call uses an effect (`E0560`) | It is the resource the verifier can actually count: calls to the host along a path. Latency and memory would need a cost model of the machine |
+| Capabilities | `capability`, `needs`, `grants`; a type with a private constructor in the generated crate, enforced by rustc | "Only after a successful login" becomes a type error in the shell, and the path to the capability is itself proved code. No run-time check and nothing to forget |
+| Capabilities inside proved code | Absent: only the checker's rule that `needs` propagates through `uses` | The proved layer cannot be reached from outside, so the only place a capability has to be shown is the public surface |
 
 ## Still open
 

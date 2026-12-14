@@ -90,7 +90,12 @@ pub(crate) fn files(workspace: &Workspace, bodies: &BTreeMap<String, String>) ->
     let source = |name: &str| format!("impl/src/{name}.rs");
     let mut files = BTreeMap::new();
     let mut modules: Vec<String> = Vec::new();
-    let has_code = |unit: &&Unit| !(unit.module.ops.is_empty() && unit.module.entities.is_empty() && unit.module.externals.is_empty());
+    let has_code = |unit: &&Unit| {
+        !(unit.module.ops.is_empty()
+            && unit.module.entities.is_empty()
+            && unit.module.externals.is_empty()
+            && unit.module.capabilities.is_empty())
+    };
     for unit in workspace.project.units.iter().filter(has_code) {
         let chosen: Vec<String> = unit.module.ops.iter().map(|op| bodies[&op.id].clone()).collect();
         modules.push(unit.module.id.clone());

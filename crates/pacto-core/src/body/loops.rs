@@ -130,7 +130,9 @@ impl<'a> Exec<'a> {
         let mut turn = state.clone();
         turn.alive.push(cond.clone());
         let (before, _) = contract(measure, &turn)?;
+        self.loops += 1;
         self.block(&looped.body, &mut turn, false)?;
+        self.loops -= 1;
         let (after, boolean) = contract(measure, &turn)?;
         if boolean {
             return Err(outside(format!("`decreases: {}` is not a number", measure.text())));

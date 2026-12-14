@@ -15,7 +15,7 @@ const LEVELS: &[&[BinOp]] = &[
     &[BinOp::Mul, BinOp::Div, BinOp::Rem],
 ];
 const COMPARISON_LEVEL: usize = 2;
-const CLAUSE_ORDER: &[&str] = &["uses", "effects", "requires", "reveals", "ensures", "never", "error"];
+const CLAUSE_ORDER: &[&str] = &["uses", "effects", "quota", "needs", "grants", "requires", "reveals", "ensures", "never", "error"];
 
 pub fn parse(src: &str) -> Res<File> {
     let mut parser = Parser { tokens: lex(src)?, pos: 0 };
@@ -103,7 +103,8 @@ impl Parser {
     fn file(&mut self) -> Res<File> {
         self.expect_kw("module")?;
         let module = self.ident("a module name")?;
-        let mut file = File { module, errors: Vec::new(), types: Vec::new(), entities: Vec::new(), ops: Vec::new() };
+        let mut file =
+            File { module, errors: Vec::new(), types: Vec::new(), entities: Vec::new(), capabilities: Vec::new(), ops: Vec::new() };
         loop {
             match self.peek() {
                 Tok::Kw("type") => file.types.push(self.type_def()?),
@@ -118,8 +119,12 @@ impl Parser {
                     self.bump();
                     file.errors.push(self.ident("an error name")?);
                 }
+                Tok::Kw("capability") => {
+                    self.bump();
+                    file.capabilities.push(self.ident("a capability name")?);
+                }
                 Tok::Eof => return Ok(file),
-                _ => return Err(self.unexpected("`type`, `entity`, `op`, `extern op` or `error`")),
+                _ => return Err(self.unexpected("`type`, `entity`, `capability`, `op`, `extern op` or `error`")),
             }
         }
     }
@@ -216,6 +221,9 @@ impl Parser {
             external: false,
             effects: Vec::new(),
             reveals: Vec::new(),
+            needs: Vec::new(),
+            grants: Vec::new(),
+            quotas: Vec::new(),
             inputs,
             outputs,
             uses: Vec::new(),
@@ -248,20 +256,31 @@ impl Parser {
         Ok(())
     }
 
+    /// One or more items separated by commas.
+    fn list<T>(&mut self, mut item: impl FnMut(&mut Self) -> Res<T>) -> Res<Vec<T>> {
+        let mut items = vec![item(self)?];
+        while self.eat(&Tok::Sym(",")) {
+            items.push(item(self)?);
+        }
+        Ok(items)
+    }
+
+    /// `effect <= N`
+    fn quota(&mut self) -> Res<(Name, u64)> {
+        let effect = self.ident("an effect")?;
+        self.expect_sym("<=")?;
+        let Tok::Int(max) = *self.peek() else { return Err(self.unexpected("a number")) };
+        self.bump();
+        Ok((effect, max))
+    }
+
     fn clause(&mut self, keyword: &str, op: &mut Op) -> Res<()> {
         match keyword {
-            "uses" => loop {
-                op.uses.push(self.path("an operation name")?);
-                if !self.eat(&Tok::Sym(",")) {
-                    break;
-                }
-            },
-            "effects" => loop {
-                op.effects.push(self.ident("an effect")?);
-                if !self.eat(&Tok::Sym(",")) {
-                    break;
-                }
-            },
+            "uses" => op.uses.extend(self.list(|parser| parser.path("an operation name"))?),
+            "effects" => op.effects.extend(self.list(|parser| parser.ident("an effect"))?),
+            "needs" => op.needs.extend(self.list(|parser| parser.path("a capability"))?),
+            "grants" => op.grants.extend(self.list(|parser| parser.path("a capability"))?),
+            "quota" => op.quotas.extend(self.list(Self::quota)?),
             "reveals" => op.reveals.push(self.expr()?),
             "requires" => op.requires.push(self.expr()?),
             "ensures" => op.ensures.push(self.expr()?),

@@ -65,7 +65,8 @@ pub fn to_text(name: &str, project: &Project, state: &Status) -> String {
         text.push_str(&format!("errors: {}\n", project.errors.join(", ")));
     }
     for unit in &project.units {
-        let shared = if unit.shared { "  [shared]" } else { "" };
+        let layer = unit.layer.as_ref().map(|layer| format!("  [layer {layer}]")).unwrap_or_default();
+        let shared = if unit.shared { format!("  [shared]{layer}") } else { layer };
         text.push_str(&format!("\nmodule {} ({}){shared}\n", unit.module.id, unit.path));
         for info in &unit.types {
             let refinement = info.refinement.as_ref().map(|text| format!(" where {text}")).unwrap_or_default();

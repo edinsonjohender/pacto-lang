@@ -14,6 +14,8 @@ pub struct Module {
     /// The entities the module declares. Absent from the serialized form when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entities: Vec<Entity>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub capabilities: Vec<String>,
     /// Operations with a contract and no implementation here: the shell supplies them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub externals: Vec<Operation>,
@@ -31,6 +33,13 @@ pub struct Entity {
     pub name: String,
     pub fields: Vec<Var>,
     pub invariants: Vec<Clause>,
+}
+
+/// At most `max` uses of `effect` in one call of the operation.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Quota {
+    pub effect: String,
+    pub max: u64,
 }
 
 /// Says that a variable is one field of a parameter that is an entity.
@@ -81,6 +90,13 @@ pub struct Operation {
     /// What may be learned about the secret inputs from the public outputs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reveals: Vec<Clause>,
+    /// Capabilities as `module.Name`: what a caller must hold, and what a successful call hands out.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub needs: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub grants: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub quotas: Vec<Quota>,
     pub requires: Vec<Clause>,
     pub ensures: Vec<Clause>,
     pub never: Vec<Clause>,
@@ -334,6 +350,9 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
         external: op.external,
         effects: op.effects.iter().map(|effect| effect.text.clone()).collect(),
         reveals: clauses(&format!("{id}.reveals"), &op.reveals),
+        needs: op.needs.iter().filter_map(|name| world.capability(file, &name.text)).collect(),
+        grants: op.grants.iter().filter_map(|name| world.capability(file, &name.text)).collect(),
+        quotas: op.quotas.iter().map(|(effect, max)| Quota { effect: effect.text.clone(), max: *max }).collect(),
         requires: clauses(&format!("{id}.requires"), &op.requires),
         ensures: clauses(&format!("{id}.ensures"), &op.ensures),
         never: clauses(&format!("{id}.never"), &op.never),
@@ -356,5 +375,6 @@ pub fn lower(file: &ast::File) -> Module {
 pub fn lower_in(file: &ast::File, world: &World) -> Module {
     let lowered = |external: bool| file.ops.iter().filter(move |op| op.external == external).map(|op| operation(world, file, op)).collect();
     let entities = file.entities.iter().map(|def| entity(world, file, def)).collect();
-    Module { id: file.module.text.clone(), entities, externals: lowered(true), ops: lowered(false) }
+    let capabilities = file.capabilities.iter().map(|name| name.text.clone()).collect();
+    Module { id: file.module.text.clone(), entities, capabilities, externals: lowered(true), ops: lowered(false) }
 }

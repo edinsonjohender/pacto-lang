@@ -118,6 +118,11 @@ pub struct Op {
     pub effects: Vec<Name>,
     /// What the operation is allowed to let out about its secret inputs.
     pub reveals: Vec<Expr>,
+    /// Capabilities a caller must hold, and capabilities handed out when outputs are returned.
+    pub needs: Vec<Name>,
+    pub grants: Vec<Name>,
+    /// At most this many uses of an effect in one call.
+    pub quotas: Vec<(Name, u64)>,
     pub inputs: Vec<Param>,
     pub outputs: Vec<Param>,
     /// Operations the implementation is allowed to call.
@@ -135,6 +140,8 @@ pub struct File {
     pub errors: Vec<Name>,
     pub types: Vec<TypeDef>,
     pub entities: Vec<EntityDef>,
+    /// Things a caller has to hold to invoke some operations.
+    pub capabilities: Vec<Name>,
     pub ops: Vec<Op>,
 }
 

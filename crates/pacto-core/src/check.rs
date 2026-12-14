@@ -94,7 +94,10 @@ impl<'a> Checker<'a> {
     }
 
     fn declare_types(&mut self, file: &'a File) {
-        self.unique(file.types.iter().map(|def| &def.name).chain(file.entities.iter().map(|def| &def.name)), "type");
+        self.unique(
+            file.types.iter().map(|def| &def.name).chain(file.entities.iter().map(|def| &def.name)).chain(&file.capabilities),
+            "type",
+        );
         for def in &file.types {
             if Base::parse(&def.name.text).is_some() {
                 let detail = format!("`{}` is a base type and cannot be redefined", def.name.text);
@@ -242,9 +245,32 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Capabilities exist, and an operation needs every capability that what it uses needs.
+    fn capabilities(&mut self, file: &File, op: &Op) {
+        let mut wrong = |code: &'static str, at: &Name, detail: String| self.errors.push(Diagnostic::new(code, detail).at(at.span));
+        for name in op.needs.iter().chain(&op.grants).filter(|name| self.world.capability(file, &name.text).is_none()) {
+            wrong("E0201", name, format!("`{}` is not a declared capability", name.text));
+        }
+        if op.external && !(op.needs.is_empty() && op.grants.is_empty() && op.quotas.is_empty()) {
+            wrong("E0430", &op.name, format!("external operation `{}` takes no `needs`, `grants` or `quota`", op.name.text));
+        }
+        let held: BTreeSet<String> = op.needs.iter().filter_map(|name| self.world.capability(file, &name.text)).collect();
+        for (name, home, used) in op.uses.iter().filter_map(|name| self.world.op(file, &name.text).map(|(home, used)| (name, home, used))) {
+            for needed in used.needs.iter().filter_map(|needed| self.world.capability(home, &needed.text)).filter(|id| !held.contains(id)) {
+                let detail = format!("`{}` uses `{}`, which needs `{needed}`; declare `needs: {needed}`", op.name.text, name.text);
+                wrong("E0430", &op.name, detail);
+            }
+        }
+        for (effect, _) in op.quotas.iter().filter(|(effect, _)| !op.effects.iter().any(|had| had.text == effect.text)) {
+            wrong("E0420", effect, format!("`quota` on `{}`, an effect `{}` does not have", effect.text, op.name.text));
+        }
+    }
+
     fn op(&mut self, op: &Op) {
         self.unique(op.effects.iter(), "effect");
+        self.unique(op.quotas.iter().map(|(effect, _)| effect), "quota");
         self.effects(self.file, op);
+        self.capabilities(self.file, op);
         self.unique(op.inputs.iter().chain(&op.outputs).map(|p| &p.name), "parameter");
         self.unique(op.errors.iter().map(|e| &e.name), "error");
         self.in_catalog(op);

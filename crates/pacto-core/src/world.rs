@@ -38,6 +38,12 @@ impl<'a> World<'a> {
         file.entities.iter().find(|def| def.name.text == bare).map(|def| (file, def))
     }
 
+    /// The capability named in `from`, as `module.Name`.
+    pub fn capability(&self, from: &'a File, name: &str) -> Option<String> {
+        let (file, bare) = self.home(from, name)?;
+        file.capabilities.iter().any(|known| known.text == bare).then(|| format!("{}.{bare}", file.module.text))
+    }
+
     /// The declaration of an operation named in `from`, with the file that declares it.
     pub fn op(&self, from: &'a File, name: &str) -> Option<(&'a File, &'a Op)> {
         let (file, bare) = self.home(from, name)?;
