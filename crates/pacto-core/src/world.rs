@@ -50,6 +50,24 @@ impl<'a> World<'a> {
         file.ops.iter().find(|op| op.name.text == bare).map(|op| (file, op))
     }
 
+    /// Whether an operation may write to storage: an external one unless it says `storage(read)`,
+    /// any other if something it uses may.
+    pub fn writes(&self, from: &'a File, op: &'a Op) -> bool {
+        self.writes_within(from, op, 0)
+    }
+
+    fn writes_within(&self, from: &'a File, op: &'a Op, depth: usize) -> bool {
+        if !op.effects.iter().any(|effect| effect.text == "storage") {
+            return false;
+        }
+        if op.external {
+            return !op.modes.iter().any(|(effect, mode)| effect.text == "storage" && mode.text == "read");
+        }
+        // Operations that call each other in a circle are an error of their own; the depth only ends the walk.
+        let used = op.uses.iter().filter_map(|name| self.op(from, &name.text));
+        depth < 64 && used.into_iter().any(|(home, used)| self.writes_within(home, used, depth + 1))
+    }
+
     /// The errors operations may return, if the world restricts them.
     pub fn catalog(&self) -> Option<BTreeSet<&'a str>> {
         self.closed.then(|| self.files.iter().flat_map(|file| &file.errors).map(|name| name.text.as_str()).collect())

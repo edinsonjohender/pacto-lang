@@ -36,6 +36,7 @@ param      := IDENT ":" "secret"? type_ref     // also the form of an entity's f
 clause     := "uses" ":" name ("," name)*
             | "effects" ":" EFFECT ("," EFFECT)*
             | "quota" ":" EFFECT "<=" INTEGER ("," EFFECT "<=" INTEGER)*
+            | "non_atomic" ":" STRING            // a reason, in double quotes, on one line
             | "needs" ":" name ("," name)*
             | "grants" ":" name ("," name)*
             | "requires" ":" expr
@@ -136,6 +137,55 @@ op is_expired(issued: u64, ttl: u64) -> (expired: bool)
 - In Rust, an operation with effects takes the host as its first parameter and passes it on: `now(host)`. Generated code has no other way out.
 - Nothing is assumed about an external operation beyond its contract. Two calls are two values.
 - The generated crate checks every result the host returns against that contract before proved code sees it, and stops if it does not hold.
+
+## Reading and writing storage
+
+`storage` is used for reading or for writing, and the contract can say which:
+
+```
+extern op read_entry(id: u32) -> (found: bool, amount: u64)
+  effects: storage(read)
+
+extern op write_entry(id: u32, amount: u64) -> (saved: bool)
+  effects: storage(write)
+```
+
+- On an external operation, `storage` with nothing after it means `storage(write)`.
+- An operation with a body writes if something it uses writes. It may say `storage`, or the one of `storage(read)` and `storage(write)` that is true; the other is `E0420`.
+- `quota` and the layers of `pacto.toml` still speak of `storage` as one effect.
+
+An operation that writes is held to two things, proved for every input:
+
+- **At most one write in a call** (`E0570`). With two, the second can fail and leave the first in place. A write in each branch of an `if` is one write. A write inside a loop cannot be counted.
+- **No write on a path that returns an error** (`E0571`). The caller would be told the operation failed, and something changed.
+
+A call to an operation that writes counts as one write. A call to one that is `non_atomic` cannot be counted as one.
+
+### Taking the risk on purpose
+
+```
+op settle(id: u32, amount: u64) -> (saved: bool)
+  uses: write_entry, write_audit
+  effects: storage(write)
+  non_atomic: "the audit record is advisory; an entry without one is repaired by the nightly job"
+```
+
+- The reason is required (`E0450`), and so is something to excuse: an operation that does not write cannot say it.
+- It is a clause of the contract. Nothing in a body can silence the two rules.
+- `pacto check` lists every `non_atomic` with its reason: the one place to read what was left without the guarantee, and why.
+- If the accepted body writes at most once and never before an error, the proof says the exception is not needed (`W0572`, a note). `pacto check --locked` repeats it.
+- The reason is part of the prompt, so whoever writes the body knows there is no guarantee to keep.
+
+A project can lower the two rules from errors to notes:
+
+```toml
+[atomicity]
+level = "warn"    # "deny" is the default
+```
+
+With `warn` the body is accepted and the finding is reported as a note with its counterexample.
+
+What this does not give: a transaction. One write that fails is still a failed write, two operations called one after the other by the shell are two writes, and nothing is said about two callers at once.
 
 ## Quotas
 

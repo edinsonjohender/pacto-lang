@@ -100,7 +100,8 @@ pub fn check(spec: &Path, options: &Options) -> Outcome {
         Err(outcome) => return outcome,
     };
     let ops: Vec<&str> = project.module.ops.iter().map(|op| op.name.as_str()).collect();
-    let text = format!("ok: {} ({})\n", project.module.id, ops.join(", "));
+    let (taken, _) = crate::exceptions::listed(project.module.ops.iter(), &[]);
+    let text = format!("ok: {} ({})\n{taken}", project.module.id, ops.join(", "));
     Outcome { ok: true, json: json!({ "ok": true, "module": project.module.id, "operations": ops }), text }
 }
 
@@ -147,7 +148,8 @@ pub(crate) fn reported(spec: &Path, op: &Operation, report: &Report, extra: Valu
     let mut json = json!({ "ok": report.accepted(), "operation": op.id, "report": report });
     json.as_object_mut().expect("object").extend(extra.as_object().cloned().unwrap_or_default());
     let text = if report.accepted() {
-        format!("accepted: {} ({} obligations proved in {} ms)\n", op.id, report.obligations, report.verify_ms)
+        let notes: String = report.notes.iter().map(|note| format!("note[{}]: {}\n", note.code, note.detail)).collect();
+        format!("accepted: {} ({} obligations proved in {} ms)\n{notes}", op.id, report.obligations, report.verify_ms)
     } else {
         failure(spec, report.errors.clone()).text
     };

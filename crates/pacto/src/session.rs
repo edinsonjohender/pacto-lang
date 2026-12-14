@@ -50,7 +50,7 @@ pub fn spec_hash(op: &Operation) -> String {
 }
 
 fn rejected(error: Diagnostic, body: &str) -> Report {
-    Report { errors: vec![error], lines: limits::lines(body), complexity: 0, obligations: 0, verify_ms: 0 }
+    Report { errors: vec![error], notes: Vec::new(), lines: limits::lines(body), complexity: 0, obligations: 0, verify_ms: 0 }
 }
 
 impl Record {

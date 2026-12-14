@@ -15,7 +15,8 @@ const LEVELS: &[&[BinOp]] = &[
     &[BinOp::Mul, BinOp::Div, BinOp::Rem],
 ];
 const COMPARISON_LEVEL: usize = 2;
-const CLAUSE_ORDER: &[&str] = &["uses", "effects", "quota", "needs", "grants", "requires", "reveals", "ensures", "never", "error"];
+const CLAUSE_ORDER: &[&str] =
+    &["uses", "effects", "quota", "non_atomic", "needs", "grants", "requires", "reveals", "ensures", "never", "error"];
 
 pub fn parse(src: &str) -> Res<File> {
     let mut parser = Parser { tokens: lex(src)?, pos: 0 };
@@ -59,6 +60,7 @@ impl Parser {
         let found = match self.peek() {
             Tok::Ident(name) => format!("`{name}`"),
             Tok::Int(value) => format!("`{value}`"),
+            Tok::Str(text) => format!("\"{text}\""),
             Tok::Kw(text) | Tok::Sym(text) => format!("`{text}`"),
             Tok::Eof => "end of file".to_string(),
         };
@@ -224,6 +226,8 @@ impl Parser {
             needs: Vec::new(),
             grants: Vec::new(),
             quotas: Vec::new(),
+            modes: Vec::new(),
+            non_atomic: None,
             inputs,
             outputs,
             uses: Vec::new(),
@@ -265,6 +269,24 @@ impl Parser {
         Ok(items)
     }
 
+    /// `storage`, or `storage(read)`: an effect and, for some, how it is used.
+    fn effect(&mut self, modes: &mut Vec<(Name, Name)>) -> Res<Name> {
+        let effect = self.ident("an effect")?;
+        if self.eat(&Tok::Sym("(")) {
+            modes.push((effect.clone(), self.ident("`read` or `write`")?));
+            self.expect_sym(")")?;
+        }
+        Ok(effect)
+    }
+
+    /// `"why this may stop halfway"`
+    fn reason(&mut self) -> Res<Name> {
+        let span = self.span();
+        let Tok::Str(text) = self.peek().clone() else { return Err(self.unexpected("a reason in quotes")) };
+        self.bump();
+        Ok(Name { text, span })
+    }
+
     /// `effect <= N`
     fn quota(&mut self) -> Res<(Name, u64)> {
         let effect = self.ident("an effect")?;
@@ -277,7 +299,8 @@ impl Parser {
     fn clause(&mut self, keyword: &str, op: &mut Op) -> Res<()> {
         match keyword {
             "uses" => op.uses.extend(self.list(|parser| parser.path("an operation name"))?),
-            "effects" => op.effects.extend(self.list(|parser| parser.ident("an effect"))?),
+            "effects" => op.effects.extend(self.list(|parser| parser.effect(&mut op.modes))?),
+            "non_atomic" => op.non_atomic = Some(self.reason()?),
             "needs" => op.needs.extend(self.list(|parser| parser.path("a capability"))?),
             "grants" => op.grants.extend(self.list(|parser| parser.path("a capability"))?),
             "quota" => op.quotas.extend(self.list(Self::quota)?),

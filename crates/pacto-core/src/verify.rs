@@ -288,11 +288,13 @@ pub fn verify(op: &Operation, body: &Body, solver: &dyn Prover) -> Vec<Diagnosti
 
 /// Like `verify`, and also reports how many obligations were sent to the solver.
 pub fn verify_counted(op: &Operation, body: &Body, solver: &dyn Prover) -> (Vec<Diagnostic>, usize) {
-    let found = obligations(op, body);
+    let mut found = obligations(op, body);
+    found.extend(crate::atomic::obligations(op, body));
     let count = found.len();
     let symbols: Vec<(String, Sort)> = consts(op).into_iter().chain(body.fresh.iter().cloned()).collect();
     let base: Vec<String> = assumptions(op).into_iter().chain(body.facts.iter().cloned()).collect();
     let mut errors = unbounded(op, body);
+    errors.extend(crate::atomic::unbounded(op, body));
     errors.extend(solve(&symbols, &base, found, solver));
     if !op.handles_secrets() {
         return (errors, count);

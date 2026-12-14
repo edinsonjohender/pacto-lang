@@ -136,7 +136,7 @@ fn a_capability_is_a_parameter_nobody_else_can_build() {
         "{HEAD}op login(pin: u32) -> (left: u8)\n  grants: Session\n  error: Locked when pin == 0\nop save(key: u32) -> (saved: bool)\n  uses: write\n  effects: storage\n  quota: storage <= 1\n  needs: Session\n"
     ))
     .unwrap();
-    assert_eq!(rustgen::contract(&module.ops[1]), ["effects: storage", "quota: storage <= 1", "needs: teller.Session"]);
+    assert_eq!(rustgen::contract(&module.ops[1]), ["effects: storage(write)", "quota: storage <= 1", "needs: teller.Session"]);
     let public = surface::public_module(&module);
     assert!(public.contains("pub fn login(pin: u32) -> Result<(u8, crate::teller::Session), Error> {"), "{public}");
     assert!(public.contains("    Ok((left, crate::teller::Session::granted()))\n"), "{public}");

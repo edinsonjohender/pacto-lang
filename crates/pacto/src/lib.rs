@@ -7,6 +7,7 @@ pub use pacto_core::{ast, body, check, compile, diag, ir, lexer, limits, parser,
 pub mod assemble;
 pub mod commands;
 pub mod config;
+pub mod exceptions;
 pub mod generate;
 pub mod init;
 pub mod judge;

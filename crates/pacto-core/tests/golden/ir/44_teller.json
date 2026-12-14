@@ -101,6 +101,7 @@
       "effects": [
         "storage"
       ],
+      "writes": true,
       "requires": [],
       "ensures": [],
       "never": [],
@@ -374,6 +375,7 @@
           "effects": [
             "storage"
           ],
+          "writes": true,
           "requires": [],
           "ensures": [],
           "never": [],
@@ -383,6 +385,7 @@
       "effects": [
         "storage"
       ],
+      "writes": true,
       "needs": [
         "teller.Session"
       ],
@@ -632,6 +635,7 @@
               "effects": [
                 "storage"
               ],
+              "writes": true,
               "requires": [],
               "ensures": [],
               "never": [],
@@ -641,6 +645,7 @@
           "effects": [
             "storage"
           ],
+          "writes": true,
           "needs": [
             "teller.Session"
           ],
@@ -659,6 +664,8 @@
       "effects": [
         "storage"
       ],
+      "writes": true,
+      "non_atomic": "each withdrawal is complete on its own; if the second fails, one was made and done is false",
       "needs": [
         "teller.Session"
       ],

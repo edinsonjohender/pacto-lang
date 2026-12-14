@@ -97,13 +97,19 @@ pub fn contract(op: &Operation) -> Vec<String> {
     let refinements = op.inputs.iter().chain(&op.outputs).flat_map(|var| &var.refinements);
     let mut lines: Vec<String> = Vec::new();
     if !op.effects.is_empty() {
-        lines.push(format!("effects: {}", op.effects.join(", ")));
+        let shown = |effect: &String| match (effect.as_str(), op.writes) {
+            ("storage", true) => "storage(write)".to_string(),
+            ("storage", false) => "storage(read)".to_string(),
+            _ => effect.clone(),
+        };
+        lines.push(format!("effects: {}", op.effects.iter().map(shown).collect::<Vec<_>>().join(", ")));
     }
     let secrets: Vec<&str> = op.inputs.iter().chain(&op.outputs).filter(|var| var.secret).map(|var| var.name.as_str()).collect();
     if !secrets.is_empty() {
         lines.push(format!("secret: {}", secrets.join(", ")));
     }
     lines.extend(op.quotas.iter().map(|quota| format!("quota: {} <= {}", quota.effect, quota.max)));
+    lines.extend(op.non_atomic.iter().map(|reason| format!("non_atomic: \"{reason}\"")));
     for (label, capabilities) in [("needs", &op.needs), ("grants", &op.grants)] {
         if !capabilities.is_empty() {
             lines.push(format!("{label}: {}", capabilities.join(", ")));

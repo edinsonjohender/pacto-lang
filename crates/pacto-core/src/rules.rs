@@ -69,8 +69,36 @@ fn grants(op: &Op, errors: &mut Vec<Diagnostic>) {
     }
 }
 
+/// `storage(read)` and `storage(write)`: only on storage, and for an operation with a body only
+/// what its dependencies make it. `non_atomic` needs a reason and something to excuse.
+fn storage(file: &File, op: &Op, world: &World, errors: &mut Vec<Diagnostic>) {
+    let writes = world.writes(file, op);
+    for (effect, mode) in &op.modes {
+        let derived = if writes { "write" } else { "read" };
+        let detail = if effect.text != "storage" {
+            format!("`{}` takes no `({})`: only `storage` says how it is used", effect.text, mode.text)
+        } else if !["read", "write"].contains(&mode.text.as_str()) {
+            format!("`storage({})`: storage is used for `read` or for `write`", mode.text)
+        } else if !op.external && mode.text != derived {
+            format!("`{}` declares `storage({})`; what it uses makes it `storage({derived})`", op.name.text, mode.text)
+        } else {
+            continue;
+        };
+        errors.push(Diagnostic::new("E0420", detail).at(mode.span));
+    }
+    let Some(reason) = &op.non_atomic else { return };
+    if reason.text.trim().is_empty() {
+        errors.push(Diagnostic::new("E0450", "`non_atomic` needs a reason: say why stopping halfway is acceptable here").at(reason.span));
+    }
+    if op.external || !writes {
+        let detail = format!("`{}` does not write to storage through other operations: `non_atomic` excuses nothing", op.name.text);
+        errors.push(Diagnostic::new("E0450", detail).at(reason.span));
+    }
+}
+
 pub fn check(file: &File, op: &Op, world: &World) -> Vec<Diagnostic> {
     let mut errors = Vec::new();
+    storage(file, op, world, &mut errors);
     refusals(file, op, world, &mut errors);
     hosts(op, &mut errors);
     grants(op, &mut errors);

@@ -1,0 +1,850 @@
+{
+  "id": "ledger",
+  "externals": [
+    {
+      "id": "ledger.read_entry",
+      "name": "read_entry",
+      "inputs": [
+        {
+          "id": "ledger.read_entry.id",
+          "name": "id",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.read_entry.found",
+          "name": "found",
+          "type": "bool",
+          "refinements": []
+        },
+        {
+          "id": "ledger.read_entry.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "ledger.read_entry.amount.where.0",
+              "text": "amount <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "uses": [],
+      "external": true,
+      "effects": [
+        "storage"
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "ledger.write_entry",
+      "name": "write_entry",
+      "inputs": [
+        {
+          "id": "ledger.write_entry.id",
+          "name": "id",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "ledger.write_entry.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "ledger.write_entry.amount.where.0",
+              "text": "amount <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.write_entry.saved",
+          "name": "saved",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "external": true,
+      "effects": [
+        "storage"
+      ],
+      "writes": true,
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "ledger.write_audit",
+      "name": "write_audit",
+      "inputs": [
+        {
+          "id": "ledger.write_audit.id",
+          "name": "id",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.write_audit.saved",
+          "name": "saved",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "external": true,
+      "effects": [
+        "storage"
+      ],
+      "writes": true,
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    }
+  ],
+  "ops": [
+    {
+      "id": "ledger.lookup",
+      "name": "lookup",
+      "inputs": [
+        {
+          "id": "ledger.lookup.id",
+          "name": "id",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.lookup.found",
+          "name": "found",
+          "type": "bool",
+          "refinements": []
+        },
+        {
+          "id": "ledger.lookup.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "ledger.lookup.amount.where.0",
+              "text": "amount <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "uses": [
+        {
+          "id": "ledger.read_entry",
+          "name": "read_entry",
+          "inputs": [
+            {
+              "id": "ledger.read_entry.id",
+              "name": "id",
+              "type": "u32",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "ledger.read_entry.found",
+              "name": "found",
+              "type": "bool",
+              "refinements": []
+            },
+            {
+              "id": "ledger.read_entry.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "ledger.read_entry.amount.where.0",
+                  "text": "amount <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "storage"
+      ],
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "ledger.post",
+      "name": "post",
+      "inputs": [
+        {
+          "id": "ledger.post.id",
+          "name": "id",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "ledger.post.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "ledger.post.amount.where.0",
+              "text": "amount > 0 && amount <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.post.saved",
+          "name": "saved",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "ledger.read_entry",
+          "name": "read_entry",
+          "inputs": [
+            {
+              "id": "ledger.read_entry.id",
+              "name": "id",
+              "type": "u32",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "ledger.read_entry.found",
+              "name": "found",
+              "type": "bool",
+              "refinements": []
+            },
+            {
+              "id": "ledger.read_entry.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "ledger.read_entry.amount.where.0",
+                  "text": "amount <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        },
+        {
+          "id": "ledger.write_entry",
+          "name": "write_entry",
+          "inputs": [
+            {
+              "id": "ledger.write_entry.id",
+              "name": "id",
+              "type": "u32",
+              "refinements": []
+            },
+            {
+              "id": "ledger.write_entry.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "ledger.write_entry.amount.where.0",
+                  "text": "amount <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "ledger.write_entry.saved",
+              "name": "saved",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "writes": true,
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "storage"
+      ],
+      "writes": true,
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": [
+        {
+          "id": "ledger.post.error.TooLarge",
+          "name": "TooLarge",
+          "when": {
+            "id": "ledger.post.error.TooLarge",
+            "text": "amount > 500000",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "var": "amount"
+                },
+                "rhs": {
+                  "int": 500000
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ledger.post_all",
+      "name": "post_all",
+      "inputs": [
+        {
+          "id": "ledger.post_all.first",
+          "name": "first",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "ledger.post_all.second",
+          "name": "second",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "ledger.post_all.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "ledger.post_all.amount.where.0",
+              "text": "amount <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "ledger.post_all.both",
+          "name": "both",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.post_all.saved",
+          "name": "saved",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "ledger.write_entry",
+          "name": "write_entry",
+          "inputs": [
+            {
+              "id": "ledger.write_entry.id",
+              "name": "id",
+              "type": "u32",
+              "refinements": []
+            },
+            {
+              "id": "ledger.write_entry.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "ledger.write_entry.amount.where.0",
+                  "text": "amount <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "ledger.write_entry.saved",
+              "name": "saved",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "writes": true,
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "storage"
+      ],
+      "writes": true,
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "ledger.settle",
+      "name": "settle",
+      "inputs": [
+        {
+          "id": "ledger.settle.id",
+          "name": "id",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "ledger.settle.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "ledger.settle.amount.where.0",
+              "text": "amount <= 1000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 1000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.settle.saved",
+          "name": "saved",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "ledger.write_entry",
+          "name": "write_entry",
+          "inputs": [
+            {
+              "id": "ledger.write_entry.id",
+              "name": "id",
+              "type": "u32",
+              "refinements": []
+            },
+            {
+              "id": "ledger.write_entry.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "ledger.write_entry.amount.where.0",
+                  "text": "amount <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "ledger.write_entry.saved",
+              "name": "saved",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "writes": true,
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        },
+        {
+          "id": "ledger.write_audit",
+          "name": "write_audit",
+          "inputs": [
+            {
+              "id": "ledger.write_audit.id",
+              "name": "id",
+              "type": "u32",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "ledger.write_audit.saved",
+              "name": "saved",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "external": true,
+          "effects": [
+            "storage"
+          ],
+          "writes": true,
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "storage"
+      ],
+      "writes": true,
+      "non_atomic": "the audit record is advisory; an entry without one is repaired by the nightly job",
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "ledger.close",
+      "name": "close",
+      "inputs": [
+        {
+          "id": "ledger.close.id",
+          "name": "id",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ledger.close.saved",
+          "name": "saved",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "ledger.settle",
+          "name": "settle",
+          "inputs": [
+            {
+              "id": "ledger.settle.id",
+              "name": "id",
+              "type": "u32",
+              "refinements": []
+            },
+            {
+              "id": "ledger.settle.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "ledger.settle.amount.where.0",
+                  "text": "amount <= 1000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 1000000
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "ledger.settle.saved",
+              "name": "saved",
+              "type": "bool",
+              "refinements": []
+            }
+          ],
+          "uses": [
+            {
+              "id": "ledger.write_entry",
+              "name": "write_entry",
+              "inputs": [
+                {
+                  "id": "ledger.write_entry.id",
+                  "name": "id",
+                  "type": "u32",
+                  "refinements": []
+                },
+                {
+                  "id": "ledger.write_entry.amount",
+                  "name": "amount",
+                  "type": "u64",
+                  "refinements": [
+                    {
+                      "id": "ledger.write_entry.amount.where.0",
+                      "text": "amount <= 1000000",
+                      "term": {
+                        "bin": {
+                          "op": "<=",
+                          "lhs": {
+                            "var": "amount"
+                          },
+                          "rhs": {
+                            "int": 1000000
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "id": "ledger.write_entry.saved",
+                  "name": "saved",
+                  "type": "bool",
+                  "refinements": []
+                }
+              ],
+              "uses": [],
+              "external": true,
+              "effects": [
+                "storage"
+              ],
+              "writes": true,
+              "requires": [],
+              "ensures": [],
+              "never": [],
+              "errors": []
+            },
+            {
+              "id": "ledger.write_audit",
+              "name": "write_audit",
+              "inputs": [
+                {
+                  "id": "ledger.write_audit.id",
+                  "name": "id",
+                  "type": "u32",
+                  "refinements": []
+                }
+              ],
+              "outputs": [
+                {
+                  "id": "ledger.write_audit.saved",
+                  "name": "saved",
+                  "type": "bool",
+                  "refinements": []
+                }
+              ],
+              "uses": [],
+              "external": true,
+              "effects": [
+                "storage"
+              ],
+              "writes": true,
+              "requires": [],
+              "ensures": [],
+              "never": [],
+              "errors": []
+            }
+          ],
+          "effects": [
+            "storage"
+          ],
+          "writes": true,
+          "non_atomic": "the audit record is advisory; an entry without one is repaired by the nightly job",
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "effects": [
+        "storage"
+      ],
+      "writes": true,
+      "non_atomic": "inherits the risk of settle",
+      "requires": [],
+      "ensures": [],
+      "never": [],
+      "errors": []
+    }
+  ]
+}

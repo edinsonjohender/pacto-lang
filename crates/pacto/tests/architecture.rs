@@ -40,7 +40,8 @@ fn store() -> Module {
 fn run(name: &str, body: &str) -> Report {
     let module = store();
     let op = module.ops.iter().find(|op| op.name == name).unwrap();
-    judge(op, body, &Solver::locate().unwrap(), &Limits::default())
+    // These tests are about counting uses. Writing more than once is another rule, with its own tests.
+    judge(op, body, &Solver::locate().unwrap(), &Limits { warn_non_atomic: true, ..Limits::default() })
 }
 
 fn quota(report: &Report) -> Vec<&str> {
@@ -79,7 +80,7 @@ fn what_cannot_be_counted_is_not_within_a_quota() {
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 const CONTRACTS: [(&str, &str); 3] = [
-    ("contracts/store.pacto", "module store\n\nextern op read_balance(account: u32) -> (found: bool, balance: money.Amount)\n  effects: storage\n\nextern op write_balance(account: u32, balance: money.Amount) -> (saved: bool)\n  effects: storage\n"),
+    ("contracts/store.pacto", "module store\n\nextern op read_balance(account: u32) -> (found: bool, balance: money.Amount)\n  effects: storage(read)\n\nextern op write_balance(account: u32, balance: money.Amount) -> (saved: bool)\n  effects: storage\n"),
     ("contracts/auth.pacto", "module auth\n\ncapability Session\n\nop login(pin: secret u32, stored: secret u32) -> (attempts_left: u8)\n  grants: Session\n  reveals: pin == stored\n  ensures: attempts_left == 3\n  error: WrongPin when pin != stored\n"),
     ("contracts/teller.pacto", "module teller\n\nop withdraw(account: u32, amount: money.Amount where value > 0) -> (done: bool, left: money.Amount)\n  uses: store.read_balance, store.write_balance\n  effects: storage\n  quota: storage <= 2\n  needs: auth.Session\n"),
 ];

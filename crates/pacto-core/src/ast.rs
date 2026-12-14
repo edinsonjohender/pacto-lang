@@ -116,6 +116,10 @@ pub struct Op {
     pub external: bool,
     /// What the operation touches outside its own inputs and outputs.
     pub effects: Vec<Name>,
+    /// `storage(read)`, `storage(write)`: the effect and what was written between the parentheses.
+    pub modes: Vec<(Name, Name)>,
+    /// The reason given for writing to storage in a way that can stop halfway.
+    pub non_atomic: Option<Name>,
     /// What the operation is allowed to let out about its secret inputs.
     pub reveals: Vec<Expr>,
     /// Capabilities a caller must hold, and capabilities handed out when outputs are returned.

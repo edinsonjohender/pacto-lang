@@ -3,7 +3,7 @@ module teller
 capability Session
 
 extern op read_balance(account: u32) -> (found: bool, balance: u64 where value <= 1_000_000_000)
-  effects: storage
+  effects: storage(read)
 
 extern op write_balance(account: u32, balance: u64 where value <= 1_000_000_000) -> (saved: bool)
   effects: storage
@@ -26,4 +26,5 @@ op withdraw_twice(account: u32, amount: u64 where value > 0 && value <= 1_000_00
   uses: withdraw
   effects: storage
   quota: storage <= 4
+  non_atomic: "each withdrawal is complete on its own; if the second fails, one was made and done is false"
   needs: Session

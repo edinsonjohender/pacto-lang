@@ -11,6 +11,7 @@ pub const KEYWORDS: &[&str] = &[
     "needs",
     "grants",
     "quota",
+    "non_atomic",
     "extern",
     "effects",
     "reveals",
@@ -36,6 +37,8 @@ const SYMBOLS: &[&str] =
 pub enum Tok {
     Ident(String),
     Int(u64),
+    /// Text between double quotes, on one line.
+    Str(String),
     Kw(&'static str),
     Sym(&'static str),
     Eof,
@@ -68,6 +71,8 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
             lexer.word()
         } else if c.is_ascii_digit() {
             lexer.number()?
+        } else if c == '"' {
+            lexer.string()?
         } else {
             lexer.symbol()?
         };
@@ -128,6 +133,17 @@ impl Lexer {
             Some(kw) => Tok::Kw(kw),
             None => Tok::Ident(text),
         }
+    }
+
+    fn string(&mut self) -> Result<Tok, Diagnostic> {
+        let span = self.span();
+        self.bump();
+        let text = self.take_while(|c| c != '"' && c != '\n');
+        if self.peek() != Some('"') {
+            return Err(Diagnostic::new("E0101", "text in quotes must close on the same line").at(span));
+        }
+        self.bump();
+        Ok(Tok::Str(text))
     }
 
     fn number(&mut self) -> Result<Tok, Diagnostic> {

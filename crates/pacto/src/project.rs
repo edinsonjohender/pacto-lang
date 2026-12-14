@@ -180,7 +180,7 @@ fn behind(workspace: &Workspace, bodies: &BTreeMap<String, String>) -> Vec<Diagn
     errors
 }
 
-fn reproved(workspace: &Workspace, state: &State) -> Vec<Diagnostic> {
+fn reproved(workspace: &Workspace, state: &State, notes: &mut Vec<Diagnostic>) -> Vec<Diagnostic> {
     let mut errors = Vec::new();
     let mut bodies = BTreeMap::new();
     for op in workspace.project.ops().filter(|op| state.status.get(&op.id).is_some_and(|label| label == "implemented")) {
@@ -190,7 +190,9 @@ fn reproved(workspace: &Workspace, state: &State) -> Vec<Diagnostic> {
                 errors.push(Diagnostic::new("E0731", detail).in_file(module_file(op.module())));
             }
             Some((body, _)) => {
-                errors.extend(judge(op, &body, &workspace.solver, &workspace.config.limits).errors);
+                let report = judge(op, &body, &workspace.solver, &workspace.config.limits);
+                errors.extend(report.errors);
+                notes.extend(report.notes);
                 bodies.insert(op.id.clone(), body);
             }
         }
@@ -210,17 +212,22 @@ pub fn check(root: &Path, options: &Options) -> Outcome {
     };
     let state = state(&workspace);
     let mut errors = state.edited.clone();
+    let mut notes = Vec::new();
     errors.extend(secrets::lint(root));
     if options.locked {
         errors.extend(outdated(&state));
-        errors.extend(reproved(&workspace, &state));
+        errors.extend(reproved(&workspace, &state, &mut notes));
     }
     if !errors.is_empty() {
         return failed(root, errors);
     }
     let name = &workspace.manifest.project.name;
-    let text = format!("ok: {name}: {} modules, {} operations ({})\n", workspace.project.units.len(), state.status.len(), counts(&state));
-    Outcome { ok: true, json: json!({ "ok": true, "project": name, "operations": state.status }), text }
+    let (taken, exceptions) = crate::exceptions::listed(workspace.project.ops(), &notes);
+    let text =
+        format!("ok: {name}: {} modules, {} operations ({})\n{taken}", workspace.project.units.len(), state.status.len(), counts(&state));
+    let mut json = json!({ "ok": true, "project": name, "operations": state.status });
+    json.as_object_mut().expect("object").extend(exceptions.as_object().cloned().unwrap_or_default());
+    Outcome { ok: true, json, text }
 }
 
 /// What exists in the project and what depends on what, without any implementation.

@@ -58,6 +58,10 @@ What was decided while building the MVP, and why.
 | Preconditions on secrets | Rejected (`E0550`): no `where` on a secret input, no `requires` that mentions one | The public surface refuses a call outside the contract, and `Rejected` is visible to anyone |
 | Hosts that receive secrets | `reveals` is allowed on an external operation, and required when one takes a secret and returns something public | What a host does with a secret cannot be proved. Saying it in the contract moves the trust from silence to a line a reviewer reads |
 | Granting a capability | Needs an `error` clause or a `needs` | An operation that can do neither hands the capability to anyone who calls it |
+| Reading and writing | `storage(read)` and `storage(write)`; an external `storage` is a write, an operation with a body is what its dependencies make it | The prudent default for what is already written, and nothing to keep in step by hand |
+| Half-finished writes | Two proved rules for operations that write: at most one write per call (`E0570`), none on a path that returns an error (`E0571`) | They are the two ways an operation over a store without transactions leaves it between states, and both are counts over the paths the verifier already has |
+| The exception | `non_atomic: "reason"`, in the contract only, listed by `pacto check`, and reported when it is not needed | A rule with no way out gets worked around; a way out in the body would be taken by the generator. In the contract it is a decision a person made and can be asked about |
+| Level | `[atomicity] level = "deny"` or `"warn"` in `pacto.toml`, `deny` by default | An existing project can turn the rule on without stopping; a new one gets the strict form |
 
 ## Still open
 

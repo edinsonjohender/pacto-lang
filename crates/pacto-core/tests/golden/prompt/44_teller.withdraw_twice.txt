@@ -1,8 +1,9 @@
 You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.
 
 ## Contract of `withdraw_twice`
-effects: storage
+effects: storage(write)
 quota: storage <= 4
+non_atomic: "each withdrawal is complete on its own; if the second fails, one was made and done is false"
 needs: teller.Session
 where: amount > 0 && amount <= 1000000000
 
@@ -12,12 +13,15 @@ pub fn withdraw_twice<H: Host>(host: &mut H, account: u32, amount: u64) -> bool
 ## Effects
 This operation reaches the outside world only through `host`, its first parameter. Pass it as the first argument to every operation you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.
 
+## Storage
+The contract marks this operation `non_atomic`: "each withdrawal is complete on its own; if the second fails, one was made and done is false". It may write to storage more than once; nothing guarantees every write happens.
+
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.
 An operation that can fail returns a `Result`: handle it with `match callee(..) { Ok(x) => .., Err(CalleeError::Name) => .., }`. Bind several outputs with `let (a, b) = callee(..);`.
 
 pub fn withdraw<H: Host>(host: &mut H, account: u32, amount: u64) -> (bool, u64)
-effects: storage
+effects: storage(write)
 quota: storage <= 2
 needs: teller.Session
 where: amount > 0 && amount <= 1000000000

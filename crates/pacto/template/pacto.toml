@@ -25,3 +25,8 @@ operations_per_module = 20
 # name = "services"
 # modules = ["payments"]
 # uses = ["core"]              # the layers it may depend on
+
+# A write to storage that can stop halfway is an error unless the contract says `non_atomic`
+# with a reason. "warn" reports it as a note instead.
+# [atomicity]
+# level = "deny"

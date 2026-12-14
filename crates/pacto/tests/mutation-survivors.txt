@@ -6,7 +6,8 @@
 #     the condition already holds because amount > 0.
 #   grid.distance: only a == b changes branch, and both branches give 0.
 #
-# Different behaviour that the contract allows (12), all in operations with effects:
+# Different behaviour that the contract allows (16), all in operations with effects:
+#   ledger.post, settle and close have no `ensures` on `saved`: same reason as is_expired below.
 #   vault.is_expired has no `ensures`: a contract cannot refer to what `now` returned.
 #   vault.login: the contract says nothing about which event is audited, or that one is.
 #     A contract can bound how often an effect is used (`quota`), not require that it is.
@@ -14,7 +15,7 @@
 #     as is_expired.
 #
 # None is a body that breaks its contract.
-264 mutants: 219 refuted by the solver, 29 rejected before it, 16 accepted
+275 mutants: 221 refuted by the solver, 34 rejected before it, 20 accepted
 payments.abs_amount line 1: `<` to `<=`
 payments.abs_amount line 1: 0 to 1
 payments.withdraw line 1: `>` to `>=`
@@ -31,3 +32,7 @@ teller.withdraw line 3: `false` to `true`
 teller.withdraw line 3: 0 to 1
 teller.withdraw_twice line 3: `false` to `true`
 teller.withdraw_twice line 3: statement removed
+ledger.post line 6: `<=` to `<`
+ledger.post line 6: `&&` to `||`
+ledger.settle line 3: `&&` to `||`
+ledger.close line 1: 0 to 1

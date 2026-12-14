@@ -7,6 +7,7 @@
 
 pub mod architecture;
 pub mod ast;
+pub mod atomic;
 pub mod body;
 pub mod check;
 pub mod diag;

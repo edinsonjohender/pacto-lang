@@ -21,6 +21,24 @@ pub struct Manifest {
     /// The architecture: `[[layer]]` tables. None declared, none enforced.
     #[serde(default, rename = "layer")]
     pub layers: Vec<LayerConfig>,
+    #[serde(default)]
+    pub atomicity: AtomicityConfig,
+}
+
+/// What a write that can stop halfway is: an error (`deny`, the default) or a note (`warn`).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AtomicityConfig {
+    #[serde(default)]
+    pub level: Level,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Level {
+    #[default]
+    Deny,
+    Warn,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -99,8 +117,12 @@ pub fn read(root: &Path) -> Result<Manifest, Diagnostic> {
 
 impl Manifest {
     pub fn config(&self) -> Config {
-        let limits =
-            Limits { max_lines: self.limits.function_lines, max_complexity: self.limits.complexity, max_growth: self.limits.patch_growth };
+        let limits = Limits {
+            max_lines: self.limits.function_lines,
+            max_complexity: self.limits.complexity,
+            max_growth: self.limits.patch_growth,
+            warn_non_atomic: self.atomicity.level == Level::Warn,
+        };
         Config { max_attempts: self.limits.attempts, limits }
     }
 

@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Report {
     pub errors: Vec<Diagnostic>,
+    /// What the proof found and the contract or the project chose not to treat as an error.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<Diagnostic>,
     pub lines: usize,
     pub complexity: usize,
     /// Proof obligations sent to the solver.
@@ -29,7 +32,8 @@ fn stopped(report: Report, error: Diagnostic, op: &Operation) -> Report {
 
 /// Checks the limits and proves `source` against the contract of `op`. Stops at the first failing stage.
 pub fn prove(op: &Operation, source: &str, prover: &dyn Prover, limits: &Limits) -> Report {
-    let mut report = Report { errors: Vec::new(), lines: limits::lines(source), complexity: 0, obligations: 0, verify_ms: 0 };
+    let mut report =
+        Report { errors: Vec::new(), notes: Vec::new(), lines: limits::lines(source), complexity: 0, obligations: 0, verify_ms: 0 };
     let block = match body::parse(source) {
         Ok(block) => block,
         Err(error) => return stopped(report, error, op),
@@ -43,6 +47,8 @@ pub fn prove(op: &Operation, source: &str, prover: &dyn Prover, limits: &Limits)
         Ok(translated) => translated,
         Err(error) => return stopped(report, error, op),
     };
-    (report.errors, report.obligations) = verify::verify_counted(op, &translated, prover);
+    let (errors, obligations) = verify::verify_counted(op, &translated, prover);
+    (report.errors, report.notes) = crate::atomic::settle(op, errors, limits.warn_non_atomic);
+    report.obligations = obligations;
     report
 }

@@ -8,11 +8,13 @@ pub struct Limits {
     pub max_lines: usize,
     pub max_complexity: usize,
     pub max_growth: usize,
+    /// Report writes that can stop halfway as notes, not as errors.
+    pub warn_non_atomic: bool,
 }
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { max_lines: 40, max_complexity: 10, max_growth: 15 }
+        Limits { max_lines: 40, max_complexity: 10, max_growth: 15, warn_non_atomic: false }
     }
 }
 

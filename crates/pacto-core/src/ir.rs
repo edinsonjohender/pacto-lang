@@ -87,6 +87,12 @@ pub struct Operation {
     pub external: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<String>,
+    /// May write to storage, itself or through what it uses.
+    #[serde(skip_serializing_if = "is_false")]
+    pub writes: bool,
+    /// The reason the contract gives for writes that can stop halfway.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub non_atomic: Option<String>,
     /// What may be learned about the secret inputs from the public outputs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reveals: Vec<Clause>,
@@ -351,6 +357,8 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
         uses: used(world, file, op),
         external: op.external,
         effects: op.effects.iter().map(|effect| effect.text.clone()).collect(),
+        writes: world.writes(file, op),
+        non_atomic: op.non_atomic.as_ref().map(|reason| reason.text.clone()),
         reveals: clauses(&format!("{id}.reveals"), &op.reveals),
         needs: op.needs.iter().filter_map(|name| world.capability(file, &name.text)).collect(),
         grants: op.grants.iter().filter_map(|name| world.capability(file, &name.text)).collect(),

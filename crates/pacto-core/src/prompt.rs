@@ -100,6 +100,16 @@ fn boundaries(op: &Operation) -> String {
              you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.\n",
         );
     }
+    match (&op.non_atomic, op.writes && !op.external) {
+        (_, false) => {}
+        (Some(reason), true) => text.push_str(&format!(
+            "\n## Storage\nThe contract marks this operation `non_atomic`: \"{reason}\". It may write to storage more than once; nothing guarantees every write happens.\n"
+        )),
+        (None, true) => text.push_str(
+            "\n## Storage\nThis operation writes to storage. In one call, make at most one call to an operation whose contract says `effects: storage(write)`, \
+             and make it only after every check that returns an error: on a path that returns an error nothing may have been written.\n",
+        ),
+    }
     if op.handles_secrets() {
         let reveal = match op.reveals.is_empty() {
             true => "Nothing about them may be revealed.".to_string(),
