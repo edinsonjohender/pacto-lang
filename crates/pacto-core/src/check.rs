@@ -67,6 +67,12 @@ pub fn check_in(file: &File, world: &World) -> Vec<Diagnostic> {
         checker.op(op);
         checker.uses(file, op);
     }
+    for def in &file.atomics {
+        let inputs = checker.params(&def.inputs);
+        let scope = Scope { inputs: &inputs, outputs: &BTreeMap::new(), outputs_visible: false, value: None };
+        def.requires.iter().for_each(|expr| checker.expect(expr, Ty::Bool, &scope));
+    }
+    checker.errors.extend(crate::store_rules::check(file, world));
     checker.errors
 }
 

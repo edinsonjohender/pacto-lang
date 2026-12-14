@@ -109,6 +109,55 @@ pub struct ErrorCase {
     pub when: Expr,
 }
 
+/// A collection of entities, each found by its key. The shell keeps it; contracts say how it is used.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoreDef {
+    pub name: Name,
+    pub key: Vec<Param>,
+    pub entity: Name,
+    /// Capabilities a caller must hold to open a transaction on it.
+    pub needs: Vec<Name>,
+}
+
+/// `source = accounts(from)`
+#[derive(Debug, Clone, PartialEq)]
+pub struct LoadDef {
+    pub name: Name,
+    pub store: Name,
+    pub keys: Vec<Name>,
+}
+
+/// `transfer(source, target, amount) -> (debited, credited)`
+#[derive(Debug, Clone, PartialEq)]
+pub struct RunDef {
+    pub op: Name,
+    pub args: Vec<Name>,
+    pub results: Vec<Name>,
+}
+
+/// `accounts(from) = debited`
+#[derive(Debug, Clone, PartialEq)]
+pub struct SaveDef {
+    pub store: Name,
+    pub keys: Vec<Name>,
+    pub value: Name,
+}
+
+/// An operation with no body: what it loads, the proved operation it runs, what it saves.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AtomicDef {
+    pub name: Name,
+    pub inputs: Vec<Param>,
+    pub outputs: Vec<Param>,
+    pub needs: Vec<Name>,
+    pub requires: Vec<Expr>,
+    pub loads: Vec<LoadDef>,
+    pub runs: Vec<RunDef>,
+    pub saves: Vec<SaveDef>,
+    /// `error: Name when missing source`: the error, and what was not there.
+    pub missing: Vec<(Name, Name)>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Op {
     pub name: Name,
@@ -147,6 +196,8 @@ pub struct File {
     /// Things a caller has to hold to invoke some operations.
     pub capabilities: Vec<Name>,
     pub ops: Vec<Op>,
+    pub stores: Vec<StoreDef>,
+    pub atomics: Vec<AtomicDef>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

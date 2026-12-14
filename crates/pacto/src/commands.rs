@@ -74,7 +74,8 @@ fn read(spec: &Path) -> Result<Module, Vec<Diagnostic>> {
 fn open(spec: &Path, options: &Options) -> Result<Project, Outcome> {
     let module = read(spec).map_err(|errors| failure(spec, errors))?;
     let solver = Solver::locate().map_err(|error| failure(spec, vec![error]))?;
-    let errors: Vec<Diagnostic> = module.ops.iter().flat_map(|op| verify::check_spec(op, &solver)).collect();
+    let mut errors: Vec<Diagnostic> = module.ops.iter().flat_map(|op| verify::check_spec(op, &solver)).collect();
+    errors.extend(module.atomics.iter().flat_map(|atomic| pacto_core::transaction::check(atomic, &solver)));
     if !errors.is_empty() {
         return Err(failure(spec, with_spans(&module, errors)));
     }

@@ -24,7 +24,9 @@ pub mod prompt;
 pub mod rules;
 pub mod rustgen;
 pub mod smt;
+pub mod store_rules;
 pub mod surface;
+pub mod transaction;
 pub mod verify;
 pub mod world;
 

@@ -66,6 +66,8 @@ fn ill_formed(unit: &Unit, solver: &Solver) -> Vec<Diagnostic> {
             errors.push(placed.in_file(format!("contracts/{}", unit.path)));
         }
     }
+    let atomics = unit.module.atomics.iter().flat_map(|atomic| pacto_core::transaction::check(atomic, solver));
+    errors.extend(atomics.map(|error| error.in_file(format!("contracts/{}", unit.path))));
     errors
 }
 

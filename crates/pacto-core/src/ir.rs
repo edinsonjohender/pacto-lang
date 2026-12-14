@@ -8,6 +8,9 @@ use crate::diag::Span;
 use crate::world::World;
 use serde::Serialize;
 
+mod units;
+pub use units::{Atomic, Load, Run, Save, Store};
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Module {
     pub id: String,
@@ -20,6 +23,11 @@ pub struct Module {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub externals: Vec<Operation>,
     pub ops: Vec<Operation>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub stores: Vec<Store>,
+    /// Operations with no body: Pacto writes them whole, around one proved operation.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub atomics: Vec<Atomic>,
 }
 
 fn is_false(flag: &bool) -> bool {
@@ -386,5 +394,6 @@ pub fn lower_in(file: &ast::File, world: &World) -> Module {
     let lowered = |external: bool| file.ops.iter().filter(move |op| op.external == external).map(|op| operation(world, file, op)).collect();
     let entities = file.entities.iter().map(|def| entity(world, file, def)).collect();
     let capabilities = file.capabilities.iter().map(|name| name.text.clone()).collect();
-    Module { id: file.module.text.clone(), entities, capabilities, externals: lowered(true), ops: lowered(false) }
+    let (stores, atomics) = (units::stores(world, file), units::atomics(world, file));
+    Module { id: file.module.text.clone(), entities, capabilities, externals: lowered(true), ops: lowered(false), stores, atomics }
 }

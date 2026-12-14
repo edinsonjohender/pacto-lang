@@ -94,7 +94,8 @@ pub(crate) fn files(workspace: &Workspace, bodies: &BTreeMap<String, String>) ->
         !(unit.module.ops.is_empty()
             && unit.module.entities.is_empty()
             && unit.module.externals.is_empty()
-            && unit.module.capabilities.is_empty())
+            && unit.module.capabilities.is_empty()
+            && unit.module.stores.is_empty())
     };
     for unit in workspace.project.units.iter().filter(has_code) {
         let chosen: Vec<String> = unit.module.ops.iter().map(|op| bodies[&op.id].clone()).collect();
@@ -102,7 +103,10 @@ pub(crate) fn files(workspace: &Workspace, bodies: &BTreeMap<String, String>) ->
         files.insert(module_file(&unit.module.id), surface::proved_module(&unit.module, &chosen));
         files.insert(source(&unit.module.id), surface::public_module(&unit.module));
     }
-    files.insert(source("errors"), surface::errors_module(&workspace.project.errors));
+    files.insert(
+        source("errors"),
+        surface::errors_module(&workspace.project.errors, workspace.project.units.iter().any(|unit| !unit.module.atomics.is_empty())),
+    );
     files.insert(source("guard"), pacto_core::guard::RUNTIME.to_string());
     files.insert(source("secret"), surface::SECRET.to_string());
     files.insert(source("proved"), surface::proved_root(&modules));

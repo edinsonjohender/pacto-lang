@@ -222,3 +222,12 @@ The same page describes `{:extern}` as a way to link to external code and says n
 
 **R47. `alloc` provides `BTreeMap` and `BTreeSet`.** Confirmed (page read on 2026-12-14).
 <https://doc.rust-lang.org/alloc/collections/index.html>
+
+**R48. Generic associated types are stable since Rust 1.65.** Confirmed (page read on 2026-12-14). The post is the pre-release announcement: "As of Rust 1.65, which is set to release on November 3rd, generic associated types (GATs) will be stable".
+<https://blog.rust-lang.org/2022/10/28/gats-stabilization/>
+
+**R49. Dafny frames: a `modifies` clause names the objects a method may update.** Partly confirmed (page read on 2026-12-14, in parts). Read verbatim in section 6.3: "`Frame` denotes a set of objects whose fields may be updated by the method." The wording of sections 7.1.4 and 7.1.6 was not read verbatim. Nothing about database transactions or keyed persistent stores appears in the parts read; the page was not read whole.
+<https://dafny.org/dafny/DafnyRef/DafnyRef>
+
+**R50. PostgreSQL: Read Committed is the default, and stricter levels must be retried.** Confirmed (page read on 2026-12-14). "`Read Committed` is the default isolation level in PostgreSQL." "In effect, a `SELECT` query sees a snapshot of the database as of the instant the query begins to run." For Repeatable Read and Serializable: "applications using this level must be prepared to retry transactions due to serialization failures." The page does not use the words "lost update"; that a value read in one statement may be stale when a later statement writes it is an inference from the snapshot-per-command rule, not a quote.
+<https://www.postgresql.org/docs/current/transaction-iso.html>

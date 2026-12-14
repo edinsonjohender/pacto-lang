@@ -1,6 +1,6 @@
 //! Every module checked together, and how a name written in one of them finds its declaration.
 
-use crate::ast::{EntityDef, File, Op, TypeDef};
+use crate::ast::{EntityDef, File, Op, StoreDef, TypeDef};
 use std::collections::BTreeSet;
 
 pub struct World<'a> {
@@ -44,6 +44,11 @@ impl<'a> World<'a> {
         file.capabilities.iter().any(|known| known.text == bare).then(|| format!("{}.{bare}", file.module.text))
     }
 
+    /// A store of `from`. Stores are used only by the module that declares them.
+    pub fn store(&self, from: &'a File, name: &str) -> Option<&'a StoreDef> {
+        from.stores.iter().find(|def| def.name.text == name)
+    }
+
     /// The declaration of an operation named in `from`, with the file that declares it.
     pub fn op(&self, from: &'a File, name: &str) -> Option<(&'a File, &'a Op)> {
         let (file, bare) = self.home(from, name)?;
@@ -64,8 +69,9 @@ impl<'a> World<'a> {
             return !op.modes.iter().any(|(effect, mode)| effect.text == "storage" && mode.text == "read");
         }
         // Operations that call each other in a circle are an error of their own; the depth only ends the walk.
+        // A chain too long to follow is taken to write: not knowing must never read as "does not write".
         let used = op.uses.iter().filter_map(|name| self.op(from, &name.text));
-        depth < 64 && used.into_iter().any(|(home, used)| self.writes_within(home, used, depth + 1))
+        depth >= 64 || used.into_iter().any(|(home, used)| self.writes_within(home, used, depth + 1))
     }
 
     /// The errors operations may return, if the world restricts them.

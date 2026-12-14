@@ -1,10 +1,20 @@
 # Mutants the verifier accepts, reviewed by hand on 2026-12-14. Lines starting with # are notes.
 #
-# Same behaviour as the accepted body (4):
+# One operator or number changed, same behaviour as the accepted body (4):
 #   abs_amount, both: only x = 0 changes branch, and -0 == 0.
 #   payments.withdraw: only withdrawn_today == daily_limit changes, and there the second half of
 #     the condition already holds because amount > 0.
 #   grid.distance: only a == b changes branch, and both branches give 0.
+#
+# Statements in another order, same behaviour (8): round_half_even, units_affordable,
+#   months_to_repay (two), accounts.withdraw and bank.move_money (three) move or swap statements
+#   that do not depend on each other and have no effects.
+#
+# Statements in another order, in operations with effects (4), allowed by the contract:
+#   ledger.post: the read moved before the check (a read is not a write), and the write swapped
+#     with the read after the check. The mutant that moves the write before the check is refuted
+#     by E0571; it is the one counted under "the rules on writes".
+#   ledger.settle and teller.withdraw_twice are `non_atomic`: the order of their writes is free.
 #
 # Different behaviour that the contract allows (16), all in operations with effects:
 #   ledger.post, settle and close have no `ensures` on `saved`: same reason as is_expired below.
@@ -15,11 +25,16 @@
 #     as is_expired.
 #
 # None is a body that breaks its contract.
-275 mutants: 221 refuted by the solver, 34 rejected before it, 20 accepted
+314 mutants: 234 refuted by the solver (1 of them by the rules on writes), 48 rejected before it, 32 accepted
 payments.abs_amount line 1: `<` to `<=`
 payments.abs_amount line 1: 0 to 1
 payments.withdraw line 1: `>` to `>=`
+payments.round_half_even line 2: swapped with the line before
 grid.distance line 1: `>=` to `>`
+tiered_pricing.units_affordable line 2: swapped with the line before
+loan.months_to_repay line 2: swapped with the line before
+loan.months_to_repay line 7: swapped with the line before
+accounts.withdraw line 4: moved to the start
 vault.is_expired line 2: `-` to `+`
 vault.is_expired line 2: `>` to `>=`
 vault.is_expired line 2: `>` to `>=`
@@ -32,7 +47,14 @@ teller.withdraw line 3: `false` to `true`
 teller.withdraw line 3: 0 to 1
 teller.withdraw_twice line 3: `false` to `true`
 teller.withdraw_twice line 3: statement removed
+teller.withdraw_twice line 5: moved to the start
 ledger.post line 6: `<=` to `<`
 ledger.post line 6: `&&` to `||`
+ledger.post line 4: moved to the start
+ledger.post line 5: swapped with the line before
 ledger.settle line 3: `&&` to `||`
+ledger.settle line 2: swapped with the line before
 ledger.close line 1: 0 to 1
+bank.move_money line 7: moved to the start
+bank.move_money line 9: swapped with the line before
+bank.move_money line 9: moved to the start

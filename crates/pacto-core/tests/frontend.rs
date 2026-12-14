@@ -30,7 +30,7 @@ fn diagnose(src: &str) -> Vec<Diagnostic> {
 #[test]
 fn valid_specs_are_accepted() {
     let all = specs("valid");
-    assert_eq!(all.len(), 45);
+    assert_eq!(all.len(), 46);
     for (name, src) in all {
         assert_eq!(diagnose(&src), vec![], "{name}");
     }

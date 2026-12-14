@@ -1,0 +1,16 @@
+error[E0460]: invalid store or atomic operation
+  → `target` may not be there: declare one `error: Name when missing target`
+  at e0460_atomic.pacto:31:43
+
+
+[
+  {
+    "code": "E0460",
+    "title": "invalid store or atomic operation",
+    "detail": "`target` may not be there: declare one `error: Name when missing target`",
+    "span": {
+      "line": 31,
+      "col": 43
+    }
+  }
+]

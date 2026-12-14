@@ -89,8 +89,8 @@ fn the_public_surface_checks_the_call_and_wraps_the_secrets() {
 
 #[test]
 fn every_project_can_refuse_a_call() {
-    assert!(surface::errors_module(&[]).contains("    Rejected,\n"));
-    let declared = surface::errors_module(&["Rejected".to_string(), "Locked".to_string()]);
+    assert!(surface::errors_module(&[], false).contains("    Rejected,\n"));
+    let declared = surface::errors_module(&["Rejected".to_string(), "Locked".to_string()], false);
     assert_eq!(declared.matches("    Rejected,\n").count(), 1);
     assert!(syn::parse_file(surface::SECRET).is_ok());
     assert!(!surface::SECRET.contains("Display for"));

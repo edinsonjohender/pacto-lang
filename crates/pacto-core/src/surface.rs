@@ -10,6 +10,9 @@ use crate::ir::{self, Entity, Module, Operation, Var};
 use crate::rustgen::{self, GENERATED};
 use std::collections::BTreeSet;
 
+mod units;
+pub use units::ABORTED;
+
 /// The error the public surface returns for a call outside the contract.
 pub const REJECTED: &str = "Rejected";
 
@@ -274,6 +277,9 @@ pub fn proved_module(module: &Module, bodies: &[String]) -> String {
         items.push(host_trait(module));
         items.extend(module.externals.iter().map(external));
     }
+    if !module.stores.is_empty() {
+        items.push(units::stores_trait(module));
+    }
     items.extend(module.ops.iter().zip(bodies).map(function));
     format!("{GENERATED}\n{}\n{}", imports(module, "proved::"), items.join("\n"))
 }
@@ -286,11 +292,14 @@ pub fn public_module(module: &Module) -> String {
     if !module.externals.is_empty() {
         exported.push("Host".to_string());
     }
+    if !module.stores.is_empty() {
+        exported.extend(["Stores".to_string(), "Transaction".to_string()]);
+    }
     let reexport = match exported.is_empty() {
         true => String::new(),
         false => format!("pub use crate::proved::{}::{{{}}};\n", module.id, exported.join(", ")),
     };
-    let entries: Vec<String> = module.ops.iter().map(entry).collect();
+    let entries: Vec<String> = module.ops.iter().map(entry).chain(module.atomics.iter().map(units::atomic)).collect();
     format!(
         "{GENERATED}//! The public surface of `{0}`: every call is checked against the contract before proved code runs.\n\n\
          #[allow(unused_imports)]\nuse crate::errors::Error;\n{1}#[allow(unused_imports)]\nuse crate::proved::{0} as proved;\n{reexport}\n{2}",
@@ -301,17 +310,14 @@ pub fn public_module(module: &Module) -> String {
 }
 
 /// The single list of errors of a project, with a stable code for each, and the one the surface adds.
-pub fn errors_module(catalog: &[String]) -> String {
+pub fn errors_module(catalog: &[String], transactions: bool) -> String {
     let mut names: Vec<&str> = catalog.iter().map(String::as_str).collect();
-    if !names.contains(&REJECTED) {
-        names.push(REJECTED);
-    }
-    let doc = |name: &str| {
-        if name == REJECTED {
-            "    /// The call does not meet what the contract requires of the caller. No proved code ran.\n"
-        } else {
-            ""
-        }
+    let added = [REJECTED].into_iter().chain(transactions.then_some(ABORTED));
+    names.extend(added.filter(|name| !catalog.iter().any(|known| known == name)));
+    let doc = |name: &str| match name {
+        REJECTED => "    /// The call does not meet what the contract requires of the caller. No proved code ran.\n",
+        ABORTED => "    /// The transaction could not be committed. Nothing was saved.\n",
+        _ => "",
     };
     let arms: String = names.iter().map(|name| format!("            Error::{name} => \"{name}\",\n")).collect();
     format!(

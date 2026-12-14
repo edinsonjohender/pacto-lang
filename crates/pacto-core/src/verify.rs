@@ -75,13 +75,13 @@ pub fn sort(var: &Var) -> Sort {
     }
 }
 
-fn range(var: &Var) -> Option<String> {
+pub(crate) fn range(var: &Var) -> Option<String> {
     let Base::Int(int) = var.ty else { return None };
     let name = smt::name(&var.name);
     Some(format!("(and (>= {name} {}) (<= {name} {}))", smt::int(int.min()), smt::int(int.max())))
 }
 
-fn terms(clauses: &[Clause]) -> impl Iterator<Item = String> + '_ {
+pub(crate) fn terms(clauses: &[Clause]) -> impl Iterator<Item = String> + '_ {
     clauses.iter().map(|clause| smt::term(&clause.term))
 }
 
@@ -262,7 +262,7 @@ fn consts(op: &Operation) -> Vec<(String, Sort)> {
     op.inputs.iter().chain(&op.outputs).map(|var| (var.name.clone(), sort(var))).collect()
 }
 
-fn solve(consts: &[(String, Sort)], base: &[String], found: Vec<Obligation>, solver: &dyn Prover) -> Vec<Diagnostic> {
+pub(crate) fn solve(consts: &[(String, Sort)], base: &[String], found: Vec<Obligation>, solver: &dyn Prover) -> Vec<Diagnostic> {
     if found.is_empty() {
         return Vec::new();
     }

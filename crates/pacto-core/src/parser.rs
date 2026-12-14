@@ -4,6 +4,8 @@ use crate::ast::*;
 use crate::diag::{Diagnostic, Span};
 use crate::lexer::{lex, Tok, Token};
 
+mod units;
+
 type Res<T> = Result<T, Diagnostic>;
 
 /// Binary precedence levels, loosest first.
@@ -105,8 +107,16 @@ impl Parser {
     fn file(&mut self) -> Res<File> {
         self.expect_kw("module")?;
         let module = self.ident("a module name")?;
-        let mut file =
-            File { module, errors: Vec::new(), types: Vec::new(), entities: Vec::new(), capabilities: Vec::new(), ops: Vec::new() };
+        let mut file = File {
+            module,
+            errors: Vec::new(),
+            types: Vec::new(),
+            entities: Vec::new(),
+            capabilities: Vec::new(),
+            ops: Vec::new(),
+            stores: Vec::new(),
+            atomics: Vec::new(),
+        };
         loop {
             match self.peek() {
                 Tok::Kw("type") => file.types.push(self.type_def()?),
@@ -125,8 +135,10 @@ impl Parser {
                     self.bump();
                     file.capabilities.push(self.ident("a capability name")?);
                 }
+                Tok::Ident(word) if word == "store" => file.stores.push(self.store()?),
+                Tok::Ident(word) if word == "atomic" => file.atomics.push(self.atomic()?),
                 Tok::Eof => return Ok(file),
-                _ => return Err(self.unexpected("`type`, `entity`, `capability`, `op`, `extern op` or `error`")),
+                _ => return Err(self.unexpected("`type`, `entity`, `capability`, `store`, `op`, `extern op`, `atomic op` or `error`")),
             }
         }
     }

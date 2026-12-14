@@ -40,6 +40,8 @@ pub fn to_json(name: &str, project: &Project, state: &Status) -> Value {
             "entities": unit.module.entities,
             "external": unit.module.externals.iter().map(|op| json!({ "id": op.id, "signature": rustgen::signature(op), "contract": rustgen::contract(op) })).collect::<Vec<_>>(),
             "operations": unit.module.ops.iter().map(|op| op_json(project, state, op)).collect::<Vec<_>>(),
+            "stores": unit.module.stores,
+            "atomics": unit.module.atomics.iter().map(|atomic| json!({ "id": atomic.id, "runs": atomic.run.op.id, "loads": atomic.loads.iter().map(|load| &load.store).collect::<Vec<_>>() })).collect::<Vec<_>>(),
         })
     };
     json!({ "project": name, "errors": project.errors, "modules": project.units.iter().map(unit).collect::<Vec<_>>() })
@@ -55,6 +57,25 @@ fn op_text(project: &Project, state: &Status, op: &Operation) -> String {
         if !ids.is_empty() {
             text.push_str(&format!("      {label}: {}\n", ids.join(", ")));
         }
+    }
+    text
+}
+
+/// The stores of a module and the operations Pacto writes around them.
+fn units_text(unit: &crate::project::Unit) -> String {
+    let mut text = String::new();
+    for store in &unit.module.stores {
+        let key: Vec<String> = store.key.iter().map(|var| format!("{}: {}", var.name, var.ty.name())).collect();
+        text.push_str(&format!("  store {}({}) -> {}   [needs {}]\n", store.name, key.join(", "), store.entity, store.needs.join(", ")));
+    }
+    for atomic in &unit.module.atomics {
+        let inputs: Vec<String> = atomic.inputs.iter().map(|var| format!("{}: {}", var.name, var.ty.name())).collect();
+        text.push_str(&format!(
+            "  atomic op {}({})   [written by Pacto]\n      runs: {}\n",
+            atomic.name,
+            inputs.join(", "),
+            atomic.run.op.id
+        ));
     }
     text
 }
@@ -88,6 +109,7 @@ pub fn to_text(name: &str, project: &Project, state: &Status) -> String {
         for op in &unit.module.ops {
             text.push_str(&op_text(project, state, op));
         }
+        text.push_str(&units_text(unit));
     }
     text
 }

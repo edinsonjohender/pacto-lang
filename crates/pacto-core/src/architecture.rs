@@ -35,6 +35,13 @@ fn dependencies(file: &File) -> Vec<(&str, &Name)> {
             }
         }
     }
+    let stores = file.stores.iter().flat_map(|store| store.needs.iter().chain([&store.entity]));
+    let atomics = file.atomics.iter().flat_map(|def| def.needs.iter().chain(def.runs.iter().map(|run| &run.op)));
+    for name in stores.chain(atomics) {
+        if let Some((module, _)) = name.text.split_once('.') {
+            found.push((module, name));
+        }
+    }
     let params = file.ops.iter().flat_map(|op| op.inputs.iter().chain(&op.outputs));
     for param in params.chain(file.entities.iter().flat_map(|entity| &entity.fields)) {
         if let (Some(_), TypeName::Alias(alias)) = (typed(param), &param.ty.name) {
@@ -136,6 +143,11 @@ fn layered(layers: &[Layer], files: &Parsed) -> Vec<Diagnostic> {
             }
         }
         let Some(allowed) = &layer.effects else { continue };
+        // An atomic operation is a use of storage, whether or not the word is written.
+        for def in file.atomics.iter().filter(|_| !allowed.iter().any(|effect| effect == "storage")) {
+            let detail = format!("layer `{}` may not have effect `storage`, and `{}` is an atomic operation", layer.name, def.name.text);
+            errors.push(Diagnostic::new("E0440", detail).at(def.name.span).in_file(&source.path));
+        }
         for effect in file.ops.iter().flat_map(|op| &op.effects).filter(|effect| !allowed.contains(&effect.text)) {
             let detail = format!("layer `{}` may not have effect `{}`", layer.name, effect.text);
             errors.push(Diagnostic::new("E0440", detail).at(effect.span).in_file(&source.path));

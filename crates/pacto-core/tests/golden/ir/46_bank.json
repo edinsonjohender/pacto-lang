@@ -1,0 +1,1183 @@
+{
+  "id": "bank",
+  "entities": [
+    {
+      "id": "bank.Account",
+      "name": "Account",
+      "fields": [
+        {
+          "id": "bank.Account.balance",
+          "name": "balance",
+          "type": "u64",
+          "refinements": []
+        },
+        {
+          "id": "bank.Account.limit",
+          "name": "limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.Account.limit.where.0",
+              "text": "limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "invariants": [
+        {
+          "id": "bank.Account.invariant.0",
+          "text": "balance <= limit",
+          "term": {
+            "bin": {
+              "op": "<=",
+              "lhs": {
+                "var": "balance"
+              },
+              "rhs": {
+                "var": "limit"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "capabilities": [
+    "Teller"
+  ],
+  "ops": [
+    {
+      "id": "bank.open_session",
+      "name": "open_session",
+      "inputs": [
+        {
+          "id": "bank.open_session.code",
+          "name": "code",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bank.open_session.ok",
+          "name": "ok",
+          "type": "bool",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "grants": [
+        "bank.Teller"
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "bank.open_session.ensures.0",
+          "text": "ok",
+          "term": {
+            "var": "ok"
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "bank.open_session.error.Denied",
+          "name": "Denied",
+          "when": {
+            "id": "bank.open_session.error.Denied",
+            "text": "code != 7",
+            "term": {
+              "bin": {
+                "op": "!=",
+                "lhs": {
+                  "var": "code"
+                },
+                "rhs": {
+                  "int": 7
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bank.move_money",
+      "name": "move_money",
+      "inputs": [
+        {
+          "id": "bank.move_money.source.balance",
+          "name": "source.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.source.invariant.0",
+              "text": "source.balance <= source.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "source.balance"
+                  },
+                  "rhs": {
+                    "var": "source.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "source",
+            "entity": "bank.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "bank.move_money.source.limit",
+          "name": "source.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.source.limit.where.0",
+              "text": "source.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "source.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "source",
+            "entity": "bank.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "bank.move_money.target.balance",
+          "name": "target.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.target.invariant.0",
+              "text": "target.balance <= target.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "target.balance"
+                  },
+                  "rhs": {
+                    "var": "target.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "target",
+            "entity": "bank.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "bank.move_money.target.limit",
+          "name": "target.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.target.limit.where.0",
+              "text": "target.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "target.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "target",
+            "entity": "bank.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "bank.move_money.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.amount.where.0",
+              "text": "amount > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "amount"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bank.move_money.debited.balance",
+          "name": "debited.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.debited.invariant.0",
+              "text": "debited.balance <= debited.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "debited.balance"
+                  },
+                  "rhs": {
+                    "var": "debited.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "debited",
+            "entity": "bank.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "bank.move_money.debited.limit",
+          "name": "debited.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.debited.limit.where.0",
+              "text": "debited.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "debited.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "debited",
+            "entity": "bank.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "bank.move_money.credited.balance",
+          "name": "credited.balance",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.credited.invariant.0",
+              "text": "credited.balance <= credited.limit",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "credited.balance"
+                  },
+                  "rhs": {
+                    "var": "credited.limit"
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "credited",
+            "entity": "bank.Account",
+            "field": "balance"
+          }
+        },
+        {
+          "id": "bank.move_money.credited.limit",
+          "name": "credited.limit",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "bank.move_money.credited.limit.where.0",
+              "text": "credited.limit <= 1000000000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "credited.limit"
+                  },
+                  "rhs": {
+                    "int": 1000000000
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "credited",
+            "entity": "bank.Account",
+            "field": "limit"
+          }
+        },
+        {
+          "id": "bank.move_money.left",
+          "name": "left",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "bank.move_money.ensures.0",
+          "text": "debited.balance + credited.balance == source.balance + target.balance",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "debited.balance"
+                  },
+                  "rhs": {
+                    "var": "credited.balance"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "source.balance"
+                  },
+                  "rhs": {
+                    "var": "target.balance"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "bank.move_money.ensures.1",
+          "text": "debited.balance == source.balance - amount",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "debited.balance"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "-",
+                  "lhs": {
+                    "var": "source.balance"
+                  },
+                  "rhs": {
+                    "var": "amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "bank.move_money.ensures.2",
+          "text": "debited.limit == source.limit && credited.limit == target.limit",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "debited.limit"
+                  },
+                  "rhs": {
+                    "var": "source.limit"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "credited.limit"
+                  },
+                  "rhs": {
+                    "var": "target.limit"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "bank.move_money.ensures.3",
+          "text": "left == debited.balance",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "left"
+              },
+              "rhs": {
+                "var": "debited.balance"
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "bank.move_money.error.InsufficientBalance",
+          "name": "InsufficientBalance",
+          "when": {
+            "id": "bank.move_money.error.InsufficientBalance",
+            "text": "source.balance < amount",
+            "term": {
+              "bin": {
+                "op": "<",
+                "lhs": {
+                  "var": "source.balance"
+                },
+                "rhs": {
+                  "var": "amount"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "bank.move_money.error.LimitExceeded",
+          "name": "LimitExceeded",
+          "when": {
+            "id": "bank.move_money.error.LimitExceeded",
+            "text": "target.balance + amount > target.limit",
+            "term": {
+              "bin": {
+                "op": ">",
+                "lhs": {
+                  "bin": {
+                    "op": "+",
+                    "lhs": {
+                      "var": "target.balance"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                },
+                "rhs": {
+                  "var": "target.limit"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "stores": [
+    {
+      "id": "bank.accounts",
+      "name": "accounts",
+      "key": [
+        {
+          "id": "bank.accounts.branch",
+          "name": "branch",
+          "type": "u16",
+          "refinements": []
+        },
+        {
+          "id": "bank.accounts.number",
+          "name": "number",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "entity": "bank.Account",
+      "needs": [
+        "bank.Teller"
+      ]
+    }
+  ],
+  "atomics": [
+    {
+      "id": "bank.transfer",
+      "name": "transfer",
+      "inputs": [
+        {
+          "id": "bank.transfer.branch",
+          "name": "branch",
+          "type": "u16",
+          "refinements": []
+        },
+        {
+          "id": "bank.transfer.from",
+          "name": "from",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "bank.transfer.to",
+          "name": "to",
+          "type": "u32",
+          "refinements": []
+        },
+        {
+          "id": "bank.transfer.amount",
+          "name": "amount",
+          "type": "u64",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        "left"
+      ],
+      "needs": [
+        "bank.Teller"
+      ],
+      "requires": [
+        {
+          "id": "bank.transfer.requires.0",
+          "text": "amount > 0",
+          "term": {
+            "bin": {
+              "op": ">",
+              "lhs": {
+                "var": "amount"
+              },
+              "rhs": {
+                "int": 0
+              }
+            }
+          }
+        },
+        {
+          "id": "bank.transfer.requires.1",
+          "text": "from != to",
+          "term": {
+            "bin": {
+              "op": "!=",
+              "lhs": {
+                "var": "from"
+              },
+              "rhs": {
+                "var": "to"
+              }
+            }
+          }
+        }
+      ],
+      "loads": [
+        {
+          "name": "source",
+          "store": "accounts",
+          "keys": [
+            "branch",
+            "from"
+          ],
+          "vars": [
+            {
+              "id": "bank.transfer.source.balance",
+              "name": "source.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.transfer.source.invariant.0",
+                  "text": "source.balance <= source.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "source.balance"
+                      },
+                      "rhs": {
+                        "var": "source.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "source",
+                "entity": "bank.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "bank.transfer.source.limit",
+              "name": "source.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.transfer.source.limit.where.0",
+                  "text": "source.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "source.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "source",
+                "entity": "bank.Account",
+                "field": "limit"
+              }
+            }
+          ],
+          "missing": "UnknownAccount"
+        },
+        {
+          "name": "target",
+          "store": "accounts",
+          "keys": [
+            "branch",
+            "to"
+          ],
+          "vars": [
+            {
+              "id": "bank.transfer.target.balance",
+              "name": "target.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.transfer.target.invariant.0",
+                  "text": "target.balance <= target.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "target.balance"
+                      },
+                      "rhs": {
+                        "var": "target.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "target",
+                "entity": "bank.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "bank.transfer.target.limit",
+              "name": "target.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.transfer.target.limit.where.0",
+                  "text": "target.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "target.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "target",
+                "entity": "bank.Account",
+                "field": "limit"
+              }
+            }
+          ],
+          "missing": "UnknownAccount"
+        }
+      ],
+      "run": {
+        "op": {
+          "id": "bank.move_money",
+          "name": "move_money",
+          "inputs": [
+            {
+              "id": "bank.move_money.source.balance",
+              "name": "source.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.source.invariant.0",
+                  "text": "source.balance <= source.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "source.balance"
+                      },
+                      "rhs": {
+                        "var": "source.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "source",
+                "entity": "bank.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "bank.move_money.source.limit",
+              "name": "source.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.source.limit.where.0",
+                  "text": "source.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "source.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "source",
+                "entity": "bank.Account",
+                "field": "limit"
+              }
+            },
+            {
+              "id": "bank.move_money.target.balance",
+              "name": "target.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.target.invariant.0",
+                  "text": "target.balance <= target.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "target.balance"
+                      },
+                      "rhs": {
+                        "var": "target.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "target",
+                "entity": "bank.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "bank.move_money.target.limit",
+              "name": "target.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.target.limit.where.0",
+                  "text": "target.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "target.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "target",
+                "entity": "bank.Account",
+                "field": "limit"
+              }
+            },
+            {
+              "id": "bank.move_money.amount",
+              "name": "amount",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.amount.where.0",
+                  "text": "amount > 0",
+                  "term": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "amount"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "bank.move_money.debited.balance",
+              "name": "debited.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.debited.invariant.0",
+                  "text": "debited.balance <= debited.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "debited.balance"
+                      },
+                      "rhs": {
+                        "var": "debited.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "debited",
+                "entity": "bank.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "bank.move_money.debited.limit",
+              "name": "debited.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.debited.limit.where.0",
+                  "text": "debited.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "debited.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "debited",
+                "entity": "bank.Account",
+                "field": "limit"
+              }
+            },
+            {
+              "id": "bank.move_money.credited.balance",
+              "name": "credited.balance",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.credited.invariant.0",
+                  "text": "credited.balance <= credited.limit",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "credited.balance"
+                      },
+                      "rhs": {
+                        "var": "credited.limit"
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "credited",
+                "entity": "bank.Account",
+                "field": "balance"
+              }
+            },
+            {
+              "id": "bank.move_money.credited.limit",
+              "name": "credited.limit",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "bank.move_money.credited.limit.where.0",
+                  "text": "credited.limit <= 1000000000",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "credited.limit"
+                      },
+                      "rhs": {
+                        "int": 1000000000
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "credited",
+                "entity": "bank.Account",
+                "field": "limit"
+              }
+            },
+            {
+              "id": "bank.move_money.left",
+              "name": "left",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "bank.move_money.ensures.0",
+              "text": "debited.balance + credited.balance == source.balance + target.balance",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "debited.balance"
+                      },
+                      "rhs": {
+                        "var": "credited.balance"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "+",
+                      "lhs": {
+                        "var": "source.balance"
+                      },
+                      "rhs": {
+                        "var": "target.balance"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "bank.move_money.ensures.1",
+              "text": "debited.balance == source.balance - amount",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "debited.balance"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "source.balance"
+                      },
+                      "rhs": {
+                        "var": "amount"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "bank.move_money.ensures.2",
+              "text": "debited.limit == source.limit && credited.limit == target.limit",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "debited.limit"
+                      },
+                      "rhs": {
+                        "var": "source.limit"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "credited.limit"
+                      },
+                      "rhs": {
+                        "var": "target.limit"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "bank.move_money.ensures.3",
+              "text": "left == debited.balance",
+              "term": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "var": "debited.balance"
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": [
+            {
+              "id": "bank.move_money.error.InsufficientBalance",
+              "name": "InsufficientBalance",
+              "when": {
+                "id": "bank.move_money.error.InsufficientBalance",
+                "text": "source.balance < amount",
+                "term": {
+                  "bin": {
+                    "op": "<",
+                    "lhs": {
+                      "var": "source.balance"
+                    },
+                    "rhs": {
+                      "var": "amount"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "bank.move_money.error.LimitExceeded",
+              "name": "LimitExceeded",
+              "when": {
+                "id": "bank.move_money.error.LimitExceeded",
+                "text": "target.balance + amount > target.limit",
+                "term": {
+                  "bin": {
+                    "op": ">",
+                    "lhs": {
+                      "bin": {
+                        "op": "+",
+                        "lhs": {
+                          "var": "target.balance"
+                        },
+                        "rhs": {
+                          "var": "amount"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "var": "target.limit"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "args": [
+          "source",
+          "target",
+          "amount"
+        ],
+        "results": [
+          "debited",
+          "credited",
+          "left"
+        ]
+      },
+      "saves": [
+        {
+          "store": "accounts",
+          "keys": [
+            "branch",
+            "from"
+          ],
+          "value": "debited"
+        },
+        {
+          "store": "accounts",
+          "keys": [
+            "branch",
+            "to"
+          ],
+          "value": "credited"
+        }
+      ]
+    }
+  ]
+}

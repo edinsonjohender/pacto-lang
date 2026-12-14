@@ -15,7 +15,7 @@ Covers refined types, entities with invariants, operations and contracts, declar
 
 ```
 file       := "module" IDENT item*
-item       := type | entity | capability | op | extern_op | error_decl
+item       := type | entity | capability | store | op | extern_op | atomic_op | error_decl
 name       := IDENT ("." IDENT)?               // `Amount`, or `money.Amount` from another module
 
 type       := "type" IDENT "=" BASE ("where" expr)?
@@ -186,6 +186,61 @@ level = "warn"    # "deny" is the default
 With `warn` the body is accepted and the finding is reported as a note with its counterexample.
 
 What this does not give: a transaction. One write that fails is still a failed write, two operations called one after the other by the shell are two writes, and nothing is said about two callers at once.
+
+## Stores and atomic operations
+
+A store is a collection of entities, each found by its key. The shell keeps it; the contract says what it holds and who may open a transaction on it.
+
+```
+store      := "store" IDENT "(" params ")" "->" name "needs" ":" name ("," name)*
+atomic_op  := "atomic" "op" IDENT "(" params? ")" "->" "(" params? ")" atomic_clause*
+atomic_clause := "needs" ":" name ("," name)*
+               | "requires" ":" expr
+               | "loads" ":" IDENT "=" IDENT "(" IDENT ("," IDENT)* ")" ("," ...)*
+               | "runs" ":" name "(" IDENT ("," IDENT)* ")" "->" "(" IDENT ("," IDENT)* ")"
+               | "saves" ":" IDENT "(" IDENT ("," IDENT)* ")" "=" IDENT ("," ...)*
+               | "error" ":" IDENT "when" "missing" IDENT
+```
+
+`store`, `atomic`, `loads`, `runs`, `saves` and `missing` are words only in these positions; elsewhere they are ordinary names.
+
+```
+store accounts(branch: u16, number: u32) -> Account
+  needs: Teller
+
+atomic op transfer(branch: u16, from: u32, to: u32, amount: u64) -> (left: u64)
+  needs: Teller
+  requires: amount > 0
+  requires: from != to
+  loads: source = accounts(branch, from), target = accounts(branch, to)
+  runs: move_money(source, target, amount) -> (debited, credited, left)
+  saves: accounts(branch, from) = debited, accounts(branch, to) = credited
+  error: UnknownAccount when missing source
+  error: UnknownAccount when missing target
+```
+
+An atomic operation has no body and no generator writes one: Pacto writes it whole. It opens a transaction, loads, runs one proved operation, saves, and commits. Every error is returned before the first save, so there is nothing to prove about its shape.
+
+Checked on the contract (`E0460`, `E0430`):
+
+- The key of a store is one or more plain values. Keys and arguments are inputs of the atomic operation.
+- `runs` names exactly one operation with a body, no effects and no `grants`.
+- Everything loaded has exactly one `error: Name when missing it`. The error is in the project's catalog.
+- Every entity `runs` returns is saved exactly once. Its plain results may be returned as outputs.
+- A store declares `needs`, and an atomic operation holds what its stores and the operation it runs need.
+- In a layer that lists its effects, an atomic operation counts as `storage` (`E0440`).
+
+Proved for every input, with a counterexample:
+
+| What | Code |
+| --- | --- |
+| Two loads, or two saves, of one store never have equal keys | `E0573` |
+| The operation it runs is called inside its `requires` and refined types, given the inputs and the invariants of what was loaded | `E0524` |
+| Some input satisfies the contract | `E0501` |
+
+The shell implements, per module with stores, `Stores` (`begin`) and `Transaction` (`load_<store>`, `save_<store>`, `commit`). A transaction dropped without `commit` leaves the stores as they were. When `commit` answers `false` the caller gets `Aborted`, an error the surface adds.
+
+Not covered: what two transactions do to each other is the store's isolation, not something a contract states; a save under a key that was not loaded replaces whatever was there; an atomic operation runs one operation and cannot call a host.
 
 ## Quotas
 

@@ -65,6 +65,40 @@ fn numbers(line: &str) -> Vec<(usize, usize)> {
     found
 }
 
+/// The body with its lines in another order, if that is a different body.
+fn reordered(lines: &[&str], order: impl Iterator<Item = usize>) -> Option<String> {
+    let moved: Vec<&str> = order.map(|index| lines[index]).collect();
+    (moved != lines).then(|| moved.join("\n"))
+}
+
+/// Statements in another order: two neighbours swapped, or one moved to the start of the body.
+/// What a body does first matters once it has effects: a write before a check is a different program.
+fn moved(body: &str) -> Vec<(String, String)> {
+    let lines: Vec<&str> = body.lines().collect();
+    let statement = |index: usize| lines[index].trim_end().ends_with(';') && !lines[index].trim_start().starts_with("///");
+    let indent = |index: usize| lines[index].len() - lines[index].trim_start().len();
+    let mut found = Vec::new();
+    for index in (1..lines.len()).filter(|&index| statement(index)) {
+        if statement(index - 1) && indent(index) == indent(index - 1) {
+            let order = (0..lines.len()).map(|at| {
+                if at == index {
+                    index - 1
+                } else if at == index - 1 {
+                    index
+                } else {
+                    at
+                }
+            });
+            found.extend(reordered(&lines, order).map(|text| (format!("line {}: swapped with the line before", index + 1), text)));
+        }
+        if indent(index) == 0 && index > 1 {
+            let order = std::iter::once(index).chain((0..lines.len()).filter(|&at| at != index));
+            found.extend(reordered(&lines, order).map(|text| (format!("line {}: moved to the start", index + 1), text)));
+        }
+    }
+    found
+}
+
 /// One change per mutant: an operator swapped, a number moved by one, a boolean flipped, a statement dropped.
 /// Loop annotations are left alone: they are part of the proof, not of what the code does.
 fn mutants(body: &str) -> Vec<(String, String)> {
@@ -95,21 +129,27 @@ fn mutants(body: &str) -> Vec<(String, String)> {
 #[test]
 fn a_changed_body_is_rejected_unless_it_still_meets_the_contract() {
     let solver = Solver::locate().unwrap();
-    let (mut total, mut by_proof, mut survivors) = (0, 0, Vec::new());
+    let (mut total, mut by_proof, mut by_writes, mut survivors) = (0, 0, 0, Vec::new());
     for (op, body) in accepted() {
         assert!(prove(&op, &body, &solver, &Limits::default()).accepted(), "{}", op.id);
-        for (what, mutant) in mutants(&body) {
+        for (what, mutant) in mutants(&body).into_iter().chain(moved(&body)) {
             total += 1;
             let report = prove(&op, &mutant, &solver, &Limits::default());
             match report.errors.first() {
                 None => survivors.push(format!("{} {what}", op.id)),
                 // E05xx: the solver refuted an obligation. Anything else never reached it.
-                Some(error) => by_proof += usize::from(error.code.starts_with("E05")),
+                Some(error) => {
+                    by_proof += usize::from(error.code.starts_with("E05"));
+                    by_writes += usize::from(pacto_core::atomic::RISKS.contains(&error.code));
+                }
             }
         }
     }
     let early = total - by_proof - survivors.len();
-    let counts = format!("{total} mutants: {by_proof} refuted by the solver, {early} rejected before it, {} accepted", survivors.len());
+    let counts = format!(
+        "{total} mutants: {by_proof} refuted by the solver ({by_writes} of them by the rules on writes), {early} rejected before it, {} accepted",
+        survivors.len()
+    );
     let listing = format!("{counts}\n{}\n", survivors.join("\n"));
     let path = root().join("crates/pacto/tests/mutation-survivors.txt");
     let kept = std::fs::read_to_string(&path).unwrap_or_default();
