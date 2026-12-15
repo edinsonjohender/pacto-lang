@@ -318,7 +318,16 @@ impl<'a> Checker<'a> {
                 let parts = lists::Parts { var, from, to, filter: filter.as_deref(), body };
                 self.fold(*kind, &parts, expr, scope)
             }
-            ExprKind::Decimal { .. } | ExprKind::Truncate(..) => {
+            ExprKind::Round(num, den) => {
+                if self.words {
+                    let detail = "`round` is a quotient of whole numbers: it does not exist over the words of a `wrapping op`";
+                    self.errors.push(Diagnostic::new("E0217", detail).at(expr.span));
+                }
+                self.expect(num, Ty::Int, scope);
+                self.expect(den, Ty::Int, scope);
+                Some(Ty::Int)
+            }
+            ExprKind::Decimal { .. } | ExprKind::Truncate(..) | ExprKind::RoundTo(..) => {
                 self.errors.push(Diagnostic::new("E0215", "a decimal reached the checker before its scale was resolved").at(expr.span));
                 None
             }

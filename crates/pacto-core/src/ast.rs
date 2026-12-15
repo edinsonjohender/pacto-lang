@@ -1,6 +1,9 @@
 //! Syntax tree of a specification.
 
+mod lists;
+
 use crate::diag::Span;
+pub use lists::{Fold, ListDef};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -57,13 +60,18 @@ impl IntType {
         }
     }
 
-    /// For `u128` this is 2^127-1, not 2^128-1: stricter than Rust, so still sound.
-    pub fn max(&self) -> i128 {
+    /// The largest value, exactly as Rust has it: 2^128-1 for `u128`, which no signed type holds.
+    pub fn max(&self) -> u128 {
         match (self.signed, self.bits) {
-            (_, 128) => i128::MAX,
-            (true, bits) => (1i128 << (bits - 1)) - 1,
-            (false, bits) => (1i128 << bits) - 1,
+            (false, 128) => u128::MAX,
+            (true, bits) => (1u128 << (bits - 1)) - 1,
+            (false, bits) => (1u128 << bits) - 1,
         }
+    }
+
+    /// Whether a constant is one of the values of the type.
+    pub fn holds(&self, value: i128) -> bool {
+        value >= self.min() && u128::try_from(value).map_or(true, |value| value <= self.max())
     }
 }
 
@@ -87,38 +95,6 @@ pub struct TypeDef {
     /// How many decimals a unit of this type is divided into: 3 counts thousandths. 0 for a whole number.
     pub scale: u32,
     pub refinement: Option<Expr>,
-}
-
-/// `type Brood = list of Batch max 64`: up to so many values of one type, in order.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ListDef {
-    pub name: Name,
-    /// What it holds, written as a field without a name: a plain type or an entity.
-    pub element: Param,
-    pub max: u32,
-}
-
-/// The bounded forms over the positions of a list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Fold {
-    All,
-    Any,
-    Sum,
-    Count,
-}
-
-impl Fold {
-    pub const EVERY: [Fold; 4] = [Fold::All, Fold::Any, Fold::Sum, Fold::Count];
-
-    pub fn word(&self) -> &'static str {
-        match self {
-            Fold::All => "all",
-            Fold::Any => "any",
-            Fold::Sum => "sum",
-            Fold::Count => "count",
-        }
-    }
 }
 
 /// A record with named fields and conditions that hold for every value of it.
@@ -376,6 +352,10 @@ pub enum ExprKind {
     },
     /// `truncate(x, 3)`: `x` brought to scale 3, toward zero. Gone after `scale::resolve`.
     Truncate(Box<Expr>, u32),
+    /// `round(x, 3)`: `x` brought to scale 3, to the nearest. Gone after `scale::resolve`.
+    RoundTo(Box<Expr>, u32),
+    /// `round(a / b)`: the quotient to the nearest whole number, a half away from zero.
+    Round(Box<Expr>, Box<Expr>),
     /// `len(brood)`
     Len(String),
     /// `brood[i]`, or `brood[i].age`: `field` is empty or the path of field names after the index.

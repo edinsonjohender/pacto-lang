@@ -106,7 +106,7 @@ fn parse_ty(text: &str, words: bool) -> Res<Ty> {
 }
 
 fn in_range(expr: &str, int: IntType) -> String {
-    format!("(and (>= {expr} {}) (<= {expr} {}))", smt::int(int.min()), smt::int(int.max()))
+    format!("(and (>= {expr} {}) (<= {expr} {}))", smt::int(int.min()), int.max())
 }
 
 fn ite(cond: &str, then: &str, otherwise: &str) -> String {

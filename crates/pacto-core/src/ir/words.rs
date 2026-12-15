@@ -44,6 +44,7 @@ fn plain(term: &Term) -> bool {
     match term {
         Term::Un { op, arg } => *op == UnOp::Not && plain(arg),
         Term::Bin { op, lhs, rhs } => !op.is_arithmetic() && !op.is_bitwise() && plain(lhs) && plain(rhs),
+        Term::Round { .. } => false,
         _ => true,
     }
 }

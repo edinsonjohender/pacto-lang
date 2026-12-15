@@ -44,6 +44,11 @@ pub enum Term {
         /// The positions it ranges over at most: those of the longest list it reads.
         positions: u32,
     },
+    /// `round(num / den)`: the quotient to the nearest whole number, a half away from zero.
+    Round {
+        num: Box<Term>,
+        den: Box<Term>,
+    },
     /// Never written: what lists unfold into.
     Ite {
         cond: Box<Term>,
@@ -82,6 +87,7 @@ impl Term {
                 }
             }
             Term::Ite { cond, then, other } => Term::ite(cond.rename(to), then.rename(to), other.rename(to)),
+            Term::Round { num, den } => Term::Round { num: Box::new(num.rename(to)), den: Box::new(den.rename(to)) },
             constant => constant.clone(),
         }
     }
@@ -152,6 +158,7 @@ impl Term {
                 format!("{}({var} in {} .. {}{filter}: {})", kind.word(), from.text_at(4), to.text_at(4), body.text())
             }
             Term::Ite { cond, then, other } => format!("(if {} then {} else {})", cond.text(), then.text(), other.text()),
+            Term::Round { num, den } => format!("round({} / {})", num.text_at(9), den.text_at(10)),
         }
     }
 }

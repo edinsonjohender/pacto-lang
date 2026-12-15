@@ -46,6 +46,14 @@ pub(crate) fn rem(a: Int, b: Int) -> Int {
     a?.checked_rem(b?)
 }
 
+/// `a / b` to the nearest whole number, a half away from zero.
+pub(crate) fn round(a: Int, b: Int) -> Int {
+    let (a, b) = (a?, b?);
+    let size = a.unsigned_abs().checked_add(b.unsigned_abs() / 2)?.checked_div(b.unsigned_abs())?;
+    let size = i128::try_from(size).ok()?;
+    Some(if (a >= 0) == (b > 0) { size } else { -size })
+}
+
 pub(crate) fn lt(a: Int, b: Int) -> Truth {
     Some(a? < b?)
 }
@@ -174,6 +182,7 @@ fn is_bool(term: &Term, var: Lookup) -> bool {
         Term::At { boolean, .. } => *boolean,
         Term::Fold { kind, .. } => matches!(kind, Fold::All | Fold::Any),
         Term::Ite { then, .. } => is_bool(then, var),
+        Term::Round { .. } => false,
     }
 }
 
@@ -222,6 +231,7 @@ pub fn expr(term: &Term, var: Lookup) -> String {
             let (cond, then, other) = (expr(cond, var), expr(then, var), expr(other, var));
             format!("match {cond} {{ Some(true) => {then}, Some(false) => {other}, None => None }}")
         }
+        Term::Round { num, den } => format!("guard::round({}, {})", expr(num, var), expr(den, var)),
         Term::Len(list) => format!("guard::int({list}.len() as i128)"),
         Term::At { list, index, field, boolean, .. } => {
             let field = if field.is_empty() { String::new() } else { format!(".{field}") };

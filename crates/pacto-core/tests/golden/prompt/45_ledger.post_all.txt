@@ -25,8 +25,8 @@ where: amount <= 1000000
 
 ## Rules
 - Write only the function body. The signature is fixed.
-- Contract arithmetic is over mathematical integers. Your code uses machine integers and must be provably free of overflow and division by zero on every path.
-- Allowed: `let` (annotate the type when the initializer is a bare literal), `let mut` and assignment, `if`/`else`, `return`, `+ - * / %`, comparisons, `&& || !`, `as` between integer types (`u128`/`i128` are available as intermediates, up to 2^127-1), `.min() .max() .abs_diff() .saturating_add() .saturating_sub()`, constants such as `u64::MAX`.
+- Contract arithmetic is over mathematical integers. Your code uses machine integers and must be provably free of overflow and division by zero on every path. In a contract `/` drops the remainder, as in Rust, and `round(a / b)` is the quotient to the nearest whole number, a half away from zero: for values that are not negative, `(a + b / 2) / b` in a type wide enough.
+- Allowed: `let` (annotate the type when the initializer is a bare literal), `let mut` and assignment, `if`/`else`, `return`, `+ - * / %`, comparisons, `&& || !`, `as` between integer types (`u128`/`i128` are available as intermediates), `.min() .max() .abs_diff() .saturating_add() .saturating_sub() .saturating_mul()`, constants such as `u64::MAX`.
 - Forbidden: `unsafe`, macros (`panic!`, `unreachable!`, ...), `unwrap`/`expect`, `for`/`loop`/`break`/`continue`, calls to anything not listed under `Operations you may call`, and anything else not listed as allowed.
 - Several outputs are returned as a tuple in declared order.
 - `while` loops are allowed only with doc comments right above them that state what the verifier may assume:

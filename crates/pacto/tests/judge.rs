@@ -129,7 +129,6 @@ fn wide_intermediates_are_supported() {
     assert_eq!(run(&op, "let s: u128 = spent as u128;\nlet a: u128 = amount as u128;\ns + a <= limit as u128").errors, vec![]);
     let narrow = inline("op f(a: u64, b: u64) -> (r: u64)\n ensures: r == a + b\n");
     assert_eq!(codes(&run(&narrow, "(a as u128 + b as u128) as u64")), vec!["E0522"]);
-    assert_eq!(codes(&run(&narrow, "let m = u128::MAX;\na")), vec!["E0802"]);
 }
 
 #[test]

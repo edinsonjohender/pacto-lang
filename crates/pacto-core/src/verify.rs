@@ -84,7 +84,7 @@ pub(crate) fn range(var: &Var) -> Option<String> {
         return None;
     }
     let name = smt::name(&var.name);
-    Some(format!("(and (>= {name} {}) (<= {name} {}))", smt::int(int.min()), smt::int(int.max())))
+    Some(format!("(and (>= {name} {}) (<= {name} {}))", smt::int(int.min()), int.max()))
 }
 
 pub(crate) fn terms(clauses: &[Clause]) -> impl Iterator<Item = String> + '_ {
@@ -303,6 +303,10 @@ fn defined(term: &Term) -> Option<String> {
     let Term::Bin { op, lhs, rhs } = term else {
         return match term {
             Term::Un { arg, .. } => defined(arg),
+            Term::Round { num, den } => {
+                let parts: Vec<String> = [defined(num), defined(den), Some(smt::nonzero(den))].into_iter().flatten().collect();
+                Some(smt::and(&parts))
+            }
             Term::Len(_) | Term::At { .. } | Term::Fold { .. } => defined(&crate::ir::expand(term)),
             Term::Ite { cond, then, other } => {
                 let chosen = [(smt::term(cond), defined(then)), (smt::not(&smt::term(cond)), defined(other))];

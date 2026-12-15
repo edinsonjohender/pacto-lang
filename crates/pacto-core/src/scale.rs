@@ -81,6 +81,8 @@ fn text(expr: &Expr) -> String {
                 expr.kind = ExprKind::Var(format!("{whole}.{part}"));
             }
             ExprKind::Truncate(inner, to) => expr.kind = ExprKind::Var(format!("truncate({}, {to})", text(inner))),
+            ExprKind::RoundTo(inner, to) => expr.kind = ExprKind::Var(format!("round({}, {to})", text(inner))),
+            ExprKind::Round(num, den) => expr.kind = ExprKind::Var(format!("round({} / {})", text(num), text(den))),
             ExprKind::Unary(_, arg) => named(arg),
             ExprKind::Binary(_, lhs, rhs) => {
                 named(lhs);
@@ -133,6 +135,16 @@ impl Env<'_> {
         Ok(ExprKind::Binary(op, Box::new(inner.clone()), Box::new(by)))
     }
 
+    /// `round(inner, to)`: a division to the nearest by a power of ten, or a product by one.
+    fn round(&mut self, inner: &mut Expr, to: u32) -> Result<ExprKind, Diagnostic> {
+        let from = self.fix(inner).unwrap_or(0);
+        let by = |shift: u32| power(shift, inner).map(|by| Box::new(Expr { kind: ExprKind::Int(by), span: inner.span }));
+        match from > to {
+            true => Ok(ExprKind::Round(Box::new(inner.clone()), by(from - to)?)),
+            false => Ok(ExprKind::Binary(BinOp::Mul, Box::new(inner.clone()), by(to - from)?)),
+        }
+    }
+
     /// Checks an expression, rewrites its decimals into integers and returns its scale, if it has one.
     fn fix(&mut self, expr: &mut Expr) -> Option<u32> {
         let (kind, scale) = match &mut expr.kind {
@@ -154,6 +166,15 @@ impl Env<'_> {
             ExprKind::Unary(UnOp::Not, arg) => return self.fix(arg).and(None),
             ExprKind::Binary(op, lhs, rhs) => return self.binary(*op, lhs, rhs),
             ExprKind::Decimal { units, scale } => (ExprKind::Int(*units), *scale),
+            // A rounded quotient has the scale a plain one has.
+            ExprKind::Round(num, den) => return self.binary(BinOp::Div, num, den),
+            ExprKind::RoundTo(inner, to) => match self.round(inner, *to) {
+                Ok(kind) => (kind, *to),
+                Err(error) => {
+                    self.errors.push(error);
+                    return None;
+                }
+            },
             ExprKind::Truncate(inner, to) => match self.truncate(inner, *to) {
                 Ok(kind) => (kind, *to),
                 Err(error) => {

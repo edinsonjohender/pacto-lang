@@ -20,8 +20,8 @@ fn indexes(expr: &Expr, var: &str) -> bool {
     let names = [var];
     match &expr.kind {
         ExprKind::At { index, .. } => crate::rules::mentions(index, &names) || indexes(index, var),
-        ExprKind::Unary(_, arg) | ExprKind::Truncate(arg, _) => indexes(arg, var),
-        ExprKind::Binary(_, lhs, rhs) => indexes(lhs, var) || indexes(rhs, var),
+        ExprKind::Unary(_, arg) | ExprKind::Truncate(arg, _) | ExprKind::RoundTo(arg, _) => indexes(arg, var),
+        ExprKind::Binary(_, lhs, rhs) | ExprKind::Round(lhs, rhs) => indexes(lhs, var) || indexes(rhs, var),
         ExprKind::Fold { from, to, filter, body, .. } => [from, to, body].into_iter().chain(filter).any(|part| indexes(part, var)),
         _ => false,
     }

@@ -109,6 +109,8 @@ For the record: before noticing, I had run `cargo test -p sim` in the copy (60 p
 
 ## Addendum: multiply, then divide, at 10^-12
 
+**Superseded by phase 17.** The bound on `b`, the bounds on `cantidad` and the rounding written by hand described here are gone: `u128` is modelled whole and `round` is in the language. What follows is what was found first.
+
 Asked after this phase closed: the simulation's fixed point is now at 10^-12 for quantities and time and 10^-6 for parts, and its helpers (`razon`, `por`, `cantidad` in `fijo.rs`) multiply in 128 bits before dividing. Does a 64-bit language need a new operation for that?
 
 **[verified] No new operation is needed.** A contract is over mathematical integers, so `a * b / c` is exact in it at any size; only the body has to fit, and a body has `u128`. `docs/roadmap/spikes/hormiguero/fijo.pacto`:

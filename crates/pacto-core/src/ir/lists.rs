@@ -120,6 +120,7 @@ pub fn resolve(term: &mut Term, known: &dyn Fn(&str) -> Option<bool>) -> Result<
         Term::Un { arg, .. } => resolve(arg, known),
         Term::Bin { lhs, rhs, .. } => Ok(resolve(lhs, known)?.max(resolve(rhs, known)?)),
         Term::Ite { cond, then, other } => Ok(resolve(cond, known)?.max(resolve(then, known)?).max(resolve(other, known)?)),
+        Term::Round { num, den } => Ok(resolve(num, known)?.max(resolve(den, known)?)),
         Term::Int(_) | Term::Bool(_) | Term::Var(_) | Term::Word { .. } => Ok(0),
     }
 }
@@ -166,6 +167,7 @@ fn map(term: &Term, each: &dyn Fn(&Term) -> Term) -> Term {
             positions: *positions,
         },
         Term::Ite { cond, then, other } => Term::ite(each(cond), each(then), each(other)),
+        Term::Round { num, den } => Term::Round { num: boxed(num), den: boxed(den) },
         leaf => leaf.clone(),
     }
 }

@@ -64,6 +64,8 @@ prod       := unary (("*" | "/" | "%") unary)*
 unary      := ("!" | "-") unary | atom
 atom       := INTEGER | DECIMAL | "true" | "false" | "value" | IDENT ("." IDENT)* | "(" expr ")"
             | "truncate" "(" expr "," INTEGER ")"     // DECIMAL: digits "." digits
+            | "round" "(" expr "," INTEGER ")"        // to that many decimals, to the nearest
+            | "round" "(" expr "/" expr ")"           // a quotient to the nearest whole number
             | "len" "(" name ")"                      // how many values a list holds
             | name "[" expr "]" ("." IDENT)*          // what it holds at a position, or a field of it
             | fold "(" IDENT "in" sum ".." sum ("where" expr)? ":" expr ")"
@@ -81,7 +83,9 @@ fold       := "all" | "any" | "sum" | "count"         // over the positions from
 
 **Contract arithmetic.** Inside a contract, integers are mathematical integers: they do not overflow. `a + b == c` means exactly that. The implementation does use machine integers, and the verifier demands a proof that no operation overflows.
 
-**Division.** `/` and `%` truncate toward zero, as in Rust. A divisor that may be zero in a contract is error `E0502`.
+**Division.** `/` and `%` truncate toward zero, as in Rust. `round(a / b)` is the same quotient to the nearest whole number instead, and a half goes away from zero: `round(7 / 2)` is 4, `round(-7 / 2)` is -4, `round(1 / 3)` is 0. It takes a division and nothing else; `round` is a word only before `(`. A divisor that may be zero in a contract, rounded or not, is error `E0502`. Rust has no such operator: a body writes it out, `(a + b / 2) / b` for values that are not negative, and the verifier proves it is the same number.
+
+**Wide intermediates.** Contracts have no size. A body has `u128` and `i128` for what is too large for 64 bits on the way to a result that fits, with exactly the values Rust gives them: `u128` up to 2^128-1, so the product of any two `u64` fits.
 
 **Wrapping operations.** Everything above is about mathematical integers. A `wrapping op` is about machine words instead, for the code where overflow is the point: hashes, checksums, generators of numbers.
 
@@ -105,6 +109,7 @@ The two kinds of operation are proved in different theories of the solver, bit-v
 - `+`, `-`, `%` and comparisons need the same scale on both sides.
 - `*` gives the sum of the scales and `/` their difference, which cannot be negative.
 - `truncate(x, N)` brings `x` to scale N, toward zero: a division by a power of ten when N is smaller, a product when it is larger. It is the only way to change a scale, so every rounding is written down.
+- `round(x, N)` does the same to the nearest, a half away from zero. To more decimals the two are the same product.
 - At most 18 decimals. A point is part of a number only between two digits; `account.balance` is still a field.
 
 What the generator and the verifier see is the contract after this: `taken == truncate(food * rate, 3)` reaches them as `taken == food * rate / 1000`.

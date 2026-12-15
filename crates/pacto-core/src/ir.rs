@@ -233,7 +233,8 @@ fn term(expr: &ast::Expr, subject: &str) -> Term {
         ExprKind::Unary(op, arg) => Term::Un { op: *op, arg: Box::new(term(arg, subject)) },
         ExprKind::Binary(op, lhs, rhs) => Term::bin(*op, term(lhs, subject), term(rhs, subject)),
         ExprKind::Len(..) | ExprKind::At { .. } | ExprKind::Fold { .. } => lists::term(expr, subject),
-        ExprKind::Decimal { .. } | ExprKind::Truncate(..) => unreachable!("`scale::resolve` leaves integers only"),
+        ExprKind::Round(num, den) => Term::Round { num: Box::new(term(num, subject)), den: Box::new(term(den, subject)) },
+        ExprKind::Decimal { .. } | ExprKind::Truncate(..) | ExprKind::RoundTo(..) => unreachable!("`scale::resolve` leaves integers only"),
     }
 }
 

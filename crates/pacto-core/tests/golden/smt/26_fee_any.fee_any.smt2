@@ -9,7 +9,7 @@
 (assert (and (>= |rate| 0) (<= |rate| 18446744073709551615)))
 (assert (<= |rate| 10000))
 (push)
-(assert (not (and (>= (* |amount| |rate|) 0) (<= (* |amount| |rate|) 170141183460469231731687303715884105727))))
+(assert (not (and (>= (* |amount| |rate|) 0) (<= (* |amount| |rate|) 340282366920938463463374607431768211455))))
 (echo "@@")
 (check-sat)
 (get-value (|amount| |rate|))

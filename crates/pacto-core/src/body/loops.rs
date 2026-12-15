@@ -57,6 +57,16 @@ pub(super) fn annotations(attrs: &[syn::Attribute], keyword: &str, state: &State
     Ok(terms)
 }
 
+/// `round(num / den)` over the variables in scope; nothing if either side is a condition.
+fn rounded(num: &Term, den: &Term, state: &State) -> Option<Res<String>> {
+    let sides = contract(num, state).and_then(|num| Ok((num, contract(den, state)?)));
+    match sides {
+        Ok(((_, true), _) | (_, (_, true))) => None,
+        Ok(((num, _), (den, _))) => Some(Ok(smt::nearest(&num, &den))),
+        Err(error) => Some(Err(error)),
+    }
+}
+
 /// A contract expression over the variables in scope, as SMT; the flag tells whether it is boolean.
 pub(super) fn contract(term: &Term, state: &State) -> Res<(String, bool)> {
     let mismatch = || outside(format!("mismatched types in loop annotation `{}`", term.text()));
@@ -91,6 +101,7 @@ pub(super) fn contract(term: &Term, state: &State) -> Res<(String, bool)> {
             }
             (format!("(ite {cond} {then} {other})"), left)
         }
+        Term::Round { num, den } => (rounded(num, den, state).ok_or_else(mismatch)??, false),
         Term::Len(_) | Term::At { .. } | Term::Fold { .. } => contract(&ir::expand(term), state)?,
     })
 }

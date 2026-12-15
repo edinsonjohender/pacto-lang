@@ -338,6 +338,7 @@ impl Parser {
             Tok::Int(value) => ExprKind::Int(value),
             Tok::Dec(units, scale) => ExprKind::Decimal { units, scale },
             Tok::Ident(word) if word == "truncate" && self.tokens[self.pos + 1].tok == Tok::Sym("(") => return self.truncate(),
+            Tok::Ident(word) if word == "round" && self.tokens[self.pos + 1].tok == Tok::Sym("(") => return self.round(),
             Tok::Kw("true") => ExprKind::Bool(true),
             Tok::Kw("false") => ExprKind::Bool(false),
             Tok::Kw("value") => ExprKind::Value,

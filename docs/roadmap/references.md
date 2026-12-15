@@ -286,3 +286,24 @@ The same page describes `{:extern}` as a way to link to external code and says n
 **R68. SPARK: fixed-point types, and where GNATprove stops.** Confirmed (whole page read on 2026-12-15; a first reading had found only two of the five items). Under "Tool Limitations Leading to an Error Message" five items name fixed-point types: "a conversion between a fixed-point type and a floating-point type (unsupported-conv-fixed-float)"; "a conversion between a fixed-point type and an integer type when the small of the fixed-point type is neither an integer nor the reciprocal of an integer (unsupported-conv-fixed-integer)"; a conversion between fixed-point types "whose smalls are not “compatible” according to Ada RM G.2.3(21-24)" (unsupported-conv-incompatible-fixed); "a multiplication or division between a fixed-point and a floating-point value (unsupported-op-fixed-float)"; and "a multiplication or division between different fixed-point types if the result is not in the “perfect result set” according to Ada RM G.2.3(21) (unsupported-op-compatible-fixed)". No sentence on the page says that fixed-point types are otherwise supported; that is an inference from these being the listed exceptions. Ada RM G.2.3 itself was not read.
 <https://docs.adacore.com/spark2014-docs/html/ug/en/appendix/gnatprove_limitations.html>
 
+**R69. Verus: machine integers are mathematical integers with a range.** Confirmed (page read on 2026-12-15). "Internally, Verus uses int to represent the other integer types, adding mathematical constraints to limit the range of the integers." And: "In ghost code, however, common arithmetic operations (+, -, *, /, %) never overflow or wrap. To make this possible, Verus widens the results of many operations; for example, adding two u8 values is widened to type int." On division it differs from Pacto: "In ghost code, / and % compute Euclidean division and remainder, rather than Rust's truncating division and remainder". The page lists `u128` and `i128` among the types and says nothing particular to 128 bits.
+<https://verus-lang.github.io/verus/guide/integers.html>
+
+**R70. Dafny: unbounded `int`, bounded types by constraint, Euclidean division.** Confirmed (source of the reference manual read on 2026-12-15). "it never overflows, since `int` has no upper bound." A bounded type is `newtype int32 = x | -0x8000_0000 <= x < 0x8000_0000`. "Integer division and modulus are the _Euclidean division and modulus_. This means that modulus always returns a non-negative value, regardless of the signs of the two operands."
+<https://raw.githubusercontent.com/dafny-lang/dafny/master/docs/DafnyRef/Types.md>
+
+**R71. SMT-LIB and Z3: `Int` is every integer; `div` and `mod` are Euclidean.** Confirmed (pages read on 2026-12-15). SMT-LIB: "the sort Int as the set of all integer numbers", and "div and mod according to Boute's Euclidean definition"; "when n is positive, (div m n) is the floor of the rational number m/n; when n is negative, (div m n) is the ceiling of m/n." Z3: "These two types should not be confused with machine integers (32-bit or 64-bit) and floating point numbers. These two types (sorts) represent the mathematical integers and reals." And: "In Z3, division by zero is allowed, but the result is not specified."
+<https://smt-lib.org/theories-Ints.shtml>
+<https://microsoft.github.io/z3guide/docs/theories/Arithmetic/>
+
+**R72. Rust: `/` rounds toward zero; no stable integer division to the nearest; `u128::MAX`.** Confirmed (pages read on 2026-12-15). "Integer division rounds towards zero." On `u64`: `div_ceil` is stable (1.73.0), `div_floor` is nightly-only, `div_euclid` is stable, and the page has no `div_round`; `midpoint` is an average and "the result is always rounded towards zero". Only those names were searched for. `u128::MAX` is 340282366920938463463374607431768211455, "(2^128 − 1)".
+<https://doc.rust-lang.org/reference/expressions/operator-expr.html>
+<https://doc.rust-lang.org/std/primitive.u64.html>
+<https://doc.rust-lang.org/std/primitive.u128.html>
+
+**R73. Ada: to the nearest, a half away from zero; integer division by the sign rule.** Confirmed (pages read on 2026-12-15). 4.6 (33): "If the target type is an integer type and the operand type is real, the result is rounded to the nearest integer (away from zero if exactly halfway between two integers)." 4.5.5: "Signed integer division satisfies the identity: (-A)/B = -(A/B) = A/(-B)". The manual does not say "truncates"; its table gives -11/5 = -2.
+<http://www.ada-auth.org/standards/22rm/html/RM-4-6.html>
+<http://www.ada-auth.org/standards/22rm/html/RM-4-5-5.html>
+
+**R74. 128-bit integers in Kani and Why3: nothing found.** Not confirmed. Kani's page of supported Rust features does not mention 128, and Why3's `mach.int` page does not either (both opened on 2026-12-15; a search for "128" found nothing). Frama-C was not looked at.
+<https://model-checking.github.io/kani/rust-feature-support.html>

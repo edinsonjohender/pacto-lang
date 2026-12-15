@@ -69,6 +69,13 @@ pub fn term(term: &Term) -> String {
     words::typed(term).0
 }
 
+/// `num / den` to the nearest whole number, a half away from zero: the sizes are divided, half the
+/// divisor added first, and the sign put back.
+pub fn nearest(num: &str, den: &str) -> String {
+    let size = "(div (+ (abs n!) (div (abs d!) 2)) (abs d!))";
+    format!("(let ((n! {num}) (d! {den})) (ite (= (>= n! 0) (> d! 0)) {size} (- {size})))")
+}
+
 /// A constant as a machine word of so many bits.
 pub fn word(value: i128, bits: u32) -> String {
     words::literal(value, bits)

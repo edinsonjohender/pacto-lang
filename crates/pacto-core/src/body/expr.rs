@@ -34,10 +34,8 @@ pub(super) fn is_compound(op: &syn::BinOp) -> bool {
 /// Gives a literal the type the context demands, or checks that the types agree.
 pub(super) fn fit(value: &Value, wanted: Ty, text: &str) -> Res<Value> {
     match (value.ty, wanted) {
-        (Ty::Literal(number), Ty::Int(int)) if number >= int.min() && number <= int.max() => {
-            Ok(Value { smt: value.smt.clone(), ty: wanted })
-        }
-        (Ty::Literal(number), Ty::Word(int)) if number >= 0 && number <= int.max() => {
+        (Ty::Literal(number), Ty::Int(int)) if int.holds(number) => Ok(Value { smt: value.smt.clone(), ty: wanted }),
+        (Ty::Literal(number), Ty::Word(int)) if number >= 0 && int.holds(number) => {
             Ok(Value { smt: smt::word(number, int.bits), ty: wanted })
         }
         (Ty::Literal(number), Ty::Int(_) | Ty::Word(_)) => Err(outside(format!("literal `{number}` does not fit in {}", ty_name(wanted)))),
@@ -71,7 +69,11 @@ pub(super) fn literal(lit: &syn::Lit, words: bool) -> Res<Value> {
     match lit {
         syn::Lit::Bool(value) => Ok(Value { smt: value.value.to_string(), ty: Ty::Bool }),
         syn::Lit::Int(int) => {
-            let number: i128 = int.base10_parse().map_err(|_| outside(format!("literal `{int}` is too large")))?;
+            // Only `u128` holds a constant above 2^127-1: it is that type or nothing.
+            let Ok(number) = int.base10_parse::<i128>() else {
+                let wide = int.base10_parse::<u128>().map_err(|_| outside(format!("literal `{int}` is too large")))?;
+                return Ok(Value { smt: wide.to_string(), ty: parse_ty("u128", words)? });
+            };
             let untyped = Value { smt: smt::int(number), ty: Ty::Literal(number) };
             if int.suffix().is_empty() {
                 Ok(untyped)
@@ -88,15 +90,16 @@ pub(super) fn variable(path: &str, state: &State, words: bool) -> Res<Value> {
     if let Some((_, value)) = state.env.iter().rev().find(|(name, _)| name == path) {
         return Ok(value.clone());
     }
-    let limit = path.split_once("::").and_then(|(ty, which)| match (Base::parse(ty), which) {
-        (Some(Base::Int(int)), "MAX") => Some((int, int.max())),
-        (Some(Base::Int(int)), "MIN") => Some((int, int.min())),
+    let limit = path.split_once("::").and_then(|(ty, which)| match (parse_ty(ty, false).ok().filter(|_| ty != "usize"), which) {
+        // As a word the largest value is every bit set, which is what -1 is at any width.
+        (Some(Ty::Int(int)), "MAX") => Some((int, int.max().to_string(), -1)),
+        (Some(Ty::Int(int)), "MIN") => Some((int, smt::int(int.min()), 0)),
         _ => None,
     });
     match limit {
-        Some((int, _)) if words && int.signed => Err(outside(format!("`{path}`: a wrapping operation works on unsigned words"))),
-        Some((int, number)) if words => Ok(Value { smt: smt::word(number, int.bits), ty: Ty::Word(int) }),
-        Some((int, number)) => Ok(Value { smt: smt::int(number), ty: Ty::Int(int) }),
+        Some((int, _, _)) if words && int.signed => Err(outside(format!("`{path}`: a wrapping operation works on unsigned words"))),
+        Some((int, _, bits)) if words => Ok(Value { smt: smt::word(bits, int.bits), ty: Ty::Word(int) }),
+        Some((int, number, _)) => Ok(Value { smt: number, ty: Ty::Int(int) }),
         None => Err(outside(format!("`{path}` is not a variable in scope"))),
     }
 }
@@ -240,7 +243,7 @@ impl<'a> Exec<'a> {
         let Ty::Int(int) = receiver.ty else { return Err(unsupported()) };
         let (a, b) = (&receiver.smt, &argument.smt);
         let clamp = |e: String| {
-            let (min, max) = (smt::int(int.min()), smt::int(int.max()));
+            let (min, max) = (smt::int(int.min()), int.max());
             format!("(ite (< {e} {min}) {min} (ite (> {e} {max}) {max} {e}))")
         };
         let smt = match name.as_str() {
@@ -249,6 +252,7 @@ impl<'a> Exec<'a> {
             "abs_diff" => ite(&format!("(>= {a} {b})"), &format!("(- {a} {b})"), &format!("(- {b} {a})")),
             "saturating_add" => clamp(format!("(+ {a} {b})")),
             "saturating_sub" => clamp(format!("(- {a} {b})")),
+            "saturating_mul" => clamp(format!("(* {a} {b})")),
             _ => return Err(unsupported()),
         };
         // `abs_diff` of signed integers is unsigned and always fits.
