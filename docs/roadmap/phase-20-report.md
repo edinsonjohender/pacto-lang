@@ -106,15 +106,23 @@ Four of the five points survive as asked. One does not.
 
 **[verified] Tests.** `crates/pacto/tests/setup.rs`: 7 tests, covering the refusal of a right-sized wrong download, a truncated one, the message when no solver is found, what `doctor` says with nothing installed and with `PACTO_Z3` set, that a newer Z3 is not an error, and that `--version` answers. They use a stub fetcher, so none of them reaches the network.
 
+## The release, and what it proved
+
+**[verified]** `v0.2.1` publishes five archives, each carrying `pacto` and the Z3 it was measured with, each with a `.sha256` beside it. Downloaded here and checked: the published hash matches, the archive holds `pacto`, `z3`, the README and both licences, and unpacking it and pointing `PACTO_Z3` at its own `z3` proved a contract in 11 ms — no `setup`, no package manager, no system change.
+
+**[verified]** Every platform's job fetched Z3, verified it against the pinned hash, unpacked it, built `pacto` and proved a contract with that Z3 before the archive was packed. That is the first time the Windows path ran anywhere.
+
+Three things the dry runs caught that a tag would otherwise have shipped broken: `cargo build --target` asking rustup for a target `rust-toolchain.toml` does not list; `tar` unable to read a zip outside macOS; and `publish` skipped because `needs:` counts a cancelled row — a runner that never arrived — as a failed one. **[opinion]** Running the workflow by hand before tagging was worth more than the care taken writing it.
+
 ## State
 
 **[verified]** Suite 243 passed, 0 failed (236 before, 7 new). `cargo fmt --all --check` clean, `cargo clippy --workspace --all-targets -- -D warnings` clean, and `pacto-core` still builds for `wasm32-unknown-unknown` — the install lives in the CLI, and the core stays pure.
 
 ## Limits
 
-- **`setup` was only ever run on macOS arm64.** Linux and Windows go through the same code, and the Linux archive was downloaded and inspected, but neither was installed or run by `setup` itself. The Windows path uses `Invoke-WebRequest` and `tar`, and `tar` reads zip files on Windows 10 1803 and later; neither was executed here.
+- **`setup` itself was only ever run on macOS arm64.** Its unpacking step is now exercised on every platform by the release workflow, which fetches the same archive, checks the same hash and unpacks the same way, and then proves a contract with the result — green on Windows, Linux x64, Linux arm64 and both macs. What remains untried is `setup`'s own fetch (`Invoke-WebRequest` on Windows) and its install layout off macOS.
 - The hashes are for the six archives of `z3-5.1.0`. A later Z3 needs its own, and its asset names cannot be derived from the version [R85].
-- **The release workflow has never run.** It is written and its YAML parses; no tag has been pushed. The Homebrew formula and the winget manifests carry placeholder hashes until a release exists, and neither has been submitted.
+- The Homebrew formula and the winget manifests carry placeholder hashes and have not been submitted to repositories Pacto does not own.
 - `setup` downloads with `curl`, or `Invoke-WebRequest` on Windows. A machine without either cannot use it, and the message then says to download the archive by hand.
 - The floor is 5.1.0 because nothing older has been tried, not because 5.0 was measured and found wanting.
 - `doctor` reports `rustc` but not `cargo`, which `check` also uses for a project.
