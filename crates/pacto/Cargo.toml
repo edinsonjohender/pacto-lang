@@ -9,7 +9,7 @@ repository.workspace = true
 readme = "../../README.md"
 keywords = ["verification", "smt", "specification", "formal-methods", "ai"]
 categories = ["development-tools", "command-line-utilities", "compilers"]
-exclude = ["tests/", "examples/"]
+include = ["src/**/*", "template/**/*", "README.md"]
 
 [lints]
 workspace = true
