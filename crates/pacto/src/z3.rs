@@ -40,7 +40,10 @@ impl Solver {
             .spawn()
             .map_err(|e| failed(e.to_string()))?;
         if let Some(path) = std::env::var_os("PACTO_SMT") {
-            // For looking at what the solver is asked: the last script, as sent.
+            // For looking at what the solver is asked: every script of this run, as sent, one after another.
+            static SENT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            let turn = SENT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let _ = std::fs::write(format!("{}.{turn}", path.to_string_lossy()), &script);
             let _ = std::fs::write(path, &script);
         }
         let mut stdin = child.stdin.take().expect("stdin is piped");
@@ -52,11 +55,37 @@ impl Solver {
     }
 }
 
+/// How many solver processes run at once when queries are asked each on its own.
+const AT_ONCE: usize = 4;
+
+impl Solver {
+    /// Each query in a process of its own, a few at a time. A solver that has answered other
+    /// queries answers the next one differently: measured, one that got no answer in ten seconds
+    /// as the fourth of a script was proved in a tenth of a second alone.
+    fn each_alone(&self, consts: &[(String, Sort)], base: &[String], asked: &[Query], told: Told) -> Result<Vec<Answer>, Diagnostic> {
+        let one = |query: &Query| {
+            let script = smt::script_told(consts, base, std::slice::from_ref(query), told);
+            self.run(script, self.timeout_ms, 1).map(|mut answers| answers.remove(0))
+        };
+        let mut found = Vec::new();
+        for some in asked.chunks(AT_ONCE) {
+            let answers: Vec<Result<Answer, Diagnostic>> = std::thread::scope(|scope| {
+                let running: Vec<_> = some.iter().map(|query| scope.spawn(|| one(query))).collect();
+                running.into_iter().map(|thread| thread.join().expect("the solver thread ended")).collect()
+            });
+            for answer in answers {
+                found.push(answer?);
+            }
+        }
+        Ok(found)
+    }
+}
+
 impl Prover for Solver {
     /// Answers every query in a single solver process. Queries that add up what a list holds are
     /// asked in turns, each with more said about totals, and each only for what the turn before
-    /// left open: the first, brief and with nothing said, settles most of them either way and is
-    /// the only one that finds a counterexample.
+    /// left open: the first, brief, in one process and with nothing said, settles most of them
+    /// either way and is the only one that finds a counterexample. The others ask each query alone.
     fn prove(&self, consts: &[(String, Sort)], base: &[String], queries: &[Query]) -> Result<Vec<Answer>, Diagnostic> {
         if !smt::totals(base, queries) {
             return self.run(smt::script(consts, base, queries), self.timeout_ms, queries.len());
@@ -68,8 +97,10 @@ impl Prover for Solver {
                 break;
             }
             let asked: Vec<Query> = open.iter().map(|index| queries[*index].clone()).collect();
-            let timeout = if told == Told::Nothing { FIRST_MS.min(self.timeout_ms) } else { self.timeout_ms };
-            let found = self.run(smt::script_told(consts, base, &asked, told), timeout, asked.len())?;
+            let found = match told {
+                Told::Nothing => self.run(smt::script_told(consts, base, &asked, told), FIRST_MS.min(self.timeout_ms), asked.len())?,
+                _ => self.each_alone(consts, base, &asked, told)?,
+            };
             for (index, answer) in open.into_iter().zip(found) {
                 answers[index] = answer;
             }

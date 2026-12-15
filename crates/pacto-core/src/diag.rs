@@ -94,6 +94,7 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("E0525", "loop invariant does not hold on entry", "The invariant written for a `while` loop is false the first time the loop is reached."),
     ("E0526", "loop invariant not preserved", "Assuming the invariant and the loop condition, one turn of the loop can end in a state where the invariant is false. The invariant is the only thing known about the loop afterwards, so it must say enough and be kept."),
     ("E0527", "loop may not terminate", "The `decreases` expression of a `while` loop must be non-negative whenever the loop runs and strictly smaller after every turn."),
+    ("E0528", "assertion not proved", "A `/// assert:` line above a statement states something that does not follow from what is known at that point."),
     ("E0530", "the solver did not conclude", "The solver ran out of time without proving or refuting the obligation. That does not prove the code wrong, but without a proof it is not accepted."),
     ("E0531", "solver not available", "Pacto needs Z3 to prove contracts. Install it or set the PACTO_Z3 variable to the path of the executable."),
     ("E0540", "rustc rejects the code", "The code passed the proof but the Rust compiler, which acts as a second verifier, does not accept it."),

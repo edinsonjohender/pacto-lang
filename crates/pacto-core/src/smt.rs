@@ -34,14 +34,6 @@ pub const TOTALS: &str = "\
          (= (sum! a lo hi) (sum! b lo hi)))
      :pattern ((sum! a lo hi) (sum! b lo hi)))))
 ";
-/// One thing more, which needs no proof: two totals of one array from the same start to the same end
-/// are one total. It is said so that the solver, which does not go looking for ends that arithmetic
-/// makes equal, asks itself whether they are. It is kept for last: it makes every other question slower.
-const SAME_ENDS: &str = "\
-(assert (forall ((a (Array Int Int)) (lo Int) (hi Int) (to Int))
-  (! (=> (= hi to) (= (sum! a lo hi) (sum! a lo to)))
-     :pattern ((sum! a lo hi) (sum! a lo to)))))
-";
 /// One more thing true of totals, said of each array of the proof: every value it holds is of its
 /// type, so a total over a stretch is between so many times the smallest value of the type and so
 /// many times the largest. It is what says that adding them up does not overflow.
@@ -210,12 +202,11 @@ pub fn totals(base: &[String], queries: &[Query]) -> bool {
 pub enum Told {
     Nothing,
     Totals,
-    SameEnds,
 }
 
 impl Told {
     /// From least to most: what a prover tries in turn on what is still open.
-    pub const IN_TURN: [Told; 3] = [Told::Nothing, Told::Totals, Told::SameEnds];
+    pub const IN_TURN: [Told; 2] = [Told::Nothing, Told::Totals];
 }
 
 /// One SMT-LIB script for every query: the solver answers them in order, each after a mark.
@@ -276,7 +267,6 @@ pub fn script_told(consts: &[(String, Sort)], base: &[String], queries: &[Query]
     if totals {
         script.push_str(TOTAL);
         script.push_str(if told >= Told::Totals { TOTALS } else { "" });
-        script.push_str(if told >= Told::SameEnds { SAME_ENDS } else { "" });
     }
     for (text, sort) in consts {
         script.push_str(&format!("(declare-const {} {})\n", name(text), sort.declared()));

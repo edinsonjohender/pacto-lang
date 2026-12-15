@@ -39,7 +39,8 @@ const RULES: &str = "\
     /// invariant: i <= n && total == i * step
     /// decreases: n - i
     while i < n { .. }
-  Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.";
+  Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.
+- A doc comment `/// assert: <condition>` right above a `let`, a `while`, an `if` or a `return` gives the verifier a step: it is proved at that point and known from there on. It is never needed for a simple body. Use it when the verifier answers `did not conclude` and names what it left open: state the fact that links what is known to it, such as two expressions being equal (`/// assert: start + j == len(list)`).";
 
 /// What a body does with a list, added to the rules of an operation that has one in sight.
 const LIST_RULES: &str = "

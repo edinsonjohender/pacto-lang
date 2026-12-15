@@ -461,7 +461,7 @@ op leave(brood: Brood, n: u64) -> (after: Brood, gone: u64)
 - A list is a parameter or a result of an ordinary operation. It is not a field of an entity, it is not held in a store, and `extern`, `wrapping` and `atomic` operations do not take one. Two lists are not compared with `==`: say `len(a) == len(b)` and `all`. All of these are `E0218`.
 - In Rust a list is a type Pacto generates, with a fixed number of places and no allocation: `Name::new()`, `.len()`, `x[i]` to read and to write, and `.push(value)`. It is copied like a number, so "the list before" and "the list after" are two values, as with entities.
 - A loop over a list says in its invariant, with the same forms, what holds of the positions already visited. A loop that changes a list in place also says that the others are as they were.
-- **Cost.** It does not depend on N: the brood example is proved in the same time at 16, at 1024 and, with the limit lifted in a test, at a million. What is paid instead is that a question about every position is not always settled. A wrong body gets a counterexample when the solver can build one, and "did not conclude" (`E0530`) when it cannot, naming the conditions of the invariant or guarantee that were left open when it was asked them one at a time; a right body may also get it, if what it relies on is none of the facts the solver was told. Questions that add up a list are asked in turns, with more said each time, so one that is left open costs up to twenty seconds.
+- **Cost.** It does not depend on N: the brood example is proved in the same time at 16, at 1024 and, with the limit lifted in a test, at a million. What is paid instead is that a question about every position is not always settled. A wrong body gets a counterexample when the solver can build one, and "did not conclude" (`E0530`) when it cannot, naming the conditions of the invariant or guarantee that were left open when it was asked them one at a time; a right body may also get it, if what it relies on is none of the facts the solver was told. Questions that add up a list are asked in turns, with more said each time, each query in a solver process of its own after the first turn, so one that is left open costs about eleven seconds.
 - **Why 1024.** The limit is the Rust a list becomes, not the proof: its values are held in place and it is copied like a number, and at 4096 a call chain three deep overflows the stack of a debug build.
 
 ## Loops in generated bodies
@@ -479,6 +479,15 @@ side
 ```
 
 Annotations are contract expressions (mathematical integers) over the inputs and the local variables in scope. The invariant must hold when the loop is reached (`E0525`) and after every turn (`E0526`). `decreases` must be non-negative while the loop runs and strictly smaller after every turn (`E0527`). After the loop the verifier knows only the invariant and that the condition is false.
+
+### A step for the solver
+
+```rust
+/// assert: start + j == len(brood)
+let last: usize = j;
+```
+
+`/// assert: <condition>`, in the same syntax, is proved from what is known at that point (`E0528`, with a counterexample) and known from there on. It changes nothing the code does and cannot make a wrong body pass: it only gives the solver a fact it did not go looking for. It goes above a `let`, a `while`, an `if`, a `return` or a final value that is a name or a tuple; above an assignment or a call Rust does not take a doc comment, and Pacto says so (`E0802`).
 
 ## Mapping to Rust
 

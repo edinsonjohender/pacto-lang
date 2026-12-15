@@ -12,6 +12,7 @@ use quote::ToTokens;
 use syn::visit::Visit;
 use syn::{Expr, Stmt};
 
+mod asserts;
 mod calls;
 mod expr;
 mod lists;
@@ -204,7 +205,7 @@ impl<'a> Exec<'a> {
         let mut value = None;
         for (index, stmt) in block.stmts.iter().enumerate() {
             let last = index + 1 == block.stmts.len();
-            match stmt {
+            match &self.asserted(stmt, state)? {
                 Stmt::Local(local) => self.local(local, state)?,
                 Stmt::Expr(Expr::While(_), _) if self.op.wrapping => return Err(outside("a loop in a wrapping operation")),
                 Stmt::Expr(Expr::While(looped), _) => self.looping(looped, state)?,

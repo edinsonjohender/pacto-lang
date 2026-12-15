@@ -1,5 +1,7 @@
 # Phase 18 report: lists as arrays, at any size
 
+**Changed by phase 19:** the third turn and the fifth lemma described here are gone; the queries left open are asked each in a process of its own, and a question left open costs about 11 s.
+
 A list is no longer one variable per position. In the proof it is a length and one SMT array per plain value it holds; `all` and `any` are quantified formulas; `sum` and `count` are a recursive total with a few lemmas the solver is told. The six operations of the brood example, including the two that had no answer at 64 positions, are proved in the same time at 16, at 1024 and at a million. The price is that a question about every position is not always settled, and this report says where.
 
 Marks used: **[verified]** I ran it and quote the output; **[opinion]** my judgment; **[not verified]** stated without a check.
