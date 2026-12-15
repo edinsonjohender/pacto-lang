@@ -2,6 +2,7 @@
 
 use crate::ir::{Operation, Var};
 use crate::smt;
+use crate::smt::Answer;
 use std::collections::BTreeMap;
 
 /// How many positions of a list a counterexample shows.
@@ -53,4 +54,51 @@ pub(super) fn counterexample(labels: Vec<String>, values: &[String]) -> BTreeMap
     };
     counterexample.retain(|name, _| !lengths.iter().any(|list| past(name, list)));
     counterexample
+}
+
+/// The conditions of a contract as written: what `&&` joins outside every bracket.
+fn conditions(text: &str) -> Vec<&str> {
+    let (mut depth, mut start, mut found) = (0i32, 0, Vec::new());
+    for (at, letter) in text.char_indices() {
+        match letter {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            '&' if depth == 0 && text[at..].starts_with("&&") => {
+                found.push(text[start..at].trim());
+                start = at + 2;
+            }
+            _ => {}
+        }
+    }
+    found.push(text[start..].trim());
+    found
+}
+
+/// Which conditions of a goal asked one at a time got no answer, in the words of the contract. Said
+/// only when the contract has as many conditions as were asked: otherwise there is no telling which.
+pub(super) fn left_open(detail: &str, answers: &[Answer]) -> String {
+    let written = detail.split('`').nth(1).map(conditions).unwrap_or_default();
+    if answers.len() < 2 || written.len() != answers.len() {
+        return String::new();
+    }
+    let open: Vec<String> =
+        written.iter().zip(answers).filter(|(_, answer)| **answer == Answer::Unknown).map(|(text, _)| format!("`{text}`")).collect();
+    let proved = answers.len() - open.len();
+    format!("; left open: {}; the other {proved} proved", open.join(", "))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{conditions, left_open};
+    use crate::smt::Answer;
+
+    #[test]
+    fn the_conditions_left_open_are_named_as_written() {
+        let detail = "loop invariant not preserved: `i <= n && all(k in 0 .. i: a[k] > 0 && b[k]) && t == sum(k in 0 .. i: a[k])`";
+        assert_eq!(conditions("x && (y && z) && w"), ["x", "(y && z)", "w"]);
+        let answers = [Answer::Proved, Answer::Proved, Answer::Unknown];
+        assert_eq!(left_open(detail, &answers), "; left open: `t == sum(k in 0 .. i: a[k])`; the other 2 proved");
+        assert_eq!(left_open(detail, &answers[..2]), "");
+        assert_eq!(left_open(detail, &answers[..1]), "");
+    }
 }

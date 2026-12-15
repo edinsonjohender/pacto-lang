@@ -141,6 +141,34 @@ fn the_largest_list_is_proved_as_the_smallest_is() {
     assert!(report.errors[0].counterexample.is_some());
 }
 
+/// A solver that gives up on every condition that is an equality of totals.
+struct GivesUp(Solver);
+
+impl smt::Prover for GivesUp {
+    fn prove(
+        &self,
+        consts: &[(String, smt::Sort)],
+        base: &[String],
+        queries: &[smt::Query],
+    ) -> Result<Vec<Answer>, pacto::diag::Diagnostic> {
+        let answers = self.0.prove(consts, base, queries)?;
+        let given_up = |(query, answer): (&smt::Query, Answer)| if query.goal.starts_with("(= (sum! ") { Answer::Unknown } else { answer };
+        Ok(queries.iter().zip(answers).map(given_up).collect())
+    }
+}
+
+/// "Did not conclude" names the condition left open, in the words of the invariant.
+#[test]
+fn what_the_solver_left_open_is_named() {
+    let module = pacto::compile(BROOD).unwrap();
+    let op = module.ops.iter().find(|op| op.name == "leave").unwrap();
+    let report = judge(op, &fixture("leave/2"), &GivesUp(Solver::locate().unwrap()), &Limits::default());
+    let open: Vec<&str> = report.errors.iter().filter(|e| e.code == "E0530").map(|e| e.detail.as_str()).collect();
+    let left = "; left open: `sum(k in 0 .. len(after): after[k].count) == sum(k in first .. i: brood[k].count)`; the other 4 proved";
+    assert_eq!(open.len(), 2, "{report:?}");
+    assert!(open.iter().all(|detail| detail.ends_with(left)), "{open:?}");
+}
+
 /// The same operation with every list a thousand times longer than the language allows today.
 fn stretched(op: &pacto::ir::Operation, most: u32) -> pacto::ir::Operation {
     use pacto::ir::Term;

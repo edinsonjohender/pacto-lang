@@ -213,11 +213,12 @@ fn obligations(op: &Operation, body: &Body) -> Vec<Obligation> {
     builder.found
 }
 
-fn diagnose(obligation: Obligation, answer: Answer) -> Option<Diagnostic> {
-    let values = match answer {
+fn diagnose(obligation: Obligation, answers: Vec<Answer>) -> Option<Diagnostic> {
+    let open = shown::left_open(&obligation.detail, &answers);
+    let values = match together(answers) {
         Answer::Proved => return None,
         Answer::Unknown => {
-            let detail = format!("the solver did not conclude: {}", obligation.detail);
+            let detail = format!("the solver did not conclude: {}{open}", obligation.detail);
             return Some(Diagnostic::new("E0530", detail).on(obligation.node));
         }
         Answer::Refuted(values) => values,
@@ -251,7 +252,7 @@ pub(crate) fn solve(consts: &[(String, Sort)], base: &[String], found: Vec<Oblig
         Ok(answers) => answers.into_iter(),
         Err(error) => return vec![error],
     };
-    let answers: Vec<Answer> = parts.iter().map(|parts| together(answers.by_ref().take(parts.len()).collect())).collect();
+    let answers: Vec<Vec<Answer>> = parts.iter().map(|parts| answers.by_ref().take(parts.len()).collect()).collect();
     let mut errors: Vec<Diagnostic> = Vec::new();
     for diagnostic in found.into_iter().zip(answers).filter_map(|(o, a)| diagnose(o, a)) {
         // The same contract can fail on several paths: the first is enough.

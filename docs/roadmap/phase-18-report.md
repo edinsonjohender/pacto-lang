@@ -110,7 +110,7 @@ Each of these happened while building this, and each is why something above exis
 
 ## What only an AI changes here
 
-**[opinion]** Dafny and Verus can leave sums to lemmas because a person is there to write them. A model can write an invariant, and did, twelve times out of twelve; it cannot see why the solver gave up, and neither can a person from `E0530` alone. The verifier has to carry the lemmas and has to say more than "did not conclude": which condition of which goal was left open is known at that point and is not reported yet.
+**[opinion]** Dafny and Verus can leave sums to lemmas because a person is there to write them. A model can write an invariant, and did, twelve times out of twelve; it cannot see why the solver gave up, and neither can a person from `E0530` alone. The verifier has to carry the lemmas and has to say more than "did not conclude": which condition of which goal was left open is known at that point. **Added after this report:** `E0530` now ends with it, in the words of the contract (`; left open: `sum(..) == sum(..)`; the other 4 proved`), when the goal was asked one condition at a time and the contract has as many conditions joined by `&&` as were asked; otherwise it says nothing more, since there is no telling which.
 
 ## State
 
