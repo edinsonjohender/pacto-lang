@@ -51,11 +51,18 @@ jobs:
         run: |
           set -euo pipefail
           curl -sSfL -o z3.zip "https://github.com/Z3Prover/z3/releases/download/z3-$Z3_VERSION/${{ matrix.asset }}.zip"
-          echo "${{ matrix.sha256 }}  z3.zip" | shasum -a 256 -c -
+          if command -v sha256sum > /dev/null; then
+            echo "${{ matrix.sha256 }}  z3.zip" | sha256sum -c -
+          else
+            echo "${{ matrix.sha256 }}  z3.zip" | shasum -a 256 -c -
+          fi
           tar -xf z3.zip
 
+      # No --target: each runner already is the architecture of its row, and
+      # rust-toolchain.toml lists only wasm, so naming a target would ask rustup
+      # for one it has not installed.
       - name: Build
-        run: cargo build --release --target ${{ matrix.target }} -p pacto
+        run: cargo build --release -p pacto
 
       - name: Lay out the archive
         shell: bash
@@ -64,36 +71,44 @@ jobs:
           out="pacto-${GITHUB_REF_NAME:-dev}-${{ matrix.target }}"
           mkdir -p "$out"
           if [ "${{ runner.os }}" = "Windows" ]; then
-            cp "target/${{ matrix.target }}/release/pacto.exe" "$out/"
+            cp "target/release/pacto.exe" "$out/"
             cp "${{ matrix.asset }}/bin/z3.exe" "$out/"
           else
-            cp "target/${{ matrix.target }}/release/pacto" "$out/"
+            cp "target/release/pacto" "$out/"
             cp "${{ matrix.asset }}/bin/z3" "$out/"
             chmod +x "$out/pacto" "$out/z3"
           fi
           cp README.md LICENSE-MIT LICENSE-APACHE "$out/"
           echo "OUT=$out" >> "$GITHUB_ENV"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            echo "EXE=.exe" >> "$GITHUB_ENV"
+          else
+            echo "EXE=" >> "$GITHUB_ENV"
+          fi
 
       # The archive is worth nothing if its own Z3 cannot prove anything.
+      # The archive is worth nothing if its own Z3 cannot prove anything. On Windows this is
+      # also the first time `setup`'s sibling path -- tar unpacking a zip, a PE z3 -- is exercised.
       - name: Prove one contract with the bundled Z3
         shell: bash
         run: |
           set -euo pipefail
-          export PACTO_Z3="$PWD/$OUT/z3$([ "${{ runner.os }}" = Windows ] && echo .exe || echo)"
-          "$PWD/$OUT/pacto$([ "${{ runner.os }}" = Windows ] && echo .exe || echo)" doctor
-          "$PWD/$OUT/pacto$([ "${{ runner.os }}" = Windows ] && echo .exe || echo)" \
-            verify specs/valid/01_fee.pacto fee fixtures/01_fee/fee/1.rs
+          export PACTO_Z3="$PWD/$OUT/z3$EXE"
+          "$PWD/$OUT/pacto$EXE" --version
+          "$PWD/$OUT/pacto$EXE" doctor
+          "$PWD/$OUT/pacto$EXE" verify specs/valid/01_fee.pacto fee fixtures/01_fee/fee/1.rs
 
       - name: Pack
         shell: bash
         run: |
           set -euo pipefail
+          sha() { if command -v sha256sum > /dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi; }
           if [ "${{ runner.os }}" = "Windows" ]; then
             7z a "$OUT.zip" "$OUT" > /dev/null
-            shasum -a 256 "$OUT.zip" > "$OUT.zip.sha256"
+            sha "$OUT.zip" > "$OUT.zip.sha256"
           else
             tar -czf "$OUT.tar.gz" "$OUT"
-            shasum -a 256 "$OUT.tar.gz" > "$OUT.tar.gz.sha256"
+            sha "$OUT.tar.gz" > "$OUT.tar.gz.sha256"
           fi
 
       - uses: actions/upload-artifact@v4
