@@ -264,10 +264,24 @@ ensures: both == (a < chance && b < chance)
 
 `hormiguero` as the test of each stage: 1 → `reserva` and `Reglas::revisar`; 5 → `Hormiga` and `Lugar` as contracts; 2 → `Azar`; 3A → `criar` and the batches.
 
+## The earlier sketch, reviewed
+
+A sketch of syntax for these pieces reached this session after the sections above were written. It was never checked against the grammar. Line by line:
+
+| Sketch | Verdict | Why |
+| --- | --- | --- |
+| `type Comida = Fixed<2>` | Same idea as `scale`, other spelling | Pacto has no `<>` and the sketch gives no width; `u64 scale 2` keeps the integer type visible, which the range proofs need |
+| `type Semilla = Bits<64>` | Not as a type | A type lets a bit value sit next to integer arithmetic in one operation, which is the combination that timed out. The border belongs to the operation (`wrapping op`) |
+| `store hormigas: List<Hormiga, max 512>` | Not as a `store` | A store is storage the shell holds, reached by key under a capability, one fixed set of entries per atomic operation. A list is a value. Mixing the words would give one name to two things |
+| `store nidos: Map<Id, Nido, max 64>` | A bounded map is fine; not as a `store` | Same reason. As a value it is a list of pairs with no key twice |
+| `ensures: forall h in hormigas: h.energia >= 0` | Yes, as a bounded form | It is `all(h in hormigas: ..)`. The word `forall` suggests the unbounded quantifier, which the language should not have. This particular fact is better as the entity's own `where` |
+| `for h in hormigas invariant: ... decreases: ...` | Partly | Bodies are Rust and annotations are doc comments on a `while`. A `for` over a bounded list is a reasonable addition and needs no `decreases`: the list ends |
+| `entity Colonia { reina: Hormiga, obreras: List<Hormiga, max 512> }` | Yes in content, no in form | Entities have no braces. A nested entity and a list field are pieces 5 and 3A. 512 entities unrolled is larger than anything measured here |
+| `observes: at = now(), r = rand(semilla)` | Half | One `observes` per line today; a comma list is harmless sugar. `rand(semilla)` is not an observation: a call that takes its seed is a function, and belongs in the proof as a `wrapping op` |
+
 ## What this does not settle
 
 - **The simulation itself has to change first.** Moving `sim` from floating point to fixed point is a change in that project's Rust, with its own behaviour differences. Nothing here measures it.
 - **Movement and geometry** (`sqrt`, unit vectors) stay in the shell under every option above.
 - **No syntax above has been through the parser.** The names (`scale`, `wrapping op`, `list of T max N`, `variant`) are proposals.
 - **Every measurement is one small formula**, on one machine. They show which encodings are hopeless (two timed out) more reliably than which are fine.
-- The coordinator's sketch of syntax for these pieces was not available to this session; only the list of six was. This document was written from the list and from the migration analysis.
