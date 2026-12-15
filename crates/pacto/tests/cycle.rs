@@ -199,10 +199,10 @@ fn benchmark_reports_the_metrics() {
     let outcome = commands::bench(&root().join("specs/valid"), &options);
     assert!(outcome.ok, "{}", outcome.text);
     let summary = &outcome.json["summary"];
-    assert_eq!(summary["operations"], 67);
+    assert_eq!(summary["operations"], 71);
     assert_eq!(summary["escalated"], 0);
-    assert_eq!(summary["first_attempt_rate"], 0.46);
-    assert_eq!(summary["mean_attempts"], 1.54);
+    assert_eq!(summary["first_attempt_rate"], 0.48);
+    assert_eq!(summary["mean_attempts"], 1.52);
 }
 
 fn rpc(id: u32, method: &str, params: Value) -> Value {

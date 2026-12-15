@@ -25,7 +25,7 @@ error_decl := "error" IDENT                    // an entry of the project's erro
 capability := "capability" IDENT               // something a caller has to hold
 
 entity     := "entity" IDENT field+ invariant*
-field      := IDENT ":" type_ref               // an integer or a boolean, never another entity
+field      := IDENT ":" type_ref               // an integer, a boolean or another entity
 invariant  := "invariant" ":" expr             // over the field names
 
 op         := "op" IDENT "(" params? ")" "->" "(" params ")" clause*
@@ -56,7 +56,7 @@ cmp        := sum (("==" | "!=" | "<" | "<=" | ">" | ">=") sum)?
 sum        := prod (("+" | "-") prod)*
 prod       := unary (("*" | "/" | "%") unary)*
 unary      := ("!" | "-") unary | atom
-atom       := INTEGER | DECIMAL | "true" | "false" | "value" | IDENT ("." IDENT)? | "(" expr ")"
+atom       := INTEGER | DECIMAL | "true" | "false" | "value" | IDENT ("." IDENT)* | "(" expr ")"
             | "truncate" "(" expr "," INTEGER ")"     // DECIMAL: digits "." digits
                                                // `account.balance`: a field of a parameter that is an entity
 ```
@@ -88,6 +88,7 @@ What the generator and the verifier see is the contract after this: `taken == tr
 **Entities.** An entity is a record: named fields and conditions that hold for every value of it. State is a value: an operation that changes an account takes the account before and returns the account after, and its contract relates the two (`after.balance == account.balance - amount`). There is no mutation, no identity and no storage.
 
 - A parameter whose type is an entity stands for one variable per field, named `parameter.field`. A contract always names fields; an entity as a whole cannot be compared or computed with (`E0214`).
+- A field can be another entity, of this module or of another. Its fields are then variables of the outer one, to any depth: `ant.task.kind`. The conditions of the entity inside hold wherever the outer one does, and an invariant of the outer one can name the fields of the one inside (`invariant: carrying ==> task.kind == 2`). In Rust it is a record inside a record, read, assigned and passed as such: `ant.task`, `after.task.left = 0`, `Ant { task: Task { kind: 0, left: 0 }, ..ant }`. An entity cannot hold itself, directly or through others (`E0214`), and a field that is an entity takes no `where` and no `secret`: they go on the fields of the entity inside.
 - The conditions of an entity are the `where` of each field and its `invariant` lines. On an input they are assumed. On an output they must be proved, together with `ensures`.
 - An entity cannot be refined with `where` at the point of use; say it with `requires`.
 - Fields are integers or booleans. Entities do not nest.

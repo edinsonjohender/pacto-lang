@@ -8,7 +8,11 @@ use crate::diag::Span;
 use crate::world::World;
 use serde::Serialize;
 
+mod entities;
 mod units;
+
+use entities::{entity, entity_vars};
+pub use entities::{members, Member};
 pub use units::{Atomic, Excuse, Load, Observed, Quota, Run, Save, Store};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -50,7 +54,20 @@ pub struct Part {
     pub slot: String,
     /// The entity, as `module.Name`.
     pub entity: String,
+    /// The field, as the path of names that reaches it: `age`, or `task.kind`.
     pub field: String,
+    /// The entities passed through to reach the field, outermost first. Empty for a field of the parameter's own entity.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub within: Vec<Nested>,
+}
+
+/// An entity held as a field of another.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Nested {
+    /// Where it is, as a path of field names from the parameter.
+    pub at: String,
+    /// Which entity, as `module.Name`.
+    pub entity: String,
 }
 
 /// One parameter of the Rust signature: a scalar, or an entity whose fields are separate variables.
@@ -294,32 +311,6 @@ fn scalar(world: &World, file: &ast::File, parent: &str, param: &ast::Param, nam
     Var { id, name: name.to_string(), ty, refinements, part: None, secret: param.secret }
 }
 
-/// An invariant, with its field names replaced by what `rename` says.
-fn invariants(prefix: &str, entity: &ast::EntityDef, rename: &dyn Fn(&str) -> String) -> Vec<Clause> {
-    let is_field = |name: &str| entity.fields.iter().any(|field| field.name.text == name);
-    let place = |name: &str| if is_field(name) { rename(name) } else { name.to_string() };
-    let lowered = entity.invariants.iter().enumerate().map(|(i, expr)| {
-        let written = clause(format!("{prefix}.invariant.{i}"), expr, "");
-        let term = written.term.rename(&place);
-        Clause { text: term.text(), term, ..written }
-    });
-    lowered.collect()
-}
-
-/// A parameter that is an entity: one variable per field, named `slot.field`, and the invariants over them.
-fn entity_vars(world: &World, home: &ast::File, entity: &ast::EntityDef, op_id: &str, slot: &str) -> Vec<Var> {
-    let dotted = |field: &str| format!("{slot}.{field}");
-    let parent = format!("{op_id}.{slot}");
-    let entity_id = format!("{}.{}", home.module.text, entity.name.text);
-    let mut vars: Vec<Var> = Vec::new();
-    for field in &entity.fields {
-        let part = Part { slot: slot.to_string(), entity: entity_id.clone(), field: field.name.text.clone() };
-        vars.push(Var { part: Some(part), ..scalar(world, home, &parent, field, &dotted(&field.name.text)) });
-    }
-    vars[0].refinements.extend(invariants(&parent, entity, &dotted));
-    vars
-}
-
 /// The variables a parameter stands for: itself, or the fields of its entity.
 fn vars(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Vec<Var> {
     let entity = match &param.ty.name {
@@ -330,13 +321,6 @@ fn vars(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Vec
         Some((home, entity)) => entity_vars(world, home, entity, op_id, &param.name.text),
         None => vec![scalar(world, file, op_id, param, &param.name.text)],
     }
-}
-
-fn entity(world: &World, file: &ast::File, def: &ast::EntityDef) -> Entity {
-    let id = format!("{}.{}", file.module.text, def.name.text);
-    let fields = def.fields.iter().map(|field| scalar(world, file, &id, field, &field.name.text)).collect();
-    let invariants = invariants(&id, def, &|name| name.to_string());
-    Entity { name: def.name.text.clone(), fields, invariants, id }
 }
 
 /// The checker guarantees every used operation exists and that there are no cycles.

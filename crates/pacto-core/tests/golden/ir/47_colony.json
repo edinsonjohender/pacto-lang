@@ -1,0 +1,2377 @@
+{
+  "id": "colony",
+  "entities": [
+    {
+      "id": "colony.Task",
+      "name": "Task",
+      "fields": [
+        {
+          "id": "colony.Task.kind",
+          "name": "kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.Task.kind.where.0",
+              "text": "kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "colony.Task.left",
+          "name": "left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.Task.left.where.0",
+              "text": "left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "invariants": [
+        {
+          "id": "colony.Task.invariant.0",
+          "text": "kind == 0 ==> left == 0",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "kind"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "left"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "colony.Ant",
+      "name": "Ant",
+      "fields": [
+        {
+          "id": "colony.Ant.age",
+          "name": "age",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.Ant.age.where.0",
+              "text": "age <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "age"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "colony.Ant.carrying",
+          "name": "carrying",
+          "type": "bool",
+          "refinements": []
+        },
+        {
+          "id": "colony.Ant.task.kind",
+          "name": "task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.Ant.task.kind.where.0",
+              "text": "task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.Ant.task.invariant.0",
+              "text": "task.kind == 0 ==> task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "",
+            "entity": "colony.Ant",
+            "field": "task.kind",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.Ant.task.left",
+          "name": "task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.Ant.task.left.where.0",
+              "text": "task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "",
+            "entity": "colony.Ant",
+            "field": "task.left",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        }
+      ],
+      "invariants": [
+        {
+          "id": "colony.Ant.invariant.0",
+          "text": "carrying ==> task.kind == 2",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "var": "carrying"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "task.kind"
+                  },
+                  "rhs": {
+                    "int": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "ops": [
+    {
+      "id": "colony.tick",
+      "name": "tick",
+      "inputs": [
+        {
+          "id": "colony.tick.ant.age",
+          "name": "ant.age",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.tick.ant.age.where.0",
+              "text": "ant.age <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.age"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.tick.ant.invariant.0",
+              "text": "ant.carrying ==> ant.task.kind == 2",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "var": "ant.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.kind"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "age"
+          }
+        },
+        {
+          "id": "colony.tick.ant.carrying",
+          "name": "ant.carrying",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "carrying"
+          }
+        },
+        {
+          "id": "colony.tick.ant.task.kind",
+          "name": "ant.task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.tick.ant.task.kind.where.0",
+              "text": "ant.task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.tick.ant.task.invariant.0",
+              "text": "ant.task.kind == 0 ==> ant.task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "task.kind",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.tick.ant.task.left",
+          "name": "ant.task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.tick.ant.task.left.where.0",
+              "text": "ant.task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "task.left",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.tick.seconds",
+          "name": "seconds",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.tick.seconds.where.0",
+              "text": "seconds <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "seconds"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "colony.tick.after.age",
+          "name": "after.age",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.tick.after.age.where.0",
+              "text": "after.age <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.age"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.tick.after.invariant.0",
+              "text": "after.carrying ==> after.task.kind == 2",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "var": "after.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "age"
+          }
+        },
+        {
+          "id": "colony.tick.after.carrying",
+          "name": "after.carrying",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "carrying"
+          }
+        },
+        {
+          "id": "colony.tick.after.task.kind",
+          "name": "after.task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.tick.after.task.kind.where.0",
+              "text": "after.task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.tick.after.task.invariant.0",
+              "text": "after.task.kind == 0 ==> after.task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "task.kind",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.tick.after.task.left",
+          "name": "after.task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.tick.after.task.left.where.0",
+              "text": "after.task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "task.left",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [
+        {
+          "id": "colony.tick.requires.0",
+          "text": "ant.age < 10000",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "ant.age"
+              },
+              "rhs": {
+                "int": 10000
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "colony.tick.ensures.0",
+          "text": "after.age == ant.age + 1",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.age"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "ant.age"
+                  },
+                  "rhs": {
+                    "int": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.tick.ensures.1",
+          "text": "ant.task.left > seconds ==> after.task.left == ant.task.left - seconds && after.task.kind == ant.task.kind",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "ant.task.left"
+                  },
+                  "rhs": {
+                    "var": "seconds"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.left"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "-",
+                          "lhs": {
+                            "var": "ant.task.left"
+                          },
+                          "rhs": {
+                            "var": "seconds"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "var": "ant.task.kind"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.tick.ensures.2",
+          "text": "ant.task.left <= seconds ==> after.task.left == 0 && after.task.kind == 0",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.left"
+                  },
+                  "rhs": {
+                    "var": "seconds"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.tick.ensures.3",
+          "text": "after.carrying == (ant.carrying && ant.task.left > seconds)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.carrying"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "var": "ant.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "ant.task.left"
+                      },
+                      "rhs": {
+                        "var": "seconds"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "colony.shorten",
+      "name": "shorten",
+      "inputs": [
+        {
+          "id": "colony.shorten.task.kind",
+          "name": "task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.shorten.task.kind.where.0",
+              "text": "task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.shorten.task.invariant.0",
+              "text": "task.kind == 0 ==> task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "task",
+            "entity": "colony.Task",
+            "field": "kind"
+          }
+        },
+        {
+          "id": "colony.shorten.task.left",
+          "name": "task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.shorten.task.left.where.0",
+              "text": "task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "task",
+            "entity": "colony.Task",
+            "field": "left"
+          }
+        },
+        {
+          "id": "colony.shorten.seconds",
+          "name": "seconds",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "outputs": [
+        {
+          "id": "colony.shorten.after.kind",
+          "name": "after.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.shorten.after.kind.where.0",
+              "text": "after.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.shorten.after.invariant.0",
+              "text": "after.kind == 0 ==> after.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Task",
+            "field": "kind"
+          }
+        },
+        {
+          "id": "colony.shorten.after.left",
+          "name": "after.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.shorten.after.left.where.0",
+              "text": "after.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Task",
+            "field": "left"
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "colony.shorten.ensures.0",
+          "text": "after.kind == task.kind || after.kind == 0",
+          "term": {
+            "bin": {
+              "op": "||",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.kind"
+                  },
+                  "rhs": {
+                    "var": "task.kind"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.kind"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.shorten.ensures.1",
+          "text": "task.left > seconds ==> after.left == task.left - seconds && after.kind == task.kind",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "task.left"
+                  },
+                  "rhs": {
+                    "var": "seconds"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.left"
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "-",
+                          "lhs": {
+                            "var": "task.left"
+                          },
+                          "rhs": {
+                            "var": "seconds"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.kind"
+                      },
+                      "rhs": {
+                        "var": "task.kind"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.shorten.ensures.2",
+          "text": "task.left <= seconds ==> after.left == 0 && after.kind == 0",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "task.left"
+                  },
+                  "rhs": {
+                    "var": "seconds"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "colony.step",
+      "name": "step",
+      "inputs": [
+        {
+          "id": "colony.step.ant.age",
+          "name": "ant.age",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.step.ant.age.where.0",
+              "text": "ant.age <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.age"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.step.ant.invariant.0",
+              "text": "ant.carrying ==> ant.task.kind == 2",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "var": "ant.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.kind"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "age"
+          }
+        },
+        {
+          "id": "colony.step.ant.carrying",
+          "name": "ant.carrying",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "carrying"
+          }
+        },
+        {
+          "id": "colony.step.ant.task.kind",
+          "name": "ant.task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.step.ant.task.kind.where.0",
+              "text": "ant.task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.step.ant.task.invariant.0",
+              "text": "ant.task.kind == 0 ==> ant.task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "task.kind",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.step.ant.task.left",
+          "name": "ant.task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.step.ant.task.left.where.0",
+              "text": "ant.task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "task.left",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.step.seconds",
+          "name": "seconds",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.step.seconds.where.0",
+              "text": "seconds <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "seconds"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "colony.step.after.age",
+          "name": "after.age",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.step.after.age.where.0",
+              "text": "after.age <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.age"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.step.after.invariant.0",
+              "text": "after.carrying ==> after.task.kind == 2",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "var": "after.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "age"
+          }
+        },
+        {
+          "id": "colony.step.after.carrying",
+          "name": "after.carrying",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "carrying"
+          }
+        },
+        {
+          "id": "colony.step.after.task.kind",
+          "name": "after.task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.step.after.task.kind.where.0",
+              "text": "after.task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.step.after.task.invariant.0",
+              "text": "after.task.kind == 0 ==> after.task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "task.kind",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.step.after.task.left",
+          "name": "after.task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.step.after.task.left.where.0",
+              "text": "after.task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "task.left",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        }
+      ],
+      "uses": [
+        {
+          "id": "colony.shorten",
+          "name": "shorten",
+          "inputs": [
+            {
+              "id": "colony.shorten.task.kind",
+              "name": "task.kind",
+              "type": "u8",
+              "refinements": [
+                {
+                  "id": "colony.shorten.task.kind.where.0",
+                  "text": "task.kind <= 3",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "task.kind"
+                      },
+                      "rhs": {
+                        "int": 3
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "colony.shorten.task.invariant.0",
+                  "text": "task.kind == 0 ==> task.left == 0",
+                  "term": {
+                    "bin": {
+                      "op": "==>",
+                      "lhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "task.kind"
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "task.left"
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "task",
+                "entity": "colony.Task",
+                "field": "kind"
+              }
+            },
+            {
+              "id": "colony.shorten.task.left",
+              "name": "task.left",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "colony.shorten.task.left.where.0",
+                  "text": "task.left <= 86400",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "task.left"
+                      },
+                      "rhs": {
+                        "int": 86400
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "task",
+                "entity": "colony.Task",
+                "field": "left"
+              }
+            },
+            {
+              "id": "colony.shorten.seconds",
+              "name": "seconds",
+              "type": "u32",
+              "refinements": []
+            }
+          ],
+          "outputs": [
+            {
+              "id": "colony.shorten.after.kind",
+              "name": "after.kind",
+              "type": "u8",
+              "refinements": [
+                {
+                  "id": "colony.shorten.after.kind.where.0",
+                  "text": "after.kind <= 3",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.kind"
+                      },
+                      "rhs": {
+                        "int": 3
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "colony.shorten.after.invariant.0",
+                  "text": "after.kind == 0 ==> after.left == 0",
+                  "term": {
+                    "bin": {
+                      "op": "==>",
+                      "lhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "after.kind"
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "after.left"
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "colony.Task",
+                "field": "kind"
+              }
+            },
+            {
+              "id": "colony.shorten.after.left",
+              "name": "after.left",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "colony.shorten.after.left.where.0",
+                  "text": "after.left <= 86400",
+                  "term": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "after.left"
+                      },
+                      "rhs": {
+                        "int": 86400
+                      }
+                    }
+                  }
+                }
+              ],
+              "part": {
+                "slot": "after",
+                "entity": "colony.Task",
+                "field": "left"
+              }
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "colony.shorten.ensures.0",
+              "text": "after.kind == task.kind || after.kind == 0",
+              "term": {
+                "bin": {
+                  "op": "||",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.kind"
+                      },
+                      "rhs": {
+                        "var": "task.kind"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.shorten.ensures.1",
+              "text": "task.left > seconds ==> after.left == task.left - seconds && after.kind == task.kind",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "task.left"
+                      },
+                      "rhs": {
+                        "var": "seconds"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "after.left"
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "-",
+                              "lhs": {
+                                "var": "task.left"
+                              },
+                              "rhs": {
+                                "var": "seconds"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "after.kind"
+                          },
+                          "rhs": {
+                            "var": "task.kind"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.shorten.ensures.2",
+              "text": "task.left <= seconds ==> after.left == 0 && after.kind == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "task.left"
+                      },
+                      "rhs": {
+                        "var": "seconds"
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "&&",
+                      "lhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "after.left"
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "==",
+                          "lhs": {
+                            "var": "after.kind"
+                          },
+                          "rhs": {
+                            "int": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [
+        {
+          "id": "colony.step.requires.0",
+          "text": "ant.age < 10000",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "var": "ant.age"
+              },
+              "rhs": {
+                "int": 10000
+              }
+            }
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "id": "colony.step.ensures.0",
+          "text": "after.age == ant.age + 1",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.age"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "+",
+                  "lhs": {
+                    "var": "ant.age"
+                  },
+                  "rhs": {
+                    "int": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.step.ensures.1",
+          "text": "ant.task.left > seconds ==> after.task.left == ant.task.left - seconds",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "var": "ant.task.left"
+                  },
+                  "rhs": {
+                    "var": "seconds"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.task.left"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "-",
+                      "lhs": {
+                        "var": "ant.task.left"
+                      },
+                      "rhs": {
+                        "var": "seconds"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.step.ensures.2",
+          "text": "ant.task.left <= seconds ==> after.task.kind == 0",
+          "term": {
+            "bin": {
+              "op": "==>",
+              "lhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.left"
+                  },
+                  "rhs": {
+                    "var": "seconds"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.task.kind"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.step.ensures.3",
+          "text": "after.carrying == (ant.carrying && ant.task.left > seconds)",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.carrying"
+              },
+              "rhs": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "var": "ant.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "ant.task.left"
+                      },
+                      "rhs": {
+                        "var": "seconds"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "colony.assign",
+      "name": "assign",
+      "inputs": [
+        {
+          "id": "colony.assign.ant.age",
+          "name": "ant.age",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.assign.ant.age.where.0",
+              "text": "ant.age <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.age"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.assign.ant.invariant.0",
+              "text": "ant.carrying ==> ant.task.kind == 2",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "var": "ant.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.kind"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "age"
+          }
+        },
+        {
+          "id": "colony.assign.ant.carrying",
+          "name": "ant.carrying",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "carrying"
+          }
+        },
+        {
+          "id": "colony.assign.ant.task.kind",
+          "name": "ant.task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.assign.ant.task.kind.where.0",
+              "text": "ant.task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.assign.ant.task.invariant.0",
+              "text": "ant.task.kind == 0 ==> ant.task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "ant.task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "task.kind",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.assign.ant.task.left",
+          "name": "ant.task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.assign.ant.task.left.where.0",
+              "text": "ant.task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "ant.task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "ant",
+            "entity": "colony.Ant",
+            "field": "task.left",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.assign.kind",
+          "name": "kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.assign.kind.where.0",
+              "text": "kind >= 1 && kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "kind"
+                      },
+                      "rhs": {
+                        "int": 1
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "kind"
+                      },
+                      "rhs": {
+                        "int": 3
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "colony.assign.length",
+          "name": "length",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.assign.length.where.0",
+              "text": "length <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "length"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "colony.assign.after.age",
+          "name": "after.age",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.assign.after.age.where.0",
+              "text": "after.age <= 10000",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.age"
+                  },
+                  "rhs": {
+                    "int": 10000
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.assign.after.invariant.0",
+              "text": "after.carrying ==> after.task.kind == 2",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "var": "after.carrying"
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "age"
+          }
+        },
+        {
+          "id": "colony.assign.after.carrying",
+          "name": "after.carrying",
+          "type": "bool",
+          "refinements": [],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "carrying"
+          }
+        },
+        {
+          "id": "colony.assign.after.task.kind",
+          "name": "after.task.kind",
+          "type": "u8",
+          "refinements": [
+            {
+              "id": "colony.assign.after.task.kind.where.0",
+              "text": "after.task.kind <= 3",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.task.kind"
+                  },
+                  "rhs": {
+                    "int": 3
+                  }
+                }
+              }
+            },
+            {
+              "id": "colony.assign.after.task.invariant.0",
+              "text": "after.task.kind == 0 ==> after.task.left == 0",
+              "term": {
+                "bin": {
+                  "op": "==>",
+                  "lhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.kind"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "==",
+                      "lhs": {
+                        "var": "after.task.left"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "task.kind",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        },
+        {
+          "id": "colony.assign.after.task.left",
+          "name": "after.task.left",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "colony.assign.after.task.left.where.0",
+              "text": "after.task.left <= 86400",
+              "term": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "after.task.left"
+                  },
+                  "rhs": {
+                    "int": 86400
+                  }
+                }
+              }
+            }
+          ],
+          "part": {
+            "slot": "after",
+            "entity": "colony.Ant",
+            "field": "task.left",
+            "within": [
+              {
+                "at": "task",
+                "entity": "colony.Task"
+              }
+            ]
+          }
+        }
+      ],
+      "uses": [],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "colony.assign.ensures.0",
+          "text": "after.task.kind == kind && after.task.left == length",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.task.kind"
+                  },
+                  "rhs": {
+                    "var": "kind"
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "==",
+                  "lhs": {
+                    "var": "after.task.left"
+                  },
+                  "rhs": {
+                    "var": "length"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.assign.ensures.1",
+          "text": "after.age == ant.age",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "var": "after.age"
+              },
+              "rhs": {
+                "var": "ant.age"
+              }
+            }
+          }
+        },
+        {
+          "id": "colony.assign.ensures.2",
+          "text": "!after.carrying",
+          "term": {
+            "un": {
+              "op": "!",
+              "arg": {
+                "var": "after.carrying"
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": [
+        {
+          "id": "colony.assign.error.Busy",
+          "name": "Busy",
+          "when": {
+            "id": "colony.assign.error.Busy",
+            "text": "ant.task.kind != 0",
+            "term": {
+              "bin": {
+                "op": "!=",
+                "lhs": {
+                  "var": "ant.task.kind"
+                },
+                "rhs": {
+                  "int": 0
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

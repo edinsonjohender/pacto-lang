@@ -1,7 +1,31 @@
 //! Every module checked together, and how a name written in one of them finds its declaration.
 
-use crate::ast::{EntityDef, File, Op, StoreDef, TypeDef};
+use crate::ast::{EntityDef, File, Op, Param, StoreDef, TypeDef, TypeName};
 use std::collections::BTreeSet;
+
+/// An entity held as a field of another: where, as a path of field names, and which.
+#[derive(Clone)]
+pub struct Inner<'a> {
+    pub at: String,
+    pub home: &'a File,
+    pub entity: &'a EntityDef,
+}
+
+impl Inner<'_> {
+    pub fn id(&self) -> String {
+        format!("{}.{}", self.home.module.text, self.entity.name.text)
+    }
+}
+
+/// One plain field of an entity, with the path of field names that reaches it.
+pub struct Leaf<'a> {
+    pub path: String,
+    /// The file that declares the entity the field is written in.
+    pub home: &'a File,
+    pub field: &'a Param,
+    /// The entities passed through to reach it, outermost first.
+    pub within: Vec<Inner<'a>>,
+}
 
 pub struct World<'a> {
     files: Vec<&'a File>,
@@ -36,6 +60,34 @@ impl<'a> World<'a> {
     pub fn entity(&self, from: &'a File, name: &str) -> Option<(&'a File, &'a EntityDef)> {
         let (file, bare) = self.home(from, name)?;
         file.entities.iter().find(|def| def.name.text == bare).map(|def| (file, def))
+    }
+
+    /// Every plain field of an entity, through its fields that are entities: `age`, `task.kind`.
+    /// An entity that holds itself is not followed twice; the checker reports it.
+    pub fn leaves(&self, home: &'a File, entity: &'a EntityDef) -> Vec<Leaf<'a>> {
+        let mut found = Vec::new();
+        self.descend(home, entity, &mut Vec::new(), &mut found);
+        found
+    }
+
+    fn descend(&self, home: &'a File, entity: &'a EntityDef, within: &mut Vec<Inner<'a>>, found: &mut Vec<Leaf<'a>>) {
+        let prefix = within.last().map(|inner| format!("{}.", inner.at)).unwrap_or_default();
+        for field in &entity.fields {
+            let path = format!("{prefix}{}", field.name.text);
+            let nested = match &field.ty.name {
+                TypeName::Alias(alias) => self.entity(home, alias),
+                TypeName::Base(_) => None,
+            };
+            match nested {
+                None => found.push(Leaf { path, home, field, within: within.clone() }),
+                Some((_, def)) if std::ptr::eq(def, entity) || within.iter().any(|inner| std::ptr::eq(inner.entity, def)) => {}
+                Some((file, def)) => {
+                    within.push(Inner { at: path, home: file, entity: def });
+                    self.descend(file, def, within, found);
+                    within.pop();
+                }
+            }
+        }
     }
 
     /// The capability named in `from`, as `module.Name`.

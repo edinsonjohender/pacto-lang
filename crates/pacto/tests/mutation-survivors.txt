@@ -7,9 +7,9 @@
 #   grid.distance: only a == b changes branch, and both branches give 0.
 #   vault.is_expired: only seconds == issued changes, and there `seconds - issued > ttl` is false.
 #
-# Statements in another order, same behaviour (8): round_half_even, units_affordable,
-#   months_to_repay (two), accounts.withdraw and bank.move_money (three) move or swap statements
-#   that do not depend on each other and have no effects.
+# Statements in another order, same behaviour (9): round_half_even, units_affordable,
+#   months_to_repay (two), accounts.withdraw, bank.move_money (three) and colony.tick move or swap
+#   statements that do not depend on each other and have no effects.
 #
 # Statements in another order, in operations with effects (4), allowed by the contract:
 #   ledger.post: the read moved before the check (a read is not a write), and the write swapped
@@ -33,7 +33,7 @@
 #   ledger.close has no `ensures` on what it returns for an empty ledger.
 #
 # None is a body that breaks its contract.
-333 mutants: 258 refuted by the solver, 50 rejected before it, 25 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1, "E0574": 1}
+361 mutants: 282 refuted by the solver, 53 rejected before it, 26 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1, "E0574": 1}
 payments.abs_amount line 1: `<` to `<=`
 payments.abs_amount line 1: 0 to 1
 payments.withdraw line 1: `>` to `>=`
@@ -59,3 +59,4 @@ ledger.close line 1: 0 to 1
 bank.move_money line 7: moved to the start
 bank.move_money line 9: swapped with the line before
 bank.move_money line 9: moved to the start
+colony.tick line 7: swapped with the line before

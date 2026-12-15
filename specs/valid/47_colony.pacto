@@ -1,0 +1,44 @@
+module colony
+
+// What an ant is doing, and for how much longer.
+entity Task
+  kind: u8 where value <= 3
+  left: u32 where value <= 86_400
+  invariant: kind == 0 ==> left == 0
+
+// An ant holds its task: an entity inside an entity.
+entity Ant
+  age: u32 where value <= 10_000
+  carrying: bool
+  task: Task
+  invariant: carrying ==> task.kind == 2
+
+// Time passes for one ant: it ages, and its task runs down. A task that runs out leaves it idle.
+op tick(ant: Ant, seconds: u32 where value <= 86_400) -> (after: Ant)
+  requires: ant.age < 10_000
+  ensures: after.age == ant.age + 1
+  ensures: ant.task.left > seconds ==> after.task.left == ant.task.left - seconds && after.task.kind == ant.task.kind
+  ensures: ant.task.left <= seconds ==> after.task.left == 0 && after.task.kind == 0
+  ensures: after.carrying == (ant.carrying && ant.task.left > seconds)
+
+// A task on its own: an operation can take and return the entity held inside.
+op shorten(task: Task, seconds: u32) -> (after: Task)
+  ensures: after.kind == task.kind || after.kind == 0
+  ensures: task.left > seconds ==> after.left == task.left - seconds && after.kind == task.kind
+  ensures: task.left <= seconds ==> after.left == 0 && after.kind == 0
+
+// The same step, written with the operation on tasks.
+op step(ant: Ant, seconds: u32 where value <= 86_400) -> (after: Ant)
+  uses: shorten
+  requires: ant.age < 10_000
+  ensures: after.age == ant.age + 1
+  ensures: ant.task.left > seconds ==> after.task.left == ant.task.left - seconds
+  ensures: ant.task.left <= seconds ==> after.task.kind == 0
+  ensures: after.carrying == (ant.carrying && ant.task.left > seconds)
+
+// An idle ant takes up a task. It carries nothing: an idle ant never does, by the invariant.
+op assign(ant: Ant, kind: u8 where value >= 1 && value <= 3, length: u32 where value <= 86_400) -> (after: Ant)
+  ensures: after.task.kind == kind && after.task.left == length
+  ensures: after.age == ant.age
+  ensures: !after.carrying
+  error: Busy when ant.task.kind != 0

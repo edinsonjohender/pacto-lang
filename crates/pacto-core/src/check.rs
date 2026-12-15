@@ -5,6 +5,7 @@ use crate::diag::Diagnostic;
 use crate::world::World;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod entities;
 mod observes;
 
 /// Everything an operation can touch outside its inputs and outputs.
@@ -121,53 +122,6 @@ impl<'a> Checker<'a> {
         let outputs = BTreeMap::new();
         let scope = Scope { inputs, outputs: &outputs, outputs_visible: false, value: Some(Ty::of(base)) };
         self.expect(expr, Ty::Bool, &scope);
-    }
-
-    fn declare_entities(&mut self, file: &'a File) {
-        for def in &file.entities {
-            self.unique(def.fields.iter().map(|field| &field.name), "field");
-            if let Some(reserved) = def.fields.iter().find(|field| field.name.text == "new") {
-                let detail = "`new` is reserved: it is the name of the generated constructor";
-                self.errors.push(Diagnostic::new("E0202", detail).at(reserved.name.span));
-            }
-            let fields = self.params(&def.fields);
-            if let Some(nested) = def.fields.iter().find(|field| fields.get(&field.name.text) == Some(&Some(Ty::Entity))) {
-                let detail = format!("field `{}` is an entity; fields are integers or booleans", nested.name.text);
-                self.errors.push(Diagnostic::new("E0214", detail).at(nested.ty.span));
-            }
-            let outputs = BTreeMap::new();
-            let scope = Scope { inputs: &fields, outputs: &outputs, outputs_visible: false, value: None };
-            for invariant in &def.invariants {
-                self.expect(invariant, Ty::Bool, &scope);
-            }
-        }
-    }
-
-    /// The type of a field, looked up where its entity is declared. Its errors are reported there.
-    fn field_ty(&self, home: &File, field: &Param) -> Option<Ty> {
-        match &field.ty.name {
-            TypeName::Base(base) => Some(Ty::of(*base)),
-            TypeName::Alias(alias) => self.world.type_def(home, alias).map(|(_, def)| Ty::of(def.base)),
-        }
-    }
-
-    /// Declares `name.field` for every field if the parameter is an entity.
-    fn entity_param(&mut self, param: &Param, scope: &mut BTreeMap<String, Option<Ty>>) -> bool {
-        let TypeName::Alias(alias) = &param.ty.name else { return false };
-        let Some((home, entity)) = self.world.entity(self.file, alias) else { return false };
-        if param.ty.refinement.is_some() {
-            let detail = "`where` cannot refine an entity; state the condition with `requires` or as an invariant";
-            self.errors.push(Diagnostic::new("E0214", detail).at(param.ty.span));
-        }
-        if param.secret {
-            let detail = "`secret` marks a value; mark the fields of the entity that are secret";
-            self.errors.push(Diagnostic::new("E0214", detail).at(param.ty.span));
-        }
-        scope.insert(param.name.text.clone(), Some(Ty::Entity));
-        for field in &entity.fields {
-            scope.insert(format!("{}.{}", param.name.text, field.name.text), self.field_ty(home, field));
-        }
-        true
     }
 
     fn base_of(&mut self, ty: &TypeRef) -> Option<Base> {

@@ -53,12 +53,15 @@ impl<'a> Exec<'a> {
     fn declared(&self, path: &str) -> Option<Vec<(String, Ty)>> {
         let in_sight = std::iter::once(self.op).chain(&self.op.uses);
         let vars = in_sight.flat_map(|op| op.inputs.iter().chain(&op.outputs));
-        let named = |var: &&ir::Var| var.part.as_ref().is_some_and(|part| rustgen::entity_path(self.op.module(), &part.entity) == path);
+        let is = |entity: &str| rustgen::entity_path(self.op.module(), entity) == path;
         let mut fields: Vec<(String, Ty)> = Vec::new();
-        for var in vars.filter(named) {
-            let field = &var.part.as_ref().expect("filtered on it").field;
+        for (var, part) in vars.filter_map(|var| var.part.as_ref().map(|part| (var, part))) {
+            // The entity may be the parameter's own, or one held inside it: then the field is what follows its place.
+            let inside =
+                part.within.iter().find(|inner| is(&inner.entity)).and_then(|inner| part.field.strip_prefix(&format!("{}.", inner.at)));
+            let Some(field) = inside.or_else(|| is(&part.entity).then_some(part.field.as_str())) else { continue };
             if !fields.iter().any(|(seen, _)| seen == field) {
-                fields.push((field.clone(), ty_of(var.ty)));
+                fields.push((field.to_string(), ty_of(var.ty)));
             }
         }
         (!fields.is_empty()).then_some(fields)
@@ -69,7 +72,7 @@ impl<'a> Exec<'a> {
         match expr {
             Expr::Paren(inner) => self.is_record(&inner.expr, state),
             Expr::Struct(_) => true,
-            Expr::Path(path) => record(&show(path).replace(' ', ""), state).is_some(),
+            Expr::Path(_) | Expr::Field(_) => record(&show(expr).replace(' ', ""), state).is_some(),
             Expr::Call(call) => self.callee(call).is_some_and(|op| matches!(&ir::slots(&op.outputs)[..], [slot] if slot.entity.is_some())),
             _ => false,
         }
@@ -93,8 +96,8 @@ impl<'a> Exec<'a> {
         match expr {
             Expr::Paren(inner) => self.fields(&inner.expr, state),
             Expr::Struct(literal) => self.literal(literal, state),
-            Expr::Path(path) => {
-                let name = show(path).replace(' ', "");
+            Expr::Path(_) | Expr::Field(_) => {
+                let name = show(expr).replace(' ', "");
                 record(&name, state).ok_or_else(|| outside(format!("`{name}` is not a record")))
             }
             Expr::Call(call) => match self.call(call, state)?.plain()? {
@@ -113,10 +116,19 @@ impl<'a> Exec<'a> {
             Some(rest) => self.any(rest, state)?,
             None => Vec::new(),
         };
+        // Each field written is evaluated once: it may be a record, and then it gives several values.
+        let mut given: Vec<(String, Fields)> = Vec::new();
+        for field in &literal.fields {
+            given.push((show(&field.member), self.any(&field.expr, state)?));
+        }
         let mut fields = Vec::new();
         for (name, ty) in declared {
-            let value = match literal.fields.iter().find(|field| show(&field.member) == name) {
-                Some(field) => fit(&self.eval(&field.expr, state)?, ty, &name)?,
+            let (head, inner) = name.split_once('.').unwrap_or((&name, ""));
+            let value = match given.iter().find(|(written, _)| written == head) {
+                Some((_, values)) => {
+                    let found = values.iter().find(|(known, _)| known == inner);
+                    fit(&found.ok_or_else(|| outside(format!("`{path}` literal: `{head}` has no `{inner}`")))?.1, ty, &name)?
+                }
                 None => {
                     let inherited = rest.iter().find(|(known, _)| *known == name);
                     inherited.ok_or_else(|| outside(format!("`{path}` literal without field `{name}`")))?.1.clone()

@@ -40,7 +40,10 @@ fn what_a_contract_cannot_do_with_an_entity() {
     assert_eq!(rejected("op f(a: Account) -> (b: Account)\n  ensures: b == a\n"), ["E0214"]);
     assert_eq!(rejected("op f(a: Account) -> (r: u64)\n  ensures: r == a.missing\n"), ["E0201"]);
     assert_eq!(rejected("op f(a: Account where value > 0) -> (r: u64)\n"), ["E0214"]);
-    assert_eq!(rejected("entity Pair\n  first: Account\n  second: u64\n"), ["E0214"]);
+    // An entity can hold another, but not itself, directly or through a third.
+    assert_eq!(rejected("entity Node\n  next: Node\n  size: u64\n"), ["E0214"]);
+    assert_eq!(rejected("entity A\n  b: B\n  n: u64\nentity B\n  a: A\n  m: u64\n"), ["E0214", "E0214"]);
+    assert_eq!(rejected("entity Pair\n  first: Account where value > 0\n  second: u64\n"), ["E0214"]);
     assert_eq!(rejected("entity Odd\n  new: u64\n"), ["E0202"]);
     assert_eq!(rejected("entity Odd\n  a: u64\n  a: u64\n"), ["E0202"]);
     assert_eq!(rejected("entity Odd\n  a: u64\n  invariant: a + 1\n"), ["E0203"]);

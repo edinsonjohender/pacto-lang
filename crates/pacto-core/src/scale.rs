@@ -35,11 +35,12 @@ impl Scales {
             let module = &file.module.text;
             scales.0.extend(file.types.iter().filter(|def| def.scale > 0).map(|def| (format!("{module}.{}", def.name.text), def.scale)));
         }
+        let world = crate::world::World::project(files.to_vec());
         for file in files {
             for entity in &file.entities {
-                for field in &entity.fields {
-                    let scale = scales.of_type(&file.module.text, &field.ty.name);
-                    scales.0.insert(format!("{}.{}.{}", file.module.text, entity.name.text, field.name.text), scale);
+                for leaf in world.leaves(file, entity) {
+                    let scale = scales.of_type(&leaf.home.module.text, &leaf.field.ty.name);
+                    scales.0.insert(format!("{}.{}.{}", file.module.text, entity.name.text, leaf.path), scale);
                 }
             }
         }

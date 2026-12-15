@@ -1,0 +1,51 @@
+module hormiga
+
+// The part of an ant of the simulation that is numbers and choices: what it does and what it carries.
+// Where it is and where it looks stay in the simulation: they are floating point.
+type Cantidad = u64 scale 9 where value <= 18_000_000_000.000000000
+
+// A wait, in thousandths of a second.
+type Segundos = u32 scale 3 where value <= 86_400.000
+
+// What it has to do: 0 forages, 1 nurses, 2 cleans, 3 rests.
+entity Tarea
+  clase: u8 where value <= 3
+  // Seconds left looking for a bite, in thousandths. Only a forager looks.
+  busca: Segundos
+  invariant: clase != 0 ==> busca == 0
+
+entity Hormiga
+  carga: bool
+  basura: bool
+  lleva: Cantidad
+  tarea: Tarea
+  // It carries food or rubbish, not both; what it carries has a size only if it carries food.
+  invariant: !(carga && basura)
+  invariant: !carga ==> lleva == 0
+  // Only a forager brings food and only a cleaner takes rubbish out.
+  invariant: carga ==> tarea.clase == 0
+  invariant: basura ==> tarea.clase == 2
+
+// At the nest: what it carries goes to the reserve, which never passes its ceiling.
+op entregar(hormiga: Hormiga, reserva: Cantidad) -> (despues: Hormiga, queda: Cantidad)
+  requires: hormiga.carga
+  ensures: !despues.carga && despues.lleva == 0
+  ensures: despues.tarea.clase == hormiga.tarea.clase && despues.tarea.busca == hormiga.tarea.busca
+  ensures: despues.basura == hormiga.basura
+  ensures: reserva + hormiga.lleva <= 18_000_000_000.000000000 ==> queda == reserva + hormiga.lleva
+  ensures: reserva + hormiga.lleva > 18_000_000_000.000000000 ==> queda == 18_000_000_000.000000000
+
+// At the foraging box: a forager that has finished looking picks a bite up.
+op recoger(hormiga: Hormiga, bocado: Cantidad) -> (despues: Hormiga)
+  requires: bocado > 0
+  ensures: despues.carga && despues.lleva == bocado
+  ensures: despues.tarea.clase == 0 && despues.tarea.busca == 0
+  ensures: !despues.basura
+  error: NoForrajea when hormiga.tarea.clase != 0
+  error: Ocupada when hormiga.tarea.clase == 0 && (hormiga.carga || hormiga.tarea.busca > 0)
+
+// The colony gives it another task. An ant that carries something keeps its task until it lets go.
+op cambiar(hormiga: Hormiga, clase: u8 where value <= 3) -> (despues: Hormiga)
+  ensures: despues.tarea.clase == clase && despues.tarea.busca == 0
+  ensures: despues.carga == hormiga.carga && despues.basura == hormiga.basura && despues.lleva == hormiga.lleva
+  error: Ocupada when hormiga.carga || hormiga.basura

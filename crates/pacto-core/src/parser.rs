@@ -149,7 +149,7 @@ impl Parser {
     /// A name, possibly qualified by its module: `clamp` or `money.clamp`.
     fn path(&mut self, what: &str) -> Res<Name> {
         let mut name = self.ident(what)?;
-        if self.eat(&Tok::Sym(".")) {
+        while self.eat(&Tok::Sym(".")) {
             let member = self.ident(what)?;
             name.text = format!("{}.{}", name.text, member.text);
         }
