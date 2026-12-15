@@ -100,7 +100,9 @@ Four of the five points survive as asked. One does not.
 
 **[verified] The old failure is no longer a dead end.** `check` without a solver now names `pacto setup`, the directory it would use, and the alternative of installing Z3 by hand.
 
-**[verified] The Linux archive is self-contained too**, which the design note had left open: its `z3` is 36 MB and links only `libc`, `libstdc++`, `libm` and `libgcc_s`. Its hash was confirmed by a real download. **[not verified]** The Windows archive was neither downloaded nor run.
+**[verified] All six archives were downloaded and checked against the table.** Hash, byte count and the path of `z3` inside each one match what `solver_install.rs` pins, for every platform — the six hashes are reproductions of real downloads, not API readings. That removes the failure mode where `setup` works on one platform and cannot find the executable on another.
+
+**[verified] The Linux archive is self-contained too**, which the design note had left open: its `z3` is 36 MB and links only `libc`, `libstdc++`, `libm` and `libgcc_s`. **[verified]** `tar` extracts `z3.exe` out of the Windows archive, which is what `setup` does there, yielding a valid 18.8 MB PE32+ console executable. **[not verified]** No Windows or Linux machine ran `setup` itself, or the extracted solver.
 
 **[verified] Tests.** `crates/pacto/tests/setup.rs`: 7 tests, covering the refusal of a right-sized wrong download, a truncated one, the message when no solver is found, what `doctor` says with nothing installed and with `PACTO_Z3` set, that a newer Z3 is not an error, and that `--version` answers. They use a stub fetcher, so none of them reaches the network.
 

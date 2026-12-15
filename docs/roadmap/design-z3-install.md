@@ -4,7 +4,7 @@ Companion to `phase-20-report.md`. The numbers a `pacto setup` needs, so they ar
 
 ## The archives of z3-5.1.0
 
-Read from the releases API on 2026-12-15, in the `digest` field of each asset [R85]. The macOS arm64 hash was reproduced by two independent downloads on this machine and the Linux x64 one by a third; the other four were not downloaded.
+Read from the releases API on 2026-12-15, in the `digest` field of each asset [R85], and then **all six were downloaded and hashed on this machine**: every value below, every byte count, and the path of `z3` inside each archive is a reproduction, not an API reading.
 
 | Platform | Asset | Bytes | SHA-256 |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ The base URL is `https://github.com/Z3Prover/z3/releases/download/z3-5.1.0/`.
 
 Only `bin/z3` (`bin/z3.exe` on Windows): 26 MB of the 110 MB the archive unpacks to. Verified on macOS arm64 — the executable links only `libSystem` and `libc++`, and solves with none of the archive's libraries, bindings or its 55 MB `libz3.a` beside it. The rest of the archive serves the Java, .NET and Python bindings, which Pacto does not use: it speaks SMT-LIB to a child process.
 
-**[verified]** The Linux x64 executable is equally self-contained: 36 MB, linking only `libc.so.6`, `libstdc++.so.6`, `libm.so.6` and `libgcc_s.so.1`, read from the ELF of a real download whose hash matched. **[not verified]** Windows: its archive was never downloaded, and `dumpbin /dependents` was never run.
+**[verified]** The Linux x64 executable is equally self-contained: 36 MB, linking only `libc.so.6`, `libstdc++.so.6`, `libm.so.6` and `libgcc_s.so.1`, read from the ELF of a real download whose hash matched. **[verified]** `tar -xf` pulls `bin/z3.exe` out of the Windows archive — a valid 18.8 MB PE32+ console executable — so the extraction step works there; `tar` reads zip on Windows 10 1803 and later. **[not verified]** `dumpbin /dependents` was never run on it, and no Windows machine has run it.
 
 ## Reading the version
 
