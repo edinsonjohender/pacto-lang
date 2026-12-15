@@ -120,6 +120,12 @@ Pacto does not depend on a particular model. There are two ways to connect one:
   pacto build spec.pacto --generator "my-model-command"
   ```
 
+  `scripts/generator.sh` is one for Claude, needing `ANTHROPIC_API_KEY` and `jq`:
+
+  ```sh
+  pacto bench specs/valid --generator scripts/generator.sh --state /tmp/run --fresh
+  ```
+
 - **An agent, over MCP.** `pacto mcp` serves the tools `check`, `map`, `prompt`, `submit`, `verify`, `build` and `explain` over stdio. The agent asks for the contract, submits a body, reads the errors, and repeats.
 
 Either way the model sees only the contract of the operation it is implementing and the contracts of the operations it may call. It has five attempts; after that the case goes back to a human.
