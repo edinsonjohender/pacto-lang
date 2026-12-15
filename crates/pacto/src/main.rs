@@ -16,6 +16,8 @@ usage:
   pacto submit <target> <op> <body.rs>   judge a body and record the attempt
   pacto bench <dir>                      run the cycle over every spec and report metrics
   pacto mcp                              serve these commands to an agent over MCP
+  pacto setup                            download the pinned Z3 into Pacto's own directory
+  pacto doctor                           what Pacto would prove and compile with, and whether it is sound
 
 <target> is a project directory (operations are named `module.operation`) or a single `.pacto` file.
 
@@ -30,6 +32,8 @@ options:
   --fresh              forget recorded attempts
   --locked             `check` fails unless every implementation is present and up to date
   --name <name>        project name for `init` (default: the directory's name)
+  --version            print the version
+  --help               print this
 ";
 
 struct Args {
@@ -61,6 +65,12 @@ fn parse(raw: Vec<String>) -> Result<Args, String> {
     Ok(args)
 }
 
+/// A command that has no spec to point at still answers in both shapes.
+fn reported(error: pacto_core::diag::Diagnostic) -> Outcome {
+    let json = serde_json::json!({"ok": false, "error": {"code": error.code, "detail": error.detail}});
+    Outcome { ok: false, text: error.render(""), json }
+}
+
 fn with_body(file: &str, run: impl FnOnce(&str) -> Outcome) -> Result<Outcome, String> {
     std::fs::read_to_string(file).map(|body| run(&body)).map_err(|error| format!("{file}: {error}"))
 }
@@ -78,12 +88,23 @@ fn run(args: &Args) -> Result<Outcome, String> {
         ["explain", code] => Ok(commands::explain(code)),
         ["prompt", spec, op] => Ok(commands::prompt(Path::new(spec), op, options)),
         ["bench", dir] => Ok(commands::bench(Path::new(dir), options)),
+        ["setup"] => Ok(pacto::setup::setup(options.fresh).unwrap_or_else(reported)),
+        ["doctor"] => Ok(pacto::doctor::doctor().unwrap_or_else(reported)),
         _ => Err("unrecognized command".to_string()),
     }
 }
 
 fn main() -> ExitCode {
     let raw: Vec<String> = std::env::args().skip(1).collect();
+    // Scripts ask for these; a field install found that both answered `unknown option`.
+    if raw.iter().any(|arg| arg == "--version") {
+        println!("pacto {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
+    if raw.is_empty() || raw.iter().any(|arg| arg == "--help" || arg == "-h") {
+        print!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
     if raw.first().map(String::as_str) == Some("mcp") {
         return if pacto::mcp::serve().is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }

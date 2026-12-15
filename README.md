@@ -45,10 +45,28 @@ No library is produced unless every operation passes.
 
 ## Quick start
 
-You need [Rust](https://rustup.rs) and [Z3 5.1.0](https://github.com/Z3Prover/z3/releases/tag/z3-5.1.0)
-on your `PATH`, or at the path `PACTO_Z3` names. The proofs and the recorded counterexamples were
-produced with that version: another one can answer differently near the time limits, and package
-managers often carry a newer one.
+You need [Rust](https://rustup.rs) and Z3. Pacto installs Z3 itself:
+
+```sh
+cargo install pacto
+pacto setup     # downloads Z3 5.1.0, checks it against a known hash, keeps 26 MB of it
+pacto doctor    # which Z3 and which rustc Pacto would use, and whether they are sound
+```
+
+`pacto setup` puts Z3 under `~/.pacto` (or `PACTO_HOME`) and touches nothing else on the system.
+A release from the [releases page](https://github.com/edinsonjohender/pacto-lang/releases) carries
+Z3 already and needs no setup at all.
+
+To use a Z3 that is already installed, put it on your `PATH` or point `PACTO_Z3` at it. Pacto pins
+[5.1.0](https://github.com/Z3Prover/z3/releases/tag/z3-5.1.0), the version the proofs and the
+recorded counterexamples were produced with, and accepts a newer one: 5.5.0 was measured against
+the whole suite and proves the same bodies, faster. Older than 5.1.0 has never been tried, and
+`pacto doctor` says so.
+
+`pacto check` also needs `rustc` on the `PATH`: it compiles what it proved. `pacto doctor` reports
+both.
+
+From source instead:
 
 ```sh
 git clone https://github.com/edinsonjohender/pacto-lang
@@ -154,6 +172,8 @@ pacto prompt <spec> <op>               show what the model receives
 pacto submit <spec> <op> <body.rs>     judge a body and record the attempt
 pacto bench <dir>                      run every spec in a directory and report metrics
 pacto mcp                              serve these commands to an agent
+pacto setup                            download the pinned Z3 into Pacto's own directory
+pacto doctor                           which Z3 and rustc Pacto would use, and whether they work
 ```
 
 Every command accepts `--json`.

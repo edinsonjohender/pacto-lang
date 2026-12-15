@@ -1,0 +1,18 @@
+PackageIdentifier: EdinsonJohender.Pacto
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Edinson Johender
+PackageName: Pacto
+License: MIT OR Apache-2.0
+ShortDescription: You write the contract, a model writes the implementation, a verifier decides.
+Description: |-
+  Pacto is a specification language. A person writes contracts in .pacto files, a model writes the
+  Rust body of each operation, and a verifier -- a symbolic executor, Z3, then rustc -- accepts or
+  refuses the body. A wrong body is refused with a concrete input that breaks it.
+Tags:
+  - verification
+  - smt
+  - formal-methods
+  - rust
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

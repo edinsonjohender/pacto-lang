@@ -1,0 +1,124 @@
+name: Release
+
+# A tag builds one archive per platform, each carrying `pacto` and the Z3 it was measured with,
+# so a release needs no `pacto setup` and no package manager. `cargo install pacto` cannot carry
+# Z3, which is what `pacto setup` is for; this is the other half.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  Z3_VERSION: 5.1.0
+
+jobs:
+  bundle:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-15
+            asset: z3-5.1.0-arm64-osx-13.3
+            sha256: 81d29e934fd863079a74af35eecaeaef8047e0e12414d33ca322b358d68383db
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            asset: z3-5.1.0-x64-osx-13.3
+            sha256: f25cabdb01a32942a42227c36902c0846c759dcaabef4aca3b2e86331447f6ff
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            asset: z3-5.1.0-x64-glibc-2.39
+            sha256: f47be8d27d3230e823bf1eeede2fe0abaca55bb78d0b59974370e6689a92284a
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            asset: z3-5.1.0-arm64-glibc-2.38
+            sha256: 2832cfd43c6862fbaf78834b5f1e35d031b4a87e85456b696c1c6f609cd5609e
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            asset: z3-5.1.0-x64-win
+            sha256: 6ff368eaa2f9dc18acf244e736a074df877026bfc83abede6f327ebb95680535
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same hashes `pacto setup` pins, checked here too: a release must not carry a Z3
+      # that setup would refuse.
+      - name: Fetch Z3 and check it against the pinned hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL -o z3.zip "https://github.com/Z3Prover/z3/releases/download/z3-$Z3_VERSION/${{ matrix.asset }}.zip"
+          echo "${{ matrix.sha256 }}  z3.zip" | shasum -a 256 -c -
+          tar -xf z3.zip
+
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }} -p pacto
+
+      - name: Lay out the archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="pacto-${GITHUB_REF_NAME:-dev}-${{ matrix.target }}"
+          mkdir -p "$out"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp "target/${{ matrix.target }}/release/pacto.exe" "$out/"
+            cp "${{ matrix.asset }}/bin/z3.exe" "$out/"
+          else
+            cp "target/${{ matrix.target }}/release/pacto" "$out/"
+            cp "${{ matrix.asset }}/bin/z3" "$out/"
+            chmod +x "$out/pacto" "$out/z3"
+          fi
+          cp README.md LICENSE-MIT LICENSE-APACHE "$out/"
+          echo "OUT=$out" >> "$GITHUB_ENV"
+
+      # The archive is worth nothing if its own Z3 cannot prove anything.
+      - name: Prove one contract with the bundled Z3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PACTO_Z3="$PWD/$OUT/z3$([ "${{ runner.os }}" = Windows ] && echo .exe || echo)"
+          "$PWD/$OUT/pacto$([ "${{ runner.os }}" = Windows ] && echo .exe || echo)" doctor
+          "$PWD/$OUT/pacto$([ "${{ runner.os }}" = Windows ] && echo .exe || echo)" \
+            verify specs/valid/01_fee.pacto fee fixtures/01_fee/fee/1.rs
+
+      - name: Pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a "$OUT.zip" "$OUT" > /dev/null
+            shasum -a 256 "$OUT.zip" > "$OUT.zip.sha256"
+          else
+            tar -czf "$OUT.tar.gz" "$OUT"
+            shasum -a 256 "$OUT.tar.gz" > "$OUT.tar.gz.sha256"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            pacto-*.tar.gz
+            pacto-*.zip
+            pacto-*.sha256
+
+  publish:
+    needs: bundle
+    runs-on: ubuntu-24.04
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      # Unlike Z3's own releases, these carry a .sha256 beside every archive.
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            pacto-*.tar.gz
+            pacto-*.zip
+            pacto-*.sha256
+          generate_release_notes: true

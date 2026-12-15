@@ -3,7 +3,7 @@
 use pacto_core::diag::Diagnostic;
 use pacto_core::smt::{self, Answer, Prover, Query, Sort, Told};
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub struct Solver {
@@ -11,18 +11,91 @@ pub struct Solver {
     pub timeout_ms: u32,
 }
 
+/// Where a solver was found, so `doctor` can say it and `setup` can be offered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    /// The `PACTO_Z3` variable.
+    Named,
+    /// Installed by `pacto setup`, under Pacto's own directory.
+    Installed,
+    /// Found on the `PATH`.
+    Path,
+    /// The winget install on Windows.
+    Winget,
+}
+
+impl Origin {
+    pub fn why(self) -> &'static str {
+        match self {
+            Origin::Named => "the PACTO_Z3 variable",
+            Origin::Installed => "installed by `pacto setup`",
+            Origin::Path => "found on the PATH",
+            Origin::Winget => "the winget install",
+        }
+    }
+}
+
+/// Every place Pacto looks, in order. A copy Pacto installed and hashed itself comes before
+/// whatever else is on the machine, the way Dafny prefers its own over the PATH.
+pub fn candidates() -> Vec<(PathBuf, Origin)> {
+    let named = std::env::var_os("PACTO_Z3").map(|path| (PathBuf::from(path), Origin::Named));
+    let installed = crate::solver_install::installed().ok().map(|path| (path, Origin::Installed));
+    named
+        .into_iter()
+        .chain(installed)
+        .chain([(PathBuf::from("z3"), Origin::Path)])
+        .chain(winget_z3().into_iter().map(|path| (path, Origin::Winget)))
+        .collect()
+}
+
+/// The version a solver answers, as `x.y.z`. Asked over SMT-LIB, which is what Verus reads:
+/// `--version` prints a line to parse, `(get-info :version)` answers a value.
+pub fn version_of(path: &Path) -> Option<String> {
+    let mut child =
+        Command::new(path).args(["-in", "-smt2"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let mut stdin = child.stdin.take()?;
+    let writer = std::thread::spawn(move || stdin.write_all(b"(get-info :version)\n"));
+    let output = child.wait_with_output().ok()?;
+    let _ = writer.join();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let quoted = stdout.split('"').nth(1)?;
+    // Z3 can answer `4.16.0 - build hashcode ...`; the version is what comes first.
+    let version = quoted.split_whitespace().next()?;
+    version.chars().next().is_some_and(|c| c.is_ascii_digit()).then(|| version.to_string())
+}
+
+/// Older than this was never run against this suite, so Pacto cannot say what it would do.
+/// A newer one is not objected to: 5.5.0 proves the same bodies as 5.1.0, measured, and faster.
+pub fn below_floor(version: &str) -> bool {
+    let parts = |text: &str| -> Vec<u32> { text.split('.').map(|part| part.parse().unwrap_or(0)).collect() };
+    parts(version) < parts(crate::solver_install::PINNED)
+}
+
 impl Solver {
-    /// Looks for Z3: the `PACTO_Z3` variable, then `PATH`, then the winget install.
-    pub fn locate() -> Result<Solver, Diagnostic> {
-        let candidates = std::env::var_os("PACTO_Z3").map(PathBuf::from).into_iter().chain([PathBuf::from("z3")]).chain(winget_z3());
-        for path in candidates {
+    /// Looks for Z3 in every place Pacto knows, and says where it came from.
+    pub fn find() -> Result<(Solver, Origin), Diagnostic> {
+        for (path, origin) in candidates() {
             let probe = Command::new(&path).arg("--version").stdout(Stdio::null()).stderr(Stdio::null()).status();
             if probe.is_ok_and(|status| status.success()) {
-                return Ok(Solver { path, timeout_ms: 10_000 });
+                return Ok((Solver { path, timeout_ms: 10_000 }, origin));
             }
         }
-        Err(Diagnostic::new("E0531", "`z3` was not found; install it or set PACTO_Z3 to its path"))
+        Err(Diagnostic::new("E0531", missing()))
     }
+
+    /// Looks for Z3: the `PACTO_Z3` variable, Pacto's own directory, `PATH`, then winget.
+    pub fn locate() -> Result<Solver, Diagnostic> {
+        Solver::find().map(|(solver, _)| solver)
+    }
+}
+
+/// What to say when there is no solver: what is missing, and the one command that fixes it.
+fn missing() -> String {
+    format!(
+        "Pacto proves contracts with Z3, and found none.\n  `pacto setup` downloads Z3 {} into {} and checks it against the hash Pacto has for it\n  or install Z3 yourself and set PACTO_Z3 to the executable",
+        crate::solver_install::PINNED,
+        crate::solver_install::home().map(|home| home.display().to_string()).unwrap_or_else(|_| "Pacto's own directory".to_string()),
+    )
 }
 
 /// How long the first look at a question about totals may take: the one that can find a counterexample.

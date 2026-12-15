@@ -1,6 +1,6 @@
 # Phase 20 report: installing Pacto without Z3
 
-Validation before building. The goal was five things: `pacto setup` downloads Z3 into a directory of Pacto's own, a hash per platform pinned in the binary, a version check at startup, `pacto doctor`, and releases that carry Z3. This report is what the measurements and the references say about that plan, **before any of it is written**.
+Five things: `pacto setup` downloads Z3 into a directory of Pacto's own, a hash per platform pinned in the binary, a version check, `pacto doctor`, and releases that carry Z3. The plan was validated against other tools before any of it was written, and one point changed as a result.
 
 Marks: **[verified]** I ran it; **[opinion]** my judgment; **[not verified]** stated without a check.
 
@@ -68,25 +68,51 @@ Four of the five points survive as asked. One does not.
 
 **[not verified]** No Z3 older than 5.1.0 has been run against this suite. The floor is therefore a decision, not a measurement: 5.1.0 is simply the oldest version known to work.
 
-**Point 4, `pacto doctor`: as asked, and it absorbs what point 3 drops.** Which Z3, where it came from (`PACTO_Z3`, Pacto's own directory, the `PATH`, winget), its version, and whether the hash of a Pacto-installed copy still matches. The field session also found that `check --locked` needs `rustc` on the `PATH` and fails with `E0540` without it, so `doctor` should report rustc too — that is the other half of a working install.
+**Point 4, `pacto doctor`: as asked, and it absorbs what point 3 drops.** Which Z3, where it came from (`PACTO_Z3`, Pacto's own directory, the `PATH`, winget) and its version. It reports that a Pacto-installed copy *was* hash-verified when it was installed; it does not re-hash the 26 MB executable on every run, and the archive's hash would not match the executable alone anyway. The field session also found that `check --locked` needs `rustc` on the `PATH` and fails with `E0540` without it, so `doctor` should report rustc too — that is the other half of a working install.
 
 **Point 5, releases carrying Z3: as asked, with one caveat.** Dafny's split is the warning [R82]: its GitHub zips carry Z3 and its NuGet package does not, so the same tool installed two ways gives two different guarantees. Pacto has the same split — a GitHub release can carry Z3, `cargo install pacto` cannot — which is precisely why points 1 and 4 matter for the crates.io path.
 
-## The open question, and it is a decision
+## How it downloads, which was a decision
 
 `pacto` has no HTTP client. Its dependencies are seven, all common, and the workspace forbids `unsafe_code`. Downloading 39 MB means choosing:
 
 - **Call `curl`** (and `Invoke-WebRequest` on Windows). No new dependency, nothing new to audit, and it is what Kani [R80] and Verus [R81] both do. **[verified]** `curl` 8.7.1 ships with macOS at `/usr/bin/curl`. **[not verified]** Its presence on a minimal Linux container or on Windows was not checked here.
 - **Add `ureq` with rustls.** Self-contained, no reliance on a system tool, at the cost of roughly fifty new dependencies in a project that has seven.
 
-**[opinion]** Calling `curl` fits this repository's austerity and matches both comparable tools. The dependency it adds is on a program that is present wherever `cargo install` already worked, and the hash check means a wrong or truncated download is caught regardless of what fetched it.
+**[opinion]** Calling `curl` fits this repository's austerity and matches both comparable tools. The dependency it adds is on a program that is present wherever `cargo install` already worked, and the hash check means a wrong or truncated download is caught regardless of what fetched it. **That is what was built**, with `Invoke-WebRequest` on Windows, and the failure message names the archive to fetch by hand when neither is there.
+
+## What was built
+
+- **`pacto setup`** (`setup.rs`, `solver_install.rs`): fetches the archive for the platform, checks it against the hash pinned in `solver_install.rs`, unpacks only `bin/z3` into `~/.pacto/z3-<version>/`, makes it runnable and asks it its version before calling it installed. `PACTO_HOME` overrides the directory. Idempotent: a second run keeps what is there, `--fresh` fetches again.
+- **A hash per platform** for the six official archives, written in Pacto's own source rather than read from the server at download time.
+- **`pacto doctor`**: the solver Pacto would use, resolved to a real path, where it came from (`PACTO_Z3`, Pacto's own install, the `PATH`, winget), its version, whether that version is below the floor — and `rustc`, because a field install found a machine can have Z3 and still fail.
+- **A floor, not a pin** (`z3::below_floor`): Pacto objects only below 5.1.0, the oldest version measured here. Read over SMT-LIB with `(get-info :version)`, as Verus does [R81], tolerating a build suffix.
+- **`E0531` now names the way out**, and `E0532` and `E0533` were added to the catalog.
+- **`--version` and `--help`**, which a field install reported as answering `unknown option`.
+- **Releases** (`.github/workflows/release.yml`): one archive per platform carrying `pacto` and the Z3 it was measured with, each checked against the same pinned hash, each proving a contract with its own bundled Z3 before being packed, and each published with a `.sha256` beside it — which Z3's own releases do not have [R85]. CI now checks the hash of the Z3 it downloads too.
+- **Homebrew and winget manifests** under `packaging/`, which depend on their package manager's own Z3. Neither is submitted; both need a real release's hash.
+
+## What was measured after building
+
+**[verified] The whole cycle with no Z3 anywhere.** With `PACTO_Z3` unset and no `z3` on the `PATH`, `pacto setup` installed Z3 in 4.33 s, keeping 26 MB, and `pacto verify specs/valid/01_fee.pacto fee` then proved 4 obligations in 8 ms using it. `doctor` reported it as "installed by `pacto setup`" with "hash verified at the time".
+
+**[verified] A tampered download is refused.** A stub `curl` on the `PATH` answered with 39,458,108 bytes — the exact expected size — of the wrong content. `setup` refused it with `E0533`, printed both hashes, installed nothing and left nothing behind, not even the partial file. A 1024-byte answer was refused earlier still, on the size. No tool surveyed does this [R80, R81, R82, R84].
+
+**[verified] The old failure is no longer a dead end.** `check` without a solver now names `pacto setup`, the directory it would use, and the alternative of installing Z3 by hand.
+
+**[verified] The Linux archive is self-contained too**, which the design note had left open: its `z3` is 36 MB and links only `libc`, `libstdc++`, `libm` and `libgcc_s`. Its hash was confirmed by a real download. **[not verified]** The Windows archive was neither downloaded nor run.
+
+**[verified] Tests.** `crates/pacto/tests/setup.rs`: 7 tests, covering the refusal of a right-sized wrong download, a truncated one, the message when no solver is found, what `doctor` says with nothing installed and with `PACTO_Z3` set, that a newer Z3 is not an error, and that `--version` answers. They use a stub fetcher, so none of them reaches the network.
 
 ## State
 
-**[verified]** Nothing in this phase is built yet. The repository is unchanged except for this report and references R80 to R85. Suite, clippy, fmt and wasm are as phase 19 left them, under both Z3 versions: 236 passed, 0 failed.
+**[verified]** Suite 243 passed, 0 failed (236 before, 7 new). `cargo fmt --all --check` clean, `cargo clippy --workspace --all-targets -- -D warnings` clean, and `pacto-core` still builds for `wasm32-unknown-unknown` — the install lives in the CLI, and the core stays pure.
 
 ## Limits
 
-- The Z3 comparison covers 5.1.0 and 5.5.0 on macOS arm64 only. Linux and Windows were not tested, and no version below 5.1.0 was tried.
-- The hashes recorded are for the six archives of `z3-5.1.0`. A later Z3 needs its own, and its asset names cannot be derived from the version [R85].
-- `pacto --version` does not exist as a flag, which the field session flagged as likely to break scripts. It is not part of this phase's five points, but it belongs with `doctor`.
+- **`setup` was only ever run on macOS arm64.** Linux and Windows go through the same code, and the Linux archive was downloaded and inspected, but neither was installed or run by `setup` itself. The Windows path uses `Invoke-WebRequest` and `tar`, and `tar` reads zip files on Windows 10 1803 and later; neither was executed here.
+- The hashes are for the six archives of `z3-5.1.0`. A later Z3 needs its own, and its asset names cannot be derived from the version [R85].
+- **The release workflow has never run.** It is written and its YAML parses; no tag has been pushed. The Homebrew formula and the winget manifests carry placeholder hashes until a release exists, and neither has been submitted.
+- `setup` downloads with `curl`, or `Invoke-WebRequest` on Windows. A machine without either cannot use it, and the message then says to download the archive by hand.
+- The floor is 5.1.0 because nothing older has been tried, not because 5.0 was measured and found wanting.
+- `doctor` reports `rustc` but not `cargo`, which `check` also uses for a project.
