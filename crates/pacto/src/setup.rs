@@ -105,23 +105,44 @@ fn hash_of(file: &Path) -> Result<String, Diagnostic> {
 /// Java, .NET and Python bindings, and Pacto speaks SMT-LIB to a child process.
 fn extract(archive: &Archive, from: &Path, to: &Path) -> Result<(), Diagnostic> {
     let dir = to.parent().unwrap_or(Path::new("."));
-    let status = Command::new("tar")
-        .arg("-xf")
-        .arg(from)
-        .arg("-C")
-        .arg(dir)
-        .arg(archive.inner)
-        .status()
-        .map_err(|why| failed(format!("could not run `tar` to unpack Z3: {why}")))?;
-    if !status.success() {
-        return Err(failed(format!("`tar` could not unpack {} from {}", archive.inner, archive.asset)));
-    }
     let unpacked = dir.join(archive.inner);
-    std::fs::rename(&unpacked, to).map_err(|why| failed(format!("could not move {} into place: {why}", unpacked.display())))?;
-    if let Some(top) = archive.inner.split('/').next() {
-        let _ = std::fs::remove_dir_all(dir.join(top));
+    let mut tried = Vec::new();
+    for (program, args) in unpackers(from, dir, archive.inner) {
+        let ran = Command::new(&program).args(&args).status();
+        if ran.is_ok_and(|status| status.success()) && unpacked.exists() {
+            std::fs::rename(&unpacked, to).map_err(|why| failed(format!("could not move {} into place: {why}", unpacked.display())))?;
+            if let Some(top) = archive.inner.split('/').next() {
+                let _ = std::fs::remove_dir_all(dir.join(top));
+            }
+            return make_runnable(to);
+        }
+        tried.push(program);
     }
-    make_runnable(to)
+    Err(failed(format!(
+        "none of {} could unpack {} from {}\nunpack it yourself and set PACTO_Z3 to the z3 inside it",
+        tried.join(", "),
+        archive.inner,
+        archive.asset
+    )))
+}
+
+/// Ways to pull one file out of a zip, in the order they are tried. Z3 ships zip archives, and
+/// only libarchive's `tar` reads those: GNU tar does not, which is how a release built on macOS
+/// and failed on Linux and on Git for Windows' bash. `unzip` is on Linux, and Windows carries
+/// libarchive as `tar` under System32.
+fn unpackers(from: &Path, dir: &Path, inner: &str) -> Vec<(String, Vec<String>)> {
+    let from = from.to_string_lossy().to_string();
+    let dir = dir.to_string_lossy().to_string();
+    let tar =
+        |program: &str| (program.to_string(), vec!["-xf".to_string(), from.clone(), "-C".to_string(), dir.clone(), inner.to_string()]);
+    let unzip =
+        ("unzip".to_string(), vec!["-o".to_string(), "-q".to_string(), from.clone(), inner.to_string(), "-d".to_string(), dir.clone()]);
+    if cfg!(target_os = "windows") {
+        // Not the `tar` a bash shell may put first, which can be GNU's.
+        vec![tar("C:\\Windows\\System32\\tar.exe"), tar("tar"), tar("bsdtar"), unzip]
+    } else {
+        vec![unzip, tar("bsdtar"), tar("tar")]
+    }
 }
 
 #[cfg(unix)]

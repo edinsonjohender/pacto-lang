@@ -56,7 +56,16 @@ jobs:
           else
             echo "${{ matrix.sha256 }}  z3.zip" | shasum -a 256 -c -
           fi
-          tar -xf z3.zip
+          # Z3 ships zip, and GNU tar does not read zip -- only libarchive's does. unzip is on
+          # the Linux runners; Windows carries libarchive as System32\tar.exe, which the bash
+          # on PATH there is not.
+          if command -v unzip > /dev/null; then
+            unzip -q z3.zip
+          elif [ "${{ runner.os }}" = "Windows" ]; then
+            /c/Windows/System32/tar.exe -xf z3.zip
+          else
+            tar -xf z3.zip
+          fi
 
       # No --target: each runner already is the architecture of its row, and
       # rust-toolchain.toml lists only wasm, so naming a target would ask rustup
