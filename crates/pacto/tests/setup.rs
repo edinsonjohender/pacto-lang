@@ -49,7 +49,8 @@ fn run(args: &[&str], home: &Path, path: Option<&Path>) -> (String, bool) {
 #[cfg(unix)]
 fn a_download_of_the_right_size_and_the_wrong_bytes_is_refused() {
     let dir = scratch("tampered");
-    let stub = stub_curl(&dir, 39_458_108);
+    // The size this platform expects, so the refusal is the hash's and not the size's.
+    let stub = stub_curl(&dir, expected_bytes());
     let (text, ok) = run(&["setup"], &dir, Some(&stub));
     assert!(!ok, "a download that does not match its hash is not an install: {text}");
     assert!(text.contains("E0533"), "{text}");
@@ -114,6 +115,18 @@ fn the_version_flag_answers_instead_of_failing() {
     let output = Command::new(pacto()).arg("--version").output().expect("pacto runs");
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).starts_with("pacto "));
+}
+
+/// How many bytes `setup` expects here. Asking Pacto keeps the test honest on every platform:
+/// hard-coding one platform's size made this pass on macOS and fail on Linux, on the size rather
+/// than on the hash it meant to exercise.
+fn expected_bytes() -> usize {
+    let dir = scratch("sizeprobe");
+    let stub = stub_curl(&dir, 1);
+    let (text, _) = run(&["setup"], &dir, Some(&stub));
+    let after = text.split("not the ").nth(1).expect("the refusal names the size it wanted");
+    let digits: String = after.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().expect("that size is a number")
 }
 
 fn walk(dir: &Path) -> Vec<PathBuf> {
