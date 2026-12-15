@@ -26,6 +26,31 @@ op guarded(issued: u64 where value <= 4_000_000_000) -> (fresh: bool)
   uses: is_expired
   effects: time
   ensures: issued == 4_000_000_000 ==> fresh
+extern op roll() -> (number: u64 where value < 1000)
+  effects: random
+op twice(chance: u64 where value <= 1000) -> (hits: u8)
+  uses: roll
+  effects: random
+  observes: first = roll()
+  observes: second = roll()
+  ensures: first >= chance ==> hits == 0
+  ensures: first < chance && second >= chance ==> hits == 1
+  ensures: first < chance && second < chance ==> hits == 2
+op elapsed() -> (seconds: u64)
+  uses: now
+  effects: time
+  observes: start = now()
+  observes: end = now()
+  ensures: end >= start ==> seconds == end - start
+  ensures: end < start ==> seconds == 0
+op move_entry(from: u32, to: u32) -> (done: bool)
+  uses: read, write
+  effects: storage
+  non_atomic: several_writes \"a failure between the two writes is repaired by the nightly job\"
+  observes: found, amount = read(from)
+  observes: cleared = write(from, 0)
+  observes: stored = write(to, amount)
+  ensures: done == (found && cleared && stored)
 op bump(key: u32) -> (done: bool)
   uses: read, write
   effects: storage
@@ -109,4 +134,33 @@ fn the_prompt_and_the_contract_show_what_is_observed() {
     assert!(contract.contains(&"observes: saved = clock.write(key, amount + 1)".to_string()));
     let prompt = pacto_core::prompt::prompt(&pacto_core::prompt::Request { op, attempt: 1, feedback: &[], limits: &Limits::default() });
     assert!(prompt.contains("Call `clock.write` at most once on any path, with exactly these arguments: (key, amount + 1)."), "{prompt}");
+}
+
+#[test]
+fn the_second_observation_of_an_operation_is_its_second_call() {
+    assert_eq!(run("elapsed", "let start = now(host);\nlet end = now(host);\nend.saturating_sub(start)").errors, vec![]);
+    // The names follow the order of the calls, whatever the body calls its variables.
+    let swapped = run("elapsed", "let end = now(host);\nlet start = now(host);\nend.saturating_sub(start)");
+    assert!(swapped.errors.iter().all(|e| e.code == "E0520") && !swapped.errors.is_empty(), "{swapped:?}");
+    let thrice = run("elapsed", "let start = now(host);\nlet _middle = now(host);\nlet end = now(host);\nend.saturating_sub(start)");
+    assert!(found(&thrice).contains(&("E0580", "may call `clock.now` more than 2 times: the contract observes 2 calls")), "{thrice:?}");
+}
+
+#[test]
+fn a_second_call_that_is_made_only_on_some_paths_is_still_the_second() {
+    // The second roll happens only after a hit: where it is not made, nothing depends on it.
+    let lazy =
+        "let first = roll(host);\nif first >= chance {\n    return 0;\n}\nlet second = roll(host);\nif second < chance { 2 } else { 1 }";
+    assert_eq!(run("twice", lazy).errors, vec![]);
+    let wrong = "let first = roll(host);\nlet second = roll(host);\nif first < chance && second < chance { 2 } else { 0 }";
+    assert_eq!(run("twice", wrong).errors.iter().map(|e| e.code).collect::<Vec<_>>(), ["E0520"]);
+}
+
+#[test]
+fn each_call_has_the_arguments_of_the_observation_it_is() {
+    let good = "let (found, amount) = read(host, from);\nif !found {\n    return false;\n}\nlet cleared = write(host, from, 0);\nif !cleared {\n    return false;\n}\nwrite(host, to, amount)";
+    assert_eq!(run("move_entry", good).errors, vec![]);
+    // The two writes the other way round: each has the arguments of the other observation.
+    let swapped = "let (found, amount) = read(host, from);\nif !found {\n    return false;\n}\nlet stored = write(host, to, amount);\nif !stored {\n    return false;\n}\nwrite(host, from, 0)";
+    assert!(found(&run("move_entry", swapped)).contains(&("E0580", "calls `clock.write` with other arguments than the contract observes")));
 }

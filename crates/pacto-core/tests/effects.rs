@@ -145,10 +145,8 @@ fn an_observation_names_plain_public_results_of_a_host_it_uses() {
     let detail = |clauses: &str| errors(clauses).into_iter().map(|(_, detail)| detail).next().unwrap_or_default();
     assert_eq!(detail("  observes: at = clock()\n"), "`clock` is not listed under `uses`");
     assert_eq!(detail("  observes: x = pure(a)\n"), "`pure` has a body: only what the outside answers is observed");
-    assert_eq!(
-        detail("  observes: at = now()\n  observes: again = now()\n"),
-        "`now` is observed twice: one call to it can be named, not two"
-    );
+    // The same operation can be observed again: the second line names its second call.
+    assert_eq!(errors("  observes: at = now()\n  observes: again = now()\n  ensures: r == (again >= at)\n"), vec![]);
     assert_eq!(detail("  observes: at, more = now()\n"), "`now` takes 0 argument(s) and returns 1 result(s)");
     assert_eq!(
         detail("  observes: pin = peek(7)\n"),

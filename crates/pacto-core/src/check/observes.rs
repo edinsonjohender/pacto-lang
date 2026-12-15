@@ -20,9 +20,6 @@ impl Checker<'_> {
         if !host.external {
             return Some(format!("`{name}` has a body: only what the outside answers is observed"));
         }
-        if op.observes[..index].iter().any(|earlier| earlier.op.text == *name) {
-            return Some(format!("`{name}` is observed twice: one call to it can be named, not two"));
-        }
         if observe.names.len() != host.outputs.len() || observe.args.len() != host.inputs.len() {
             return Some(format!("`{name}` takes {} argument(s) and returns {} result(s)", host.inputs.len(), host.outputs.len()));
         }

@@ -230,10 +230,11 @@ op withdraw(account: u32, amount: u64 where value > 0 && value <= 1_000_000_000)
 - One name per result of the external operation, in order. The names can be used in `ensures`, `never` and `error ... when`, and in the arguments of a later `observes`. Not in `requires`: nothing was answered before the call.
 - The names carry the types and the `where` of the external operation's outputs, which are assumed. That is the trust placed in the shell, the same as for any `extern`.
 - The body may call the observed operation at most once on any path, with exactly the arguments written in the contract, and not inside a loop (`E0580`).
+- An operation can be observed more than once. The first `observes` of it names its first call on a path, the second its second, and so on; the body may make as many calls as the contract names, each with the arguments of its own line. `observes: start = now()` and `observes: end = now()` name two readings of the clock, in the order they are made.
 - Where the body makes the call, the name is its answer. On a path where it does not, the name stands for any value: a clause that depends on it there cannot be proved, and one that does not is unaffected. In `withdraw`, a path that returns before writing proves `done == (... && saved)` only because the rest of the conjunction is already false.
 - A caller of `is_expired` knows the same contract with `at` standing for some answer of `now`: only what the contract of `now` promises about it.
 - What is observed is public. A secret result cannot be named, and neither can an entity (`E0470`).
-- Each external operation can be observed once per contract, and only external operations can: two readings of the clock, or the answer of an operation with a body, cannot be named.
+- Only external operations can be observed: the answer of an operation with a body cannot be named.
 
 What none of this gives: a transaction. One write that fails is still a failed write, two operations called one after the other by the shell are two writes, and nothing is said about two callers at once.
 
