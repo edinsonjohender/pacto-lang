@@ -14,22 +14,22 @@ class Pacto < Formula
   on_macos do
     on_arm do
       url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.1/pacto-v0.2.1-aarch64-apple-darwin.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "470c46c0fbe2d11a920dffe1442e72978be31e0b816edb981862a614e15c5c62"
     end
     on_intel do
       url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.1/pacto-v0.2.1-x86_64-apple-darwin.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "fdab89b224b2ab6e1798c1973f187457589ac06a62c7f10e6f4a30d4cc072aed"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.1/pacto-v0.2.1-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "cd06d45a2a30459fda4edd1df2231c7d306c7644ad469deb3f8ac35f1896a1bf"
     end
     on_intel do
       url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.1/pacto-v0.2.1-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "ec55d84bf9a329a02c1df9e571cd6a74a445199f117603e0a3019db56ea6ad29"
     end
   end
 

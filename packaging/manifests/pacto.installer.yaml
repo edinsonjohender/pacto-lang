@@ -14,6 +14,6 @@ Dependencies:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.1/pacto-v0.2.1-x86_64-pc-windows-msvc.zip
-    InstallerSha256: '0000000000000000000000000000000000000000000000000000000000000000'
+    InstallerSha256: '7d20cd9aff8b70fda3056617715fc246b787ba424c33c73ba2bce02c7bd292e0'
 ManifestType: installer
 ManifestVersion: 1.6.0

@@ -18,6 +18,14 @@ Homebrew and winget both depend on their own Z3, which will usually be **newer**
 5.1.0. That is deliberate and safe: 5.5.0 was measured against this suite and proves the same
 bodies as 5.1.0, faster (phase 20 report). `pacto doctor` says which version is in use.
 
-These two manifests live here as the source of truth. They are submitted to repositories Pacto
-does not own — `homebrew-core` and `microsoft/winget-pkgs` — and each needs the release's real
-SHA-256, which only exists once the release is built. Neither has been submitted yet.
+These two manifests live here as the source of truth. They carry the real SHA-256 of each
+`v0.2.1` archive, taken from the `.sha256` files the release publishes and checked against the
+platform each URL names. The formula's Ruby parses and all five URLs answer 200.
+
+Neither has been submitted: they go to repositories Pacto does not own — `homebrew-core` and
+`microsoft/winget-pkgs` — and that is a pull request to make, not a file to commit here. Homebrew
+also refuses to load a formula from an untrusted tap, so installing it locally to test means
+either a published tap or turning that protection off; neither was done.
+
+On a new version, every hash here changes. Whoever bumps it takes them from the new release's
+`.sha256` files.
