@@ -22,7 +22,9 @@ jobs:
       matrix:
         include:
           - target: aarch64-apple-darwin
-            os: macos-15
+            # macos-latest: macos-15 arm64 is scarce enough that GitHub cancelled the job
+            # twice while it waited for a runner.
+            os: macos-26
             asset: z3-5.1.0-arm64-osx-13.3
             sha256: 81d29e934fd863079a74af35eecaeaef8047e0e12414d33ca322b358d68383db
           - target: x86_64-apple-darwin
@@ -131,7 +133,11 @@ jobs:
   publish:
     needs: bundle
     runs-on: ubuntu-24.04
-    if: startsWith(github.ref, 'refs/tags/')
+    # `always()` so that a row which never got a runner does not hold back the rows that built.
+    # GitHub cancels a job that waits too long for a scarce runner (macOS arm64 does this), and
+    # `needs` alone would then skip this and publish nothing. A row that actually failed its
+    # steps is a different matter, so publish only if nothing failed outright.
+    if: always() && startsWith(github.ref, 'refs/tags/') && needs.bundle.result != 'failure'
     permissions:
       contents: write
     steps:
