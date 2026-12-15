@@ -10,6 +10,11 @@ pub(super) fn binop(op: &syn::BinOp) -> Option<BinOp> {
         B::Mul(_) | B::MulAssign(_) => BinOp::Mul,
         B::Div(_) | B::DivAssign(_) => BinOp::Div,
         B::Rem(_) | B::RemAssign(_) => BinOp::Rem,
+        B::BitOr(_) | B::BitOrAssign(_) => BinOp::BitOr,
+        B::BitXor(_) | B::BitXorAssign(_) => BinOp::BitXor,
+        B::BitAnd(_) | B::BitAndAssign(_) => BinOp::BitAnd,
+        B::Shl(_) | B::ShlAssign(_) => BinOp::Shl,
+        B::Shr(_) | B::ShrAssign(_) => BinOp::Shr,
         B::And(_) => BinOp::And,
         B::Or(_) => BinOp::Or,
         B::Eq(_) => BinOp::Eq,
@@ -23,7 +28,7 @@ pub(super) fn binop(op: &syn::BinOp) -> Option<BinOp> {
 }
 
 pub(super) fn is_compound(op: &syn::BinOp) -> bool {
-    show(op).ends_with('=') && binop(op).is_some_and(|op| op.is_arithmetic())
+    show(op).ends_with('=') && binop(op).is_some_and(|op| op.is_arithmetic() || op.is_bitwise())
 }
 
 /// Gives a literal the type the context demands, or checks that the types agree.
@@ -32,7 +37,10 @@ pub(super) fn fit(value: &Value, wanted: Ty, text: &str) -> Res<Value> {
         (Ty::Literal(number), Ty::Int(int)) if number >= int.min() && number <= int.max() => {
             Ok(Value { smt: value.smt.clone(), ty: wanted })
         }
-        (Ty::Literal(number), Ty::Int(_)) => Err(outside(format!("literal `{number}` does not fit in {}", ty_name(wanted)))),
+        (Ty::Literal(number), Ty::Word(int)) if number >= 0 && number <= int.max() => {
+            Ok(Value { smt: smt::word(number, int.bits), ty: wanted })
+        }
+        (Ty::Literal(number), Ty::Int(_) | Ty::Word(_)) => Err(outside(format!("literal `{number}` does not fit in {}", ty_name(wanted)))),
         (found, wanted) if found == wanted => Ok(value.clone()),
         (found, wanted) => Err(outside(format!("`{text}` is {} where {} is expected", ty_name(found), ty_name(wanted)))),
     }
@@ -59,7 +67,7 @@ pub(super) fn smt_op(op: BinOp) -> &'static str {
     }
 }
 
-pub(super) fn literal(lit: &syn::Lit) -> Res<Value> {
+pub(super) fn literal(lit: &syn::Lit, words: bool) -> Res<Value> {
     match lit {
         syn::Lit::Bool(value) => Ok(Value { smt: value.value.to_string(), ty: Ty::Bool }),
         syn::Lit::Int(int) => {
@@ -68,7 +76,7 @@ pub(super) fn literal(lit: &syn::Lit) -> Res<Value> {
             if int.suffix().is_empty() {
                 Ok(untyped)
             } else {
-                fit(&untyped, parse_ty(int.suffix())?, &int.to_string())
+                fit(&untyped, parse_ty(int.suffix(), words)?, &int.to_string())
             }
         }
         other => Err(outside(format!("literal `{}`", show(other)))),
@@ -76,7 +84,7 @@ pub(super) fn literal(lit: &syn::Lit) -> Res<Value> {
 }
 
 /// A variable in scope, or a constant such as `u64::MAX`.
-pub(super) fn variable(path: &str, state: &State) -> Res<Value> {
+pub(super) fn variable(path: &str, state: &State, words: bool) -> Res<Value> {
     if let Some((_, value)) = state.env.iter().rev().find(|(name, _)| name == path) {
         return Ok(value.clone());
     }
@@ -86,6 +94,8 @@ pub(super) fn variable(path: &str, state: &State) -> Res<Value> {
         _ => None,
     });
     match limit {
+        Some((int, _)) if words && int.signed => Err(outside(format!("`{path}`: a wrapping operation works on unsigned words"))),
+        Some((int, number)) if words => Ok(Value { smt: smt::word(number, int.bits), ty: Ty::Word(int) }),
         Some((int, number)) => Ok(Value { smt: smt::int(number), ty: Ty::Int(int) }),
         None => Err(outside(format!("`{path}` is not a variable in scope"))),
     }
@@ -94,9 +104,8 @@ pub(super) fn variable(path: &str, state: &State) -> Res<Value> {
 impl<'a> Exec<'a> {
     pub(super) fn eval(&mut self, expr: &Expr, state: &mut State) -> Res<Value> {
         match expr {
-            Expr::Lit(lit) => literal(&lit.lit),
-            Expr::Path(path) => variable(&show(path).replace(' ', ""), state),
-            Expr::Field(field) => variable(&show(field).replace(' ', ""), state),
+            Expr::Lit(lit) => literal(&lit.lit, self.op.wrapping),
+            Expr::Path(_) | Expr::Field(_) => variable(&show(expr).replace(' ', ""), state, self.op.wrapping),
             Expr::Paren(inner) => self.eval(&inner.expr, state),
             Expr::Group(inner) => self.eval(&inner.expr, state),
             Expr::Unary(unary) => self.unary(unary, state),
@@ -121,6 +130,7 @@ impl<'a> Exec<'a> {
         let operand = self.eval(&unary.expr, state)?;
         match (&unary.op, operand.ty) {
             (syn::UnOp::Not(_), Ty::Bool) => Ok(Value { smt: smt::not(&operand.smt), ty: Ty::Bool }),
+            (syn::UnOp::Not(_), Ty::Word(_)) => Ok(Value { smt: format!("(bvnot {})", operand.smt), ty: operand.ty }),
             (syn::UnOp::Neg(_), Ty::Literal(number)) => Ok(Value { smt: smt::int(-number), ty: Ty::Literal(-number) }),
             (syn::UnOp::Neg(_), Ty::Int(int)) => {
                 let negated = format!("(- {})", operand.smt);
@@ -139,8 +149,13 @@ impl<'a> Exec<'a> {
             return self.short_circuit(op, lhs, &binary.right, state);
         }
         let rhs = self.eval(&binary.right, state)?;
+        if let (Ty::Word(int), BinOp::Shl | BinOp::Shr) = (lhs.ty, op) {
+            return self.shift(op, &lhs, &rhs, int, &text, state);
+        }
         let (lhs, rhs) = unify(&lhs, &rhs, &text)?;
         match lhs.ty {
+            Ty::Word(int) => Ok(self.over_words(op, &lhs.smt, &rhs.smt, int, &text, state)),
+            Ty::Int(_) if op.is_bitwise() => Err(outside(format!("`{text}`: the bit operators exist only in a wrapping operation"))),
             Ty::Int(int) if op.is_arithmetic() => Ok(self.arithmetic(op, &lhs.smt, &rhs.smt, int, &text, state)),
             Ty::Int(_) => Ok(Value { smt: format!("({} {} {})", smt_op(op), lhs.smt, rhs.smt), ty: Ty::Bool }),
             Ty::Bool if matches!(op, BinOp::Eq | BinOp::Ne) => {
@@ -181,9 +196,17 @@ impl<'a> Exec<'a> {
 
     pub(super) fn cast(&mut self, cast: &syn::ExprCast, state: &mut State) -> Res<Value> {
         let value = self.eval(&cast.expr, state)?;
-        let target = parse_ty(&show(&cast.ty))?;
+        let target = parse_ty(&show(&cast.ty), self.op.wrapping)?;
         match (value.ty, target) {
-            (Ty::Literal(_), Ty::Int(_)) => fit(&value, target, &show(cast)),
+            (Ty::Literal(_), Ty::Int(_) | Ty::Word(_)) => fit(&value, target, &show(cast)),
+            // Between words a conversion keeps the low bits or adds zeros: it cannot fail.
+            (Ty::Word(from), Ty::Word(to)) if to.bits < from.bits => {
+                Ok(Value { smt: format!("((_ extract {} 0) {})", to.bits - 1, value.smt), ty: target })
+            }
+            (Ty::Word(from), Ty::Word(to)) if to.bits > from.bits => {
+                Ok(Value { smt: format!("((_ zero_extend {}) {})", to.bits - from.bits, value.smt), ty: target })
+            }
+            (Ty::Word(_), Ty::Word(_)) => Ok(Value { smt: value.smt, ty: target }),
             (Ty::Int(from), Ty::Int(to)) => {
                 if from.min() < to.min() || from.max() > to.max() {
                     let detail = format!("`{}` may lose information", show(cast));
@@ -205,6 +228,9 @@ impl<'a> Exec<'a> {
         let receiver = self.eval(&call.receiver, state)?;
         let argument = self.eval(argument, state)?;
         let (receiver, argument) = unify(&receiver, &argument, &show(call))?;
+        if let Ty::Word(_) = receiver.ty {
+            return words::method(&name, &receiver, &argument).ok_or_else(unsupported);
+        }
         let Ty::Int(int) = receiver.ty else { return Err(unsupported()) };
         let (a, b) = (&receiver.smt, &argument.smt);
         let clamp = |e: String| {

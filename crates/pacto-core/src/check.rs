@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod entities;
 mod observes;
+mod wrapping;
 
 /// Everything an operation can touch outside its inputs and outputs.
 pub const EFFECTS: &[&str] = &["time", "random", "network", "files", "storage", "secrets", "log"];
@@ -51,6 +52,8 @@ struct Checker<'a> {
     world: &'a World<'a>,
     /// The errors operations may return, if the project has a catalog.
     catalog: Option<BTreeSet<&'a str>>,
+    /// Whether what is being checked belongs to a `wrapping op`: only there do the bit operators exist.
+    words: bool,
     errors: Vec<Diagnostic>,
 }
 
@@ -61,14 +64,17 @@ pub fn check(file: &File) -> Vec<Diagnostic> {
 
 /// Checks a file as part of a project: names may point to other modules.
 pub fn check_in(file: &File, world: &World) -> Vec<Diagnostic> {
-    let mut checker = Checker { file, world, catalog: world.catalog(), errors: Vec::new() };
+    let mut checker = Checker { file, world, catalog: world.catalog(), words: false, errors: Vec::new() };
     checker.declare_types(file);
     checker.declare_entities(file);
     checker.unique(file.ops.iter().map(|op| &op.name), "operation");
     checker.unique(file.errors.iter(), "error");
     for op in &file.ops {
+        checker.words = op.wrapping;
         checker.op(op);
         checker.uses(file, op);
+        checker.wrapping(file, op);
+        checker.words = false;
     }
     for def in &file.atomics {
         let inputs = checker.params(&def.inputs);
@@ -327,10 +333,14 @@ impl<'a> Checker<'a> {
             self.expect(rhs, Ty::Bool, scope);
             return Some(Ty::Bool);
         }
-        if op.is_arithmetic() || op.is_ordering() {
+        if op.is_bitwise() && !self.words {
+            let detail = format!("`{}` works on the bits of a machine word: it exists only in a `wrapping op`", op.symbol());
+            self.errors.push(Diagnostic::new("E0216", detail).at(lhs.span));
+        }
+        if op.is_arithmetic() || op.is_ordering() || op.is_bitwise() {
             self.expect(lhs, Ty::Int, scope);
             self.expect(rhs, Ty::Int, scope);
-            return Some(if op.is_arithmetic() { Ty::Int } else { Ty::Bool });
+            return Some(if op.is_ordering() { Ty::Bool } else { Ty::Int });
         }
         // `==` and `!=` accept any type, but the same one on both sides.
         let left = self.infer(lhs, scope);

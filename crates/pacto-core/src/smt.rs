@@ -1,8 +1,10 @@
 //! Translation to SMT-LIB: terms, the script for a batch of queries, and reading the answers back.
 
-use crate::ast::{BinOp, UnOp};
+use crate::ast::BinOp;
 use crate::diag::Diagnostic;
 use crate::ir::Term;
+
+mod words;
 
 /// Division and remainder truncating toward zero, as in Rust. SMT-LIB `div` does not for negatives.
 const PRELUDE: &str = "\
@@ -53,20 +55,30 @@ pub fn operator(op: BinOp) -> &'static str {
         BinOp::Mul => "*",
         BinOp::Div => "tdiv",
         BinOp::Rem => "trem",
+        BinOp::BitOr => "bvor",
+        BinOp::BitXor => "bvxor",
+        BinOp::BitAnd => "bvand",
+        BinOp::Shl => "bvshl",
+        BinOp::Shr => "bvlshr",
     }
 }
 
-/// A contract term as an SMT expression over mathematical integers.
+/// A contract term as an SMT expression: over mathematical integers, or over bit-vectors where it
+/// names machine words.
 pub fn term(term: &Term) -> String {
-    match term {
-        Term::Int(value) => value.to_string(),
-        Term::Bool(value) => value.to_string(),
-        Term::Var(text) => name(text),
-        Term::Un { op: UnOp::Not, arg } => not(&self::term(arg)),
-        Term::Un { op: UnOp::Neg, arg } => format!("(- {})", self::term(arg)),
-        Term::Bin { op, lhs, rhs } => {
-            format!("({} {} {})", operator(*op), self::term(lhs), self::term(rhs))
-        }
+    words::typed(term).0
+}
+
+/// A constant as a machine word of so many bits.
+pub fn word(value: i128, bits: u32) -> String {
+    words::literal(value, bits)
+}
+
+/// "`term` is not zero", whatever it is made of.
+pub fn nonzero(term: &Term) -> String {
+    match words::typed(term) {
+        (text, words::Kind::Word(bits)) => format!("(distinct {text} {})", words::literal(0, bits)),
+        (text, _) => format!("(distinct {text} 0)"),
     }
 }
 
@@ -74,6 +86,18 @@ pub fn term(term: &Term) -> String {
 pub enum Sort {
     Int,
     Bool,
+    /// A machine word of so many bits.
+    Bits(u32),
+}
+
+impl Sort {
+    fn declared(&self) -> String {
+        match self {
+            Sort::Int => "Int".to_string(),
+            Sort::Bool => "Bool".to_string(),
+            Sort::Bits(bits) => format!("(_ BitVec {bits})"),
+        }
+    }
 }
 
 /// "Under `assumptions`, does `goal` always hold?"
@@ -103,7 +127,7 @@ pub trait Prover {
 pub fn script(consts: &[(String, Sort)], base: &[String], queries: &[Query]) -> String {
     let mut script = PRELUDE.to_string();
     for (text, sort) in consts {
-        script.push_str(&format!("(declare-const {} {sort:?})\n", name(text)));
+        script.push_str(&format!("(declare-const {} {})\n", name(text), sort.declared()));
     }
     for fact in base {
         script.push_str(&format!("(assert {fact})\n"));
@@ -164,9 +188,19 @@ fn parse_sexp(chars: &mut std::iter::Peekable<std::str::Chars>) -> Option<Sexp> 
 
 fn render(value: &Sexp) -> String {
     match value {
-        Sexp::Atom(atom) => atom.clone(),
+        Sexp::Atom(atom) => number(atom),
         Sexp::List(items) => items.iter().map(render).collect::<Vec<_>>().join(""),
     }
+}
+
+/// A bit-vector as the solver prints it, `#x0c` or `#b1100`, as a number.
+fn number(atom: &str) -> String {
+    let parsed = match (atom.strip_prefix("#x"), atom.strip_prefix("#b")) {
+        (Some(hex), _) => u128::from_str_radix(hex, 16).ok(),
+        (_, Some(bits)) => u128::from_str_radix(bits, 2).ok(),
+        _ => None,
+    };
+    parsed.map_or_else(|| atom.to_string(), |value| value.to_string())
 }
 
 /// `((a 5) (b (- 3)))` → `["5", "-3"]`.

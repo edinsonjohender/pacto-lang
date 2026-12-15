@@ -30,6 +30,7 @@ invariant  := "invariant" ":" expr             // over the field names
 
 op         := "op" IDENT "(" params? ")" "->" "(" params ")" clause*
 extern_op  := "extern" op                      // a contract the shell implements
+wrapping_op := "wrapping" op                   // over machine words: see "Wrapping operations"
 params     := param ("," param)*
 param      := IDENT ":" "secret"? type_ref     // also the form of an entity's field
 
@@ -52,7 +53,11 @@ expr       := implies
 implies    := or ("==>" implies)?              // right-associative
 or         := and ("||" and)*
 and        := cmp ("&&" cmp)*
-cmp        := sum (("==" | "!=" | "<" | "<=" | ">" | ">=") sum)?
+cmp        := bitor (("==" | "!=" | "<" | "<=" | ">" | ">=") bitor)?
+bitor      := bitxor ("|" bitxor)*             // the five levels of bits exist only in a wrapping op,
+bitxor     := bitand ("^" bitand)*             // and bind as they do in Rust
+bitand     := shift ("&" shift)*
+shift      := sum (("<<" | ">>") sum)*
 sum        := prod (("+" | "-") prod)*
 prod       := unary (("*" | "/" | "%") unary)*
 unary      := ("!" | "-") unary | atom
@@ -72,6 +77,22 @@ atom       := INTEGER | DECIMAL | "true" | "false" | "value" | IDENT ("." IDENT)
 **Contract arithmetic.** Inside a contract, integers are mathematical integers: they do not overflow. `a + b == c` means exactly that. The implementation does use machine integers, and the verifier demands a proof that no operation overflows.
 
 **Division.** `/` and `%` truncate toward zero, as in Rust. A divisor that may be zero in a contract is error `E0502`.
+
+**Wrapping operations.** Everything above is about mathematical integers. A `wrapping op` is about machine words instead, for the code where overflow is the point: hashes, checksums, generators of numbers.
+
+```
+wrapping op next(state: u64 where value != 0) -> (after: u64 where value != 0, number: u64)
+  ensures: number == after * 2685821657736338717
+```
+
+- In its contract every integer is an unsigned word of the width of its type. `+ - *` wrap at that width; `/` and `%` are unsigned; `^ & | << >>` are the operators on bits. Where two widths meet, the narrower is extended with zeros and the result has the wider one; a shift keeps the width of what is shifted, and by that width or more it gives zero. A literal takes the width of what it meets, or a wider one if it does not fit: `r < 300` on a byte compares with 300, and is always true.
+- In its body, plain `+ - *` must still be proved free of overflow, as anywhere (`E0522`): where wrapping is meant the body says `wrapping_add`, `wrapping_sub`, `wrapping_mul`. A shift must be proved to be by less than the width. `as` to a narrower unsigned type keeps the low bits and needs no proof. No loops.
+- It is a function of its inputs and nothing else: no effects, no capabilities, no secrets, unsigned integers and booleans only, and it calls only wrapping operations (`E0217`).
+- What it asks of its inputs (`where`, `requires`, the condition of an `error`) is written with names, constants, comparisons and logic, nothing that computes (`E0217`). That is what lets an operation over integers call it: such conditions mean the same on both sides.
+- An operation over integers that lists one under `uses` knows of its promises only the clauses of that same plain kind. `ensures: pick < n` crosses; `ensures: number == after * 2685821657736338717` is proved, and stays inside. `pacto prompt` shows the caller exactly what crosses.
+- The bit operators anywhere else are `E0216`.
+
+The two kinds of operation are proved in different theories of the solver, bit-vectors and integers, and no proof mixes them.
 
 **Decimals.** `type Food = u64 scale 3` is a `u64` that counts thousandths. There is no decimal number underneath: `1.250` at scale 3 is the integer 1250, in the proof, in the prompt and in Rust. The scale is a rule on the text of a contract, checked before anything else (`E0215`):
 

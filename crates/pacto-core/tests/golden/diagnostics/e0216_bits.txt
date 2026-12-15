@@ -1,0 +1,16 @@
+error[E0216]: bits outside a wrapping operation
+  → `&` works on the bits of a machine word: it exists only in a `wrapping op`
+  at e0216_bits.pacto:5:17
+
+
+[
+  {
+    "code": "E0216",
+    "title": "bits outside a wrapping operation",
+    "detail": "`&` works on the bits of a machine word: it exists only in a `wrapping op`",
+    "span": {
+      "line": 5,
+      "col": 17
+    }
+  }
+]

@@ -41,6 +41,15 @@ const RULES: &str = "\
     while i < n { .. }
   Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.";
 
+/// The rules of a wrapping operation: machine words, where the others have mathematical integers.
+const WORD_RULES: &str = "\
+- Write only the function body. The signature is fixed.
+- This is a wrapping operation: the contract is over unsigned machine words. In it `+ - *` wrap at the width of their operands, a literal takes the width of what it meets, and `^ & | << >>` are the operators on bits, with the precedence they have in Rust.
+- In your code `+ - *` written plainly must still be provably free of overflow. Where the contract wraps, say so: `.wrapping_add() .wrapping_sub() .wrapping_mul()`.
+- Allowed: `let` (annotate the type when the initializer is a bare literal), `let mut` and assignment, `if`/`else`, `return`, `+ - * / %`, `^ & | << >>` and `!` on words, their assignment forms (`^=`, `<<=`, ...), comparisons, `&& || !`, `as` between unsigned integer types (to a narrower one it keeps the low bits; `u128` is available), `.min() .max()`, constants such as `u64::MAX`. A shift must be provably by less than the width of what it shifts.
+- Forbidden: `unsafe`, macros (`panic!`, `unreachable!`, ...), `unwrap`/`expect`, every loop, signed integers, calls to anything not listed under `Operations you may call`, and anything else not listed as allowed.
+- Several outputs are returned as a tuple in declared order.";
+
 const OUTPUT: &str = "\
 Answer with one JSON object and nothing else: {\"body\": \"<the Rust body>\"}
 If you believe the contract cannot be met, still give your best body and add \"spec_change\": \"<what you would change and why>\". Only a human can change the contract.";
@@ -138,7 +147,7 @@ pub fn prompt(request: &Request) -> String {
     };
     format!(
         "You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.\n\n\
-         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}{}{}\n## Rules\n{RULES}{errors_rule}\n\
+         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}{}{}\n## Rules\n{}{errors_rule}\n\
          - At most {} lines and cyclomatic complexity {}.\n\n## Output\n{OUTPUT}\n{}",
         op.name,
         rustgen::contract(op).join("\n"),
@@ -147,6 +156,7 @@ pub fn prompt(request: &Request) -> String {
         entities(op),
         boundaries(op),
         dependencies(op),
+        if op.wrapping { WORD_RULES } else { RULES },
         request.limits.max_lines,
         request.limits.max_complexity,
         feedback(request)

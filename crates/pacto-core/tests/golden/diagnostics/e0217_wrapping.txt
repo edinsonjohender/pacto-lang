@@ -1,0 +1,16 @@
+error[E0217]: invalid wrapping operation
+  → a condition on the inputs of a wrapping operation computes: a caller has to establish it without knowing how words wrap; say it with names, constants and comparisons
+  at e0217_wrapping.pacto:5:13
+
+
+[
+  {
+    "code": "E0217",
+    "title": "invalid wrapping operation",
+    "detail": "a condition on the inputs of a wrapping operation computes: a caller has to establish it without knowing how words wrap; say it with names, constants and comparisons",
+    "span": {
+      "line": 5,
+      "col": 13
+    }
+  }
+]

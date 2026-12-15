@@ -15,6 +15,10 @@ const LEVELS: &[&[BinOp]] = &[
     &[BinOp::Or],
     &[BinOp::And],
     &[BinOp::Eq, BinOp::Ne, BinOp::Le, BinOp::Ge, BinOp::Lt, BinOp::Gt],
+    &[BinOp::BitOr],
+    &[BinOp::BitXor],
+    &[BinOp::BitAnd],
+    &[BinOp::Shl, BinOp::Shr],
     &[BinOp::Add, BinOp::Sub],
     &[BinOp::Mul, BinOp::Div, BinOp::Rem],
 ];
@@ -125,11 +129,7 @@ impl Parser {
                 Tok::Kw("type") => file.types.push(self.type_def()?),
                 Tok::Kw("entity") => file.entities.push(self.entity()?),
                 Tok::Kw("op") => file.ops.push(self.op()?),
-                Tok::Kw("extern") => {
-                    self.bump();
-                    let op = self.op()?;
-                    file.ops.push(Op { external: true, ..op });
-                }
+                Tok::Kw("extern") => file.ops.push(self.marked(true)?),
                 Tok::Kw("error") => {
                     self.bump();
                     file.errors.push(self.ident("an error name")?);
@@ -138,10 +138,14 @@ impl Parser {
                     self.bump();
                     file.capabilities.push(self.ident("a capability name")?);
                 }
+                Tok::Ident(word) if word == "wrapping" => file.ops.push(self.marked(false)?),
                 Tok::Ident(word) if word == "store" => file.stores.push(self.store()?),
                 Tok::Ident(word) if word == "atomic" => file.atomics.push(self.atomic()?),
                 Tok::Eof => return Ok(file),
-                _ => return Err(self.unexpected("`type`, `entity`, `capability`, `store`, `op`, `extern op`, `atomic op` or `error`")),
+                _ => {
+                    return Err(self
+                        .unexpected("`type`, `entity`, `capability`, `store`, `op`, `extern op`, `wrapping op`, `atomic op` or `error`"))
+                }
             }
         }
     }
@@ -237,6 +241,7 @@ impl Parser {
         let mut op = Op {
             name,
             external: false,
+            wrapping: false,
             effects: Vec::new(),
             reveals: Vec::new(),
             needs: Vec::new(),

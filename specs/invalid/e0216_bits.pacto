@@ -1,0 +1,5 @@
+module masks
+
+// The operators on bits exist only in a wrapping operation.
+op low(a: u64) -> (r: u64)
+  ensures: r == a & 255

@@ -45,7 +45,7 @@ pub(super) fn field_of(fields: &Fields, var: &ir::Var, text: &str) -> Res<Value>
     let name = var.part.as_ref().map_or("", |part| part.field.as_str());
     let found = fields.iter().find(|(known, _)| known == name);
     let (_, value) = found.ok_or_else(|| outside(format!("`{text}` has no field `{name}`")))?;
-    fit(value, ty_of(var.ty), text)
+    fit(value, var_ty(var), text)
 }
 
 impl<'a> Exec<'a> {
@@ -61,7 +61,7 @@ impl<'a> Exec<'a> {
                 part.within.iter().find(|inner| is(&inner.entity)).and_then(|inner| part.field.strip_prefix(&format!("{}.", inner.at)));
             let Some(field) = inside.or_else(|| is(&part.entity).then_some(part.field.as_str())) else { continue };
             if !fields.iter().any(|(seen, _)| seen == field) {
-                fields.push((field.to_string(), ty_of(var.ty)));
+                fields.push((field.to_string(), var_ty(var)));
             }
         }
         (!fields.is_empty()).then_some(fields)
@@ -155,7 +155,7 @@ impl<'a> Exec<'a> {
             let text = show(expr);
             if slot.entity.is_none() {
                 let value = self.eval(expr, state)?;
-                values.push(fit(&value, ty_of(slot.vars[0].ty), &text)?.smt);
+                values.push(fit(&value, var_ty(slot.vars[0]), &text)?.smt);
                 continue;
             }
             let fields = self.any(expr, state)?;

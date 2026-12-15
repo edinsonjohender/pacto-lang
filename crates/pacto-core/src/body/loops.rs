@@ -52,7 +52,7 @@ pub(super) fn contract(term: &Term, state: &State) -> Res<(String, bool)> {
     Ok(match term {
         Term::Int(value) => (value.to_string(), false),
         Term::Bool(value) => (value.to_string(), true),
-        Term::Var(name) => {
+        Term::Var(name) | Term::Word { name, .. } => {
             let found = state.env.iter().rev().find(|(known, _)| known == name);
             let (_, value) = found.ok_or_else(|| outside(format!("`{name}` in a loop annotation is not a variable in scope")))?;
             (value.smt.clone(), value.ty == Ty::Bool)

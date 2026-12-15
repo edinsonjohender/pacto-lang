@@ -70,15 +70,19 @@ pub(crate) struct Obligation {
 }
 
 pub fn sort(var: &Var) -> Sort {
-    if var.ty == Base::Bool {
-        Sort::Bool
-    } else {
-        Sort::Int
+    match var.ty {
+        Base::Bool => Sort::Bool,
+        Base::Int(int) if var.word => Sort::Bits(int.bits),
+        Base::Int(_) => Sort::Int,
     }
 }
 
 pub(crate) fn range(var: &Var) -> Option<String> {
     let Base::Int(int) = var.ty else { return None };
+    if var.word {
+        // A word has exactly the values of its type.
+        return None;
+    }
     let name = smt::name(&var.name);
     Some(format!("(and (>= {name} {}) (<= {name} {}))", smt::int(int.min()), smt::int(int.max())))
 }
@@ -302,7 +306,7 @@ fn defined(term: &Term) -> Option<String> {
         (Some(guard), Some(right)) => Some(format!("(=> {guard} {right})")),
         (_, right) => right,
     };
-    let divisor = matches!(op, Div | Rem).then(|| format!("(distinct {} 0)", smt::term(rhs)));
+    let divisor = matches!(op, Div | Rem).then(|| smt::nonzero(rhs));
     let parts: Vec<String> = [left, right, divisor].into_iter().flatten().collect();
     (!parts.is_empty()).then(|| smt::and(&parts))
 }

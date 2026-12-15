@@ -16,6 +16,7 @@ mod calls;
 mod expr;
 mod loops;
 mod records;
+mod words;
 
 use calls::bind_pattern;
 use expr::{fit, is_compound, unify};
@@ -26,6 +27,8 @@ type Res<T> = Result<T, Diagnostic>;
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Ty {
     Int(IntType),
+    /// A machine word, in a wrapping operation: a bit-vector of the width of its type.
+    Word(IntType),
     Bool,
     /// Integer literal whose type is not fixed yet.
     Literal(i128),
@@ -73,17 +76,30 @@ fn ty_of(base: Base) -> Ty {
     }
 }
 
+/// The type of a variable of a signature: a word if its operation is proved over words.
+fn var_ty(var: &ir::Var) -> Ty {
+    match var.ty {
+        Base::Int(int) if var.word => Ty::Word(int),
+        base => ty_of(base),
+    }
+}
+
 fn ty_name(ty: Ty) -> String {
     match ty {
-        Ty::Int(int) => Base::Int(int).name(),
+        Ty::Int(int) | Ty::Word(int) => Base::Int(int).name(),
         Ty::Bool => "bool".to_string(),
         Ty::Literal(_) => "integer literal".to_string(),
     }
 }
 
-fn parse_ty(text: &str) -> Res<Ty> {
+/// A type written in the body. In a wrapping operation (`words`) every integer is a word, and none is signed.
+fn parse_ty(text: &str, words: bool) -> Res<Ty> {
     let wide = IntType::WIDE.into_iter().find(|int| Base::Int(*int).name() == text).map(Ty::Int);
-    wide.or_else(|| Base::parse(text).map(ty_of)).ok_or_else(|| outside(format!("type `{text}` is not supported")))
+    match wide.or_else(|| Base::parse(text).map(ty_of)).ok_or_else(|| outside(format!("type `{text}` is not supported")))? {
+        Ty::Int(int) if words && int.signed => Err(outside(format!("`{text}`: a wrapping operation works on unsigned words"))),
+        Ty::Int(int) if words => Ok(Ty::Word(int)),
+        other => Ok(other),
+    }
 }
 
 fn in_range(expr: &str, int: IntType) -> String {
@@ -104,7 +120,7 @@ pub fn parse(source: &str) -> Res<syn::Block> {
 
 /// Translates a body into what the verifier needs to prove it against `op`.
 pub fn translate(op: &Operation, block: &syn::Block) -> Res<Body> {
-    let env = op.inputs.iter().map(|var| (var.name.clone(), Value { smt: smt::name(&var.name), ty: ty_of(var.ty) }));
+    let env = op.inputs.iter().map(|var| (var.name.clone(), Value { smt: smt::name(&var.name), ty: var_ty(var) }));
     let mut state = State { env: env.collect(), alive: Vec::new() };
     let mut exec = Exec { op, body: Body::default(), calls: 0, loops: 0 };
     exec.block(block, &mut state, true)?;
@@ -152,6 +168,7 @@ impl<'a> Exec<'a> {
             let last = index + 1 == block.stmts.len();
             match stmt {
                 Stmt::Local(local) => self.local(local, state)?,
+                Stmt::Expr(Expr::While(_), _) if self.op.wrapping => return Err(outside("a loop in a wrapping operation")),
                 Stmt::Expr(Expr::While(looped), _) => self.looping(looped, state)?,
                 Stmt::Expr(expr, None) if last && tail => self.tail(expr, state)?,
                 Stmt::Expr(Expr::If(branch), None) => value = self.branch(branch, state)?,
@@ -205,7 +222,7 @@ impl<'a> Exec<'a> {
             }
         };
         let value = match (annotation, value.ty) {
-            (Some(wanted), _) => fit(&value, parse_ty(&wanted)?, &name)?,
+            (Some(wanted), _) => fit(&value, parse_ty(&wanted, self.op.wrapping)?, &name)?,
             (None, Ty::Literal(_)) => return Err(outside(format!("`let {name}` needs a type annotation"))),
             (None, _) => value,
         };

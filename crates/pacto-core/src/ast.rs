@@ -187,6 +187,8 @@ pub struct Op {
     pub name: Name,
     /// Implemented by hand outside the generated code; only its contract is known.
     pub external: bool,
+    /// Arithmetic over machine words: `+ - *` wrap, and the bit operators exist.
+    pub wrapping: bool,
     /// What the operation touches outside its own inputs and outputs.
     pub effects: Vec<Name>,
     /// `storage(read)`, `storage(write)`: the effect and what was written between the parentheses.
@@ -264,6 +266,16 @@ pub enum BinOp {
     Div,
     #[serde(rename = "%")]
     Rem,
+    #[serde(rename = "|")]
+    BitOr,
+    #[serde(rename = "^")]
+    BitXor,
+    #[serde(rename = "&")]
+    BitAnd,
+    #[serde(rename = "<<")]
+    Shl,
+    #[serde(rename = ">>")]
+    Shr,
 }
 
 impl BinOp {
@@ -283,7 +295,17 @@ impl BinOp {
             BinOp::Mul => "*",
             BinOp::Div => "/",
             BinOp::Rem => "%",
+            BinOp::BitOr => "|",
+            BinOp::BitXor => "^",
+            BinOp::BitAnd => "&",
+            BinOp::Shl => "<<",
+            BinOp::Shr => ">>",
         }
+    }
+
+    /// The operators over the bits of a word. They exist only in a `wrapping op`.
+    pub fn is_bitwise(&self) -> bool {
+        matches!(self, BinOp::BitOr | BinOp::BitXor | BinOp::BitAnd | BinOp::Shl | BinOp::Shr)
     }
 
     pub fn is_arithmetic(&self) -> bool {

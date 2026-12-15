@@ -1,0 +1,25 @@
+module rng
+
+// A generator of numbers from a seed (xorshift64*). Here overflow is the point, so these are
+// wrapping operations: over machine words, with `+ - *` that wrap and operators on bits.
+
+// From a seed to a first state. The state is never zero: from zero the generator would not move.
+wrapping op seed(from: u64) -> (state: u64 where value != 0)
+  ensures: state == (from * 11400714819323198485 | 1)
+
+// One step: the next state, and the number it gives. A state that is not zero stays so.
+// The state is shifted and mixed with itself three times: right 12, left 25, right 27.
+wrapping op next(state: u64 where value != 0) -> (after: u64 where value != 0, number: u64)
+  ensures: after == (state ^ state >> 12 ^ (state ^ state >> 12) << 25) ^ (state ^ state >> 12 ^ (state ^ state >> 12) << 25) >> 27
+  ensures: number == after * 2685821657736338717
+
+// A number below `n`, from the high half of `number`: no division.
+wrapping op below(number: u64, n: u32 where value > 0) -> (pick: u32)
+  ensures: pick < n
+  ensures: pick == (number >> 32) * n >> 32
+
+// Arithmetic as everywhere else. It knows of the two above what means the same over integers:
+// that the state is not zero and that the pick is below `sides`.
+op roll(state: u64 where value != 0, sides: u32 where value >= 2 && value <= 20) -> (after: u64 where value != 0, face: u32)
+  uses: next, below
+  ensures: face >= 1 && face <= sides

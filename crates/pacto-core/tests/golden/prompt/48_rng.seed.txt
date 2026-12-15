@@ -1,0 +1,21 @@
+You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.
+
+## Contract of `seed`
+where: state != 0
+ensures: state == from * 11400714819323198485 | 1
+
+## Rust signature
+pub fn seed(from: u64) -> u64
+
+## Rules
+- Write only the function body. The signature is fixed.
+- This is a wrapping operation: the contract is over unsigned machine words. In it `+ - *` wrap at the width of their operands, a literal takes the width of what it meets, and `^ & | << >>` are the operators on bits, with the precedence they have in Rust.
+- In your code `+ - *` written plainly must still be provably free of overflow. Where the contract wraps, say so: `.wrapping_add() .wrapping_sub() .wrapping_mul()`.
+- Allowed: `let` (annotate the type when the initializer is a bare literal), `let mut` and assignment, `if`/`else`, `return`, `+ - * / %`, `^ & | << >>` and `!` on words, their assignment forms (`^=`, `<<=`, ...), comparisons, `&& || !`, `as` between unsigned integer types (to a narrower one it keeps the low bits; `u128` is available), `.min() .max()`, constants such as `u64::MAX`. A shift must be provably by less than the width of what it shifts.
+- Forbidden: `unsafe`, macros (`panic!`, `unreachable!`, ...), `unwrap`/`expect`, every loop, signed integers, calls to anything not listed under `Operations you may call`, and anything else not listed as allowed.
+- Several outputs are returned as a tuple in declared order.
+- At most 40 lines and cyclomatic complexity 10.
+
+## Output
+Answer with one JSON object and nothing else: {"body": "<the Rust body>"}
+If you believe the contract cannot be met, still give your best body and add "spec_change": "<what you would change and why>". Only a human can change the contract.

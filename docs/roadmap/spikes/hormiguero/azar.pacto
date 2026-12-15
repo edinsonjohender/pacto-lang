@@ -1,0 +1,23 @@
+module azar
+
+// The simulation's only source of chance (`Azar`, xorshift64*), as contracts. Same seed, same
+// numbers: these are functions of their inputs, and now that is proved instead of trusted.
+
+// `Azar::nuevo`: the state is never zero.
+wrapping op nuevo(semilla: u64) -> (estado: u64 where value != 0)
+  ensures: estado == (semilla * 11400714819323198485 | 1)
+
+// `Azar::siguiente`: the state moves, and a number comes out.
+wrapping op siguiente(estado: u64 where value != 0) -> (despues: u64 where value != 0, numero: u64)
+  ensures: despues == (estado ^ estado >> 12 ^ (estado ^ estado >> 12) << 25) ^ (estado ^ estado >> 12 ^ (estado ^ estado >> 12) << 25) >> 27
+  ensures: numero == despues * 2685821657736338717
+
+// `Azar::unidad` without the floating point: the top 24 bits, a number of 16 777 216ths below one.
+wrapping op unidad(numero: u64) -> (partes: u32 where value < 16_777_216)
+  ensures: partes == numero >> 40
+
+// Something that happens with a chance given in 16 777 216ths: an ordinary operation over integers.
+op tirada(estado: u64 where value != 0, probabilidad: u32 where value <= 16_777_216) -> (despues: u64 where value != 0, ocurre: bool)
+  uses: siguiente, unidad
+  ensures: probabilidad == 0 ==> !ocurre
+  ensures: probabilidad == 16_777_216 ==> ocurre

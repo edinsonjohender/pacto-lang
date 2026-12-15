@@ -21,6 +21,8 @@ fn left_out(op: &Operation, body: &str) -> Option<&'static str> {
         Some("reaches the outside: a harness would need a model of the host")
     } else if op.inputs.iter().chain(&op.outputs).any(|var| var.part.is_some()) {
         Some("takes or returns an entity")
+    } else if op.wrapping {
+        Some("is a wrapping operation: the harness evaluates contracts over integers, and its contract is over words")
     } else if looped(body) {
         Some("has a loop: Kani needs a bound that the contract does not give")
     } else {

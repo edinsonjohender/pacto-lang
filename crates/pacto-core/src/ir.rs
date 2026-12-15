@@ -9,7 +9,9 @@ use crate::world::World;
 use serde::Serialize;
 
 mod entities;
+mod terms;
 mod units;
+mod words;
 
 use entities::{entity, entity_vars};
 pub use entities::{members, Member};
@@ -103,6 +105,9 @@ pub struct Operation {
     pub uses: Vec<Operation>,
     #[serde(skip_serializing_if = "is_false")]
     pub external: bool,
+    /// Proved over machine words: its integer variables are words and its arithmetic wraps.
+    #[serde(skip_serializing_if = "is_false")]
+    pub wrapping: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<String>,
     /// May write to storage, itself or through what it uses.
@@ -144,6 +149,9 @@ pub struct Var {
     /// Must not influence anything public.
     #[serde(skip_serializing_if = "is_false")]
     pub secret: bool,
+    /// A machine word, in the proof of a wrapping operation: a bit-vector, not an integer.
+    #[serde(skip_serializing_if = "is_false")]
+    pub word: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -170,8 +178,20 @@ pub enum Term {
     Int(u64),
     Bool(bool),
     Var(String),
-    Un { op: UnOp, arg: Box<Term> },
-    Bin { op: BinOp, lhs: Box<Term>, rhs: Box<Term> },
+    /// A variable that is a machine word of so many bits.
+    Word {
+        name: String,
+        bits: u32,
+    },
+    Un {
+        op: UnOp,
+        arg: Box<Term>,
+    },
+    Bin {
+        op: BinOp,
+        lhs: Box<Term>,
+        rhs: Box<Term>,
+    },
 }
 
 impl Operation {
@@ -199,71 +219,6 @@ impl Operation {
         let refinements = self.inputs.iter().chain(&self.outputs).flat_map(|var| &var.refinements);
         let errors = self.errors.iter().map(|case| &case.when);
         refinements.chain(&self.requires).chain(&self.ensures).chain(&self.never).chain(errors)
-    }
-}
-
-impl Term {
-    /// The same term with every variable renamed.
-    pub fn rename(&self, to: &dyn Fn(&str) -> String) -> Term {
-        match self {
-            Term::Var(name) => Term::Var(to(name)),
-            Term::Un { op, arg } => Term::Un { op: *op, arg: Box::new(arg.rename(to)) },
-            Term::Bin { op, lhs, rhs } => Term::bin(*op, lhs.rename(to), rhs.rename(to)),
-            constant => constant.clone(),
-        }
-    }
-
-    pub fn bin(op: BinOp, lhs: Term, rhs: Term) -> Term {
-        Term::Bin { op, lhs: Box::new(lhs), rhs: Box::new(rhs) }
-    }
-
-    /// Precedence level: the higher, the tighter.
-    fn level(&self) -> u8 {
-        match self {
-            Term::Bin { op, .. } => match op {
-                BinOp::Implies => 0,
-                BinOp::Or => 1,
-                BinOp::And => 2,
-                BinOp::Add | BinOp::Sub => 4,
-                BinOp::Mul | BinOp::Div | BinOp::Rem => 5,
-                _ => 3,
-            },
-            Term::Un { .. } => 6,
-            _ => 7,
-        }
-    }
-
-    fn text_at(&self, min_level: u8) -> String {
-        let text = self.text();
-        if self.level() < min_level {
-            format!("({text})")
-        } else {
-            text
-        }
-    }
-
-    /// Canonical text form, with minimal parentheses.
-    pub fn text(&self) -> String {
-        match self {
-            Term::Int(value) => value.to_string(),
-            Term::Bool(true) => "true".to_string(),
-            Term::Bool(false) => "false".to_string(),
-            Term::Var(name) => name.clone(),
-            Term::Un { op, arg } => {
-                let symbol = if *op == UnOp::Not { "!" } else { "-" };
-                format!("{symbol}{}", arg.text_at(6))
-            }
-            Term::Bin { op, lhs, rhs } => {
-                let level = self.level();
-                // `==>` is right-associative; comparisons do not associate; the rest associate left.
-                let (left, right) = match level {
-                    0 => (1, 0),
-                    3 => (4, 4),
-                    _ => (level, level + 1),
-                };
-                format!("{} {} {}", lhs.text_at(left), op.symbol(), rhs.text_at(right))
-            }
-        }
     }
 }
 
@@ -308,7 +263,7 @@ fn scalar(world: &World, file: &ast::File, parent: &str, param: &ast::Param, nam
     };
     let conditions = alias.and_then(|def| def.refinement.as_ref()).into_iter().chain(&param.ty.refinement);
     let refinements = conditions.enumerate().map(|(i, expr)| clause(format!("{id}.where.{i}"), expr, name)).collect();
-    Var { id, name: name.to_string(), ty, refinements, part: None, secret: param.secret }
+    Var { id, name: name.to_string(), ty, refinements, part: None, secret: param.secret, word: false }
 }
 
 /// The variables a parameter stands for: itself, or the fields of its entity.
@@ -326,7 +281,9 @@ fn vars(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Vec
 /// The checker guarantees every used operation exists and that there are no cycles.
 fn used(world: &World, file: &ast::File, op: &ast::Op) -> Vec<Operation> {
     let found = op.uses.iter().filter_map(|name| world.op(file, &name.text));
-    found.map(|(home, other)| operation(world, home, other)).collect()
+    // An operation over integers knows of a wrapping one only what means the same on both sides.
+    let seen = |callee: Operation| if callee.wrapping && !op.wrapping { words::exported(callee) } else { callee };
+    found.map(|(home, other)| seen(operation(world, home, other))).collect()
 }
 
 fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
@@ -339,12 +296,13 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
             ErrorCase { when: clause(error_id.clone(), &case.when, ""), id: error_id, name: case.name.text.clone() }
         })
         .collect();
-    Operation {
+    let lowered = Operation {
         name: op.name.text.clone(),
         inputs: op.inputs.iter().flat_map(|p| vars(world, file, &id, p)).collect(),
         outputs: op.outputs.iter().flat_map(|p| vars(world, file, &id, p)).collect(),
         uses: used(world, file, op),
         external: op.external,
+        wrapping: false,
         effects: op.effects.iter().map(|effect| effect.text.clone()).collect(),
         writes: world.writes(file, op),
         non_atomic: units::excuses(op),
@@ -358,6 +316,11 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
         never: clauses(&format!("{id}.never"), &op.never),
         errors,
         id,
+    };
+    if op.wrapping {
+        words::lifted(lowered)
+    } else {
+        lowered
     }
 }
 

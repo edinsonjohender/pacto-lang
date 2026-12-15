@@ -6,6 +6,13 @@
 use super::*;
 
 impl Parser {
+    /// `extern op` or `wrapping op`: an operation with a word before it that says what kind it is.
+    pub(super) fn marked(&mut self, external: bool) -> Res<Op> {
+        self.bump();
+        let op = self.op()?;
+        Ok(Op { external, wrapping: !external, ..op })
+    }
+
     fn word(&self, text: &str) -> bool {
         matches!(self.peek(), Tok::Ident(word) if word == text)
     }

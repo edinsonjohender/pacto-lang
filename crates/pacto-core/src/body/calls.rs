@@ -126,7 +126,7 @@ impl<'a> Exec<'a> {
             for var in &seen.vars {
                 let symbol = format!("{}#{}.{}", op.name, self.calls, var.name);
                 symbols.push(smt::name(&symbol));
-                if let Ty::Int(int) = ty_of(var.ty) {
+                if let Ty::Int(int) = var_ty(var) {
                     self.body.facts.push(in_range(&smt::name(&symbol), int));
                 }
                 self.body.fresh.push((symbol, verify::sort(var)));
@@ -150,7 +150,7 @@ impl<'a> Exec<'a> {
             let mut fields = Fields::new();
             for var in slot.vars {
                 let symbol = format!("{}#{}.{}", op.name, self.calls, var.name);
-                let value = Value { smt: smt::name(&symbol), ty: ty_of(var.ty) };
+                let value = Value { smt: smt::name(&symbol), ty: var_ty(var) };
                 if let Ty::Int(int) = value.ty {
                     self.body.facts.push(in_range(&value.smt, int));
                 }

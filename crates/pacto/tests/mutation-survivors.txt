@@ -33,7 +33,7 @@
 #   ledger.close has no `ensures` on what it returns for an empty ledger.
 #
 # None is a body that breaks its contract.
-361 mutants: 282 refuted by the solver, 53 rejected before it, 26 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1, "E0574": 1}
+384 mutants: 298 refuted by the solver, 60 rejected before it, 26 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1, "E0574": 1}
 payments.abs_amount line 1: `<` to `<=`
 payments.abs_amount line 1: 0 to 1
 payments.withdraw line 1: `>` to `>=`

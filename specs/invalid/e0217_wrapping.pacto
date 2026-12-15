@@ -1,0 +1,6 @@
+module masks
+
+// What a wrapping operation asks of its inputs is said without arithmetic.
+wrapping op low(a: u64, b: u64) -> (r: u64)
+  requires: a + b > 3
+  ensures: r == (a & b)

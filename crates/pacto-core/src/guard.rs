@@ -124,7 +124,7 @@ fn is_bool(term: &Term, var: Lookup) -> bool {
     match term {
         Term::Bool(_) => true,
         Term::Int(_) => false,
-        Term::Var(name) => var(name).1,
+        Term::Var(name) | Term::Word { name, .. } => var(name).1,
         Term::Un { op, .. } => *op == UnOp::Not,
         Term::Bin { op, .. } => !op.is_arithmetic(),
     }
@@ -148,6 +148,9 @@ fn function(op: BinOp, booleans: bool) -> &'static str {
         BinOp::Mul => "mul",
         BinOp::Div => "div",
         BinOp::Rem => "rem",
+        BinOp::BitOr | BinOp::BitXor | BinOp::BitAnd | BinOp::Shl | BinOp::Shr => {
+            unreachable!("what a wrapping operation asks of its inputs does not compute, and nothing else is guarded")
+        }
     }
 }
 
@@ -156,7 +159,7 @@ pub fn expr(term: &Term, var: Lookup) -> String {
     match term {
         Term::Int(value) => format!("guard::int({value})"),
         Term::Bool(value) => format!("Some({value})"),
-        Term::Var(name) => match var(name) {
+        Term::Var(name) | Term::Word { name, .. } => match var(name) {
             (read, true) => format!("Some({read})"),
             (read, false) => format!("guard::int({read} as i128)"),
         },

@@ -1,0 +1,731 @@
+{
+  "id": "rng",
+  "ops": [
+    {
+      "id": "rng.seed",
+      "name": "seed",
+      "inputs": [
+        {
+          "id": "rng.seed.from",
+          "name": "from",
+          "type": "u64",
+          "refinements": [],
+          "word": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rng.seed.state",
+          "name": "state",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rng.seed.state.where.0",
+              "text": "state != 0",
+              "term": {
+                "bin": {
+                  "op": "!=",
+                  "lhs": {
+                    "word": {
+                      "name": "state",
+                      "bits": 64
+                    }
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ],
+          "word": true
+        }
+      ],
+      "uses": [],
+      "wrapping": true,
+      "requires": [],
+      "ensures": [
+        {
+          "id": "rng.seed.ensures.0",
+          "text": "state == from * 11400714819323198485 | 1",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "word": {
+                  "name": "state",
+                  "bits": 64
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "|",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "word": {
+                          "name": "from",
+                          "bits": 64
+                        }
+                      },
+                      "rhs": {
+                        "int": 11400714819323198485
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "rng.next",
+      "name": "next",
+      "inputs": [
+        {
+          "id": "rng.next.state",
+          "name": "state",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rng.next.state.where.0",
+              "text": "state != 0",
+              "term": {
+                "bin": {
+                  "op": "!=",
+                  "lhs": {
+                    "word": {
+                      "name": "state",
+                      "bits": 64
+                    }
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ],
+          "word": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rng.next.after",
+          "name": "after",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rng.next.after.where.0",
+              "text": "after != 0",
+              "term": {
+                "bin": {
+                  "op": "!=",
+                  "lhs": {
+                    "word": {
+                      "name": "after",
+                      "bits": 64
+                    }
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ],
+          "word": true
+        },
+        {
+          "id": "rng.next.number",
+          "name": "number",
+          "type": "u64",
+          "refinements": [],
+          "word": true
+        }
+      ],
+      "uses": [],
+      "wrapping": true,
+      "requires": [],
+      "ensures": [
+        {
+          "id": "rng.next.ensures.0",
+          "text": "after == state ^ state >> 12 ^ (state ^ state >> 12) << 25 ^ (state ^ state >> 12 ^ (state ^ state >> 12) << 25) >> 27",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "word": {
+                  "name": "after",
+                  "bits": 64
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "^",
+                  "lhs": {
+                    "bin": {
+                      "op": "^",
+                      "lhs": {
+                        "bin": {
+                          "op": "^",
+                          "lhs": {
+                            "word": {
+                              "name": "state",
+                              "bits": 64
+                            }
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": ">>",
+                              "lhs": {
+                                "word": {
+                                  "name": "state",
+                                  "bits": 64
+                                }
+                              },
+                              "rhs": {
+                                "int": 12
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "bin": {
+                          "op": "<<",
+                          "lhs": {
+                            "bin": {
+                              "op": "^",
+                              "lhs": {
+                                "word": {
+                                  "name": "state",
+                                  "bits": 64
+                                }
+                              },
+                              "rhs": {
+                                "bin": {
+                                  "op": ">>",
+                                  "lhs": {
+                                    "word": {
+                                      "name": "state",
+                                      "bits": 64
+                                    }
+                                  },
+                                  "rhs": {
+                                    "int": 12
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "int": 25
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": ">>",
+                      "lhs": {
+                        "bin": {
+                          "op": "^",
+                          "lhs": {
+                            "bin": {
+                              "op": "^",
+                              "lhs": {
+                                "word": {
+                                  "name": "state",
+                                  "bits": 64
+                                }
+                              },
+                              "rhs": {
+                                "bin": {
+                                  "op": ">>",
+                                  "lhs": {
+                                    "word": {
+                                      "name": "state",
+                                      "bits": 64
+                                    }
+                                  },
+                                  "rhs": {
+                                    "int": 12
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "bin": {
+                              "op": "<<",
+                              "lhs": {
+                                "bin": {
+                                  "op": "^",
+                                  "lhs": {
+                                    "word": {
+                                      "name": "state",
+                                      "bits": 64
+                                    }
+                                  },
+                                  "rhs": {
+                                    "bin": {
+                                      "op": ">>",
+                                      "lhs": {
+                                        "word": {
+                                          "name": "state",
+                                          "bits": 64
+                                        }
+                                      },
+                                      "rhs": {
+                                        "int": 12
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "rhs": {
+                                "int": 25
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "int": 27
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "rng.next.ensures.1",
+          "text": "number == after * 2685821657736338717",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "word": {
+                  "name": "number",
+                  "bits": 64
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "*",
+                  "lhs": {
+                    "word": {
+                      "name": "after",
+                      "bits": 64
+                    }
+                  },
+                  "rhs": {
+                    "int": 2685821657736338717
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "rng.below",
+      "name": "below",
+      "inputs": [
+        {
+          "id": "rng.below.number",
+          "name": "number",
+          "type": "u64",
+          "refinements": [],
+          "word": true
+        },
+        {
+          "id": "rng.below.n",
+          "name": "n",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "rng.below.n.where.0",
+              "text": "n > 0",
+              "term": {
+                "bin": {
+                  "op": ">",
+                  "lhs": {
+                    "word": {
+                      "name": "n",
+                      "bits": 32
+                    }
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ],
+          "word": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rng.below.pick",
+          "name": "pick",
+          "type": "u32",
+          "refinements": [],
+          "word": true
+        }
+      ],
+      "uses": [],
+      "wrapping": true,
+      "requires": [],
+      "ensures": [
+        {
+          "id": "rng.below.ensures.0",
+          "text": "pick < n",
+          "term": {
+            "bin": {
+              "op": "<",
+              "lhs": {
+                "word": {
+                  "name": "pick",
+                  "bits": 32
+                }
+              },
+              "rhs": {
+                "word": {
+                  "name": "n",
+                  "bits": 32
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "rng.below.ensures.1",
+          "text": "pick == (number >> 32) * n >> 32",
+          "term": {
+            "bin": {
+              "op": "==",
+              "lhs": {
+                "word": {
+                  "name": "pick",
+                  "bits": 32
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": ">>",
+                  "lhs": {
+                    "bin": {
+                      "op": "*",
+                      "lhs": {
+                        "bin": {
+                          "op": ">>",
+                          "lhs": {
+                            "word": {
+                              "name": "number",
+                              "bits": 64
+                            }
+                          },
+                          "rhs": {
+                            "int": 32
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "word": {
+                          "name": "n",
+                          "bits": 32
+                        }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "int": 32
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    },
+    {
+      "id": "rng.roll",
+      "name": "roll",
+      "inputs": [
+        {
+          "id": "rng.roll.state",
+          "name": "state",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rng.roll.state.where.0",
+              "text": "state != 0",
+              "term": {
+                "bin": {
+                  "op": "!=",
+                  "lhs": {
+                    "var": "state"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "rng.roll.sides",
+          "name": "sides",
+          "type": "u32",
+          "refinements": [
+            {
+              "id": "rng.roll.sides.where.0",
+              "text": "sides >= 2 && sides <= 20",
+              "term": {
+                "bin": {
+                  "op": "&&",
+                  "lhs": {
+                    "bin": {
+                      "op": ">=",
+                      "lhs": {
+                        "var": "sides"
+                      },
+                      "rhs": {
+                        "int": 2
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "bin": {
+                      "op": "<=",
+                      "lhs": {
+                        "var": "sides"
+                      },
+                      "rhs": {
+                        "int": 20
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rng.roll.after",
+          "name": "after",
+          "type": "u64",
+          "refinements": [
+            {
+              "id": "rng.roll.after.where.0",
+              "text": "after != 0",
+              "term": {
+                "bin": {
+                  "op": "!=",
+                  "lhs": {
+                    "var": "after"
+                  },
+                  "rhs": {
+                    "int": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "rng.roll.face",
+          "name": "face",
+          "type": "u32",
+          "refinements": []
+        }
+      ],
+      "uses": [
+        {
+          "id": "rng.next",
+          "name": "next",
+          "inputs": [
+            {
+              "id": "rng.next.state",
+              "name": "state",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "rng.next.state.where.0",
+                  "text": "state != 0",
+                  "term": {
+                    "bin": {
+                      "op": "!=",
+                      "lhs": {
+                        "var": "state"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "rng.next.after",
+              "name": "after",
+              "type": "u64",
+              "refinements": [
+                {
+                  "id": "rng.next.after.where.0",
+                  "text": "after != 0",
+                  "term": {
+                    "bin": {
+                      "op": "!=",
+                      "lhs": {
+                        "var": "after"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "rng.next.number",
+              "name": "number",
+              "type": "u64",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [],
+          "never": [],
+          "errors": []
+        },
+        {
+          "id": "rng.below",
+          "name": "below",
+          "inputs": [
+            {
+              "id": "rng.below.number",
+              "name": "number",
+              "type": "u64",
+              "refinements": []
+            },
+            {
+              "id": "rng.below.n",
+              "name": "n",
+              "type": "u32",
+              "refinements": [
+                {
+                  "id": "rng.below.n.where.0",
+                  "text": "n > 0",
+                  "term": {
+                    "bin": {
+                      "op": ">",
+                      "lhs": {
+                        "var": "n"
+                      },
+                      "rhs": {
+                        "int": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "id": "rng.below.pick",
+              "name": "pick",
+              "type": "u32",
+              "refinements": []
+            }
+          ],
+          "uses": [],
+          "requires": [],
+          "ensures": [
+            {
+              "id": "rng.below.ensures.0",
+              "text": "pick < n",
+              "term": {
+                "bin": {
+                  "op": "<",
+                  "lhs": {
+                    "var": "pick"
+                  },
+                  "rhs": {
+                    "var": "n"
+                  }
+                }
+              }
+            }
+          ],
+          "never": [],
+          "errors": []
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "id": "rng.roll.ensures.0",
+          "text": "face >= 1 && face <= sides",
+          "term": {
+            "bin": {
+              "op": "&&",
+              "lhs": {
+                "bin": {
+                  "op": ">=",
+                  "lhs": {
+                    "var": "face"
+                  },
+                  "rhs": {
+                    "int": 1
+                  }
+                }
+              },
+              "rhs": {
+                "bin": {
+                  "op": "<=",
+                  "lhs": {
+                    "var": "face"
+                  },
+                  "rhs": {
+                    "var": "sides"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "never": [],
+      "errors": []
+    }
+  ]
+}
