@@ -3,14 +3,14 @@ resolver = "2"
 members = ["crates/pacto-core", "crates/pacto"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.92"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/edinsonjohender/pacto-lang"
 
 [workspace.dependencies]
-pacto-core = { path = "crates/pacto-core", version = "0.1.0" }
+pacto-core = { path = "crates/pacto-core", version = "0.2.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 syn = { version = "2", features = ["full", "visit"] }

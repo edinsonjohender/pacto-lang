@@ -7,28 +7,28 @@ class Pacto < Formula
   desc "Specification language for code written by AI: you write the contract, a model writes the implementation, a verifier decides"
   homepage "https://github.com/edinsonjohender/pacto-lang"
   license any_of: ["MIT", "Apache-2.0"]
-  version "0.1.0"
+  version "0.2.0"
 
   depends_on "z3"
 
   on_macos do
     on_arm do
-      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.1.0/pacto-v0.1.0-aarch64-apple-darwin.tar.gz"
+      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.0/pacto-v0.2.0-aarch64-apple-darwin.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
     on_intel do
-      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.1.0/pacto-v0.1.0-x86_64-apple-darwin.tar.gz"
+      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.0/pacto-v0.2.0-x86_64-apple-darwin.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.1.0/pacto-v0.1.0-aarch64-unknown-linux-gnu.tar.gz"
+      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.0/pacto-v0.2.0-aarch64-unknown-linux-gnu.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
     on_intel do
-      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.1.0/pacto-v0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+      url "https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.0/pacto-v0.2.0-x86_64-unknown-linux-gnu.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
   end

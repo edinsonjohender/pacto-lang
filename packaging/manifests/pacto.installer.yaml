@@ -1,11 +1,11 @@
 # winget installer manifest. Submitted to microsoft/winget-pkgs once a release exists.
 # InstallerSha256 is the release archive's, filled in by whoever submits it.
 PackageIdentifier: EdinsonJohender.Pacto
-PackageVersion: 0.1.0
+PackageVersion: 0.2.0
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
-  - RelativeFilePath: pacto-v0.1.0-x86_64-pc-windows-msvc\pacto.exe
+  - RelativeFilePath: pacto-v0.2.0-x86_64-pc-windows-msvc\pacto.exe
     PortableCommandAlias: pacto
 Dependencies:
   PackageDependencies:
@@ -13,7 +13,7 @@ Dependencies:
     - PackageIdentifier: Microsoft.Z3
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/edinsonjohender/pacto-lang/releases/download/v0.1.0/pacto-v0.1.0-x86_64-pc-windows-msvc.zip
+    InstallerUrl: https://github.com/edinsonjohender/pacto-lang/releases/download/v0.2.0/pacto-v0.2.0-x86_64-pc-windows-msvc.zip
     InstallerSha256: '0000000000000000000000000000000000000000000000000000000000000000'
 ManifestType: installer
 ManifestVersion: 1.6.0
