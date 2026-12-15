@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 readme = "../../README.md"
+keywords = ["verification", "smt", "specification", "formal-methods", "codegen"]
+categories = ["development-tools", "compilers", "mathematics"]
+exclude = ["tests/"]
 
 [lints]
 workspace = true

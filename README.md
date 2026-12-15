@@ -45,7 +45,10 @@ No library is produced unless every operation passes.
 
 ## Quick start
 
-You need [Rust](https://rustup.rs) and [Z3](https://github.com/Z3Prover/z3/releases) on your `PATH`.
+You need [Rust](https://rustup.rs) and [Z3 5.1.0](https://github.com/Z3Prover/z3/releases/tag/z3-5.1.0)
+on your `PATH`, or at the path `PACTO_Z3` names. The proofs and the recorded counterexamples were
+produced with that version: another one can answer differently near the time limits, and package
+managers often carry a newer one.
 
 ```sh
 git clone https://github.com/edinsonjohender/pacto-lang
