@@ -1,4 +1,4 @@
-if withdrawn_today >= daily_limit || amount > daily_limit - withdrawn_today {
+if withdrawn_today > daily_limit || amount >= daily_limit - withdrawn_today {
     return Err(WithdrawError::LimitExceeded);
 }
 if balance < amount {

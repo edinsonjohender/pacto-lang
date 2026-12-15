@@ -20,3 +20,16 @@ fn every_hard_specification_has_an_accepted_body() {
     assert_eq!(summary["mean_attempts"], 1.0);
     let _ = std::fs::remove_dir_all(state);
 }
+
+/// The bodies Kani is expected to refute are bodies Pacto refutes too: a control that both pass would compare nothing.
+#[test]
+fn every_control_body_is_rejected() {
+    let dir = root().join("bench/kani-control");
+    for (spec, op) in [("c01_debit", "debit"), ("c02_withdraw", "withdraw"), ("c03_half", "round_half_up")] {
+        let module = pacto::compile(&std::fs::read_to_string(dir.join(format!("specs/{spec}.pacto"))).unwrap()).unwrap();
+        let body = std::fs::read_to_string(dir.join(format!("fixtures/{spec}/{op}/1.rs"))).unwrap();
+        let operation = module.ops.iter().find(|found| found.name == op).unwrap();
+        let report = pacto::judge::judge(operation, &body, &pacto::z3::Solver::locate().unwrap(), &pacto::limits::Limits::default());
+        assert!(!report.accepted(), "{spec} is accepted");
+    }
+}
