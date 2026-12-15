@@ -1,0 +1,35 @@
+name: Kani
+
+# A second reading of every accepted body, by a tool that shares no code with Pacto's verifier.
+on:
+  push:
+    branches: [roadmap]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  kani:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the harnesses
+        run: cargo run --example kani_harness -- specs/valid fixtures "$RUNNER_TEMP/kani"
+      - name: Install Kani
+        run: |
+          cargo install --locked kani-verifier
+          cargo kani setup
+          cd "$RUNNER_TEMP/kani" && cargo kani --version
+      - name: Check every harness
+        run: bash scripts/kani.sh "$RUNNER_TEMP/kani" 120
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kani-results
+          path: |
+            ${{ runner.temp }}/kani/results.tsv
+            ${{ runner.temp }}/kani/skipped.tsv
+            ${{ runner.temp }}/kani/harnesses.txt
