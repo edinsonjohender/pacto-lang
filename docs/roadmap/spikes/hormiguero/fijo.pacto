@@ -1,0 +1,28 @@
+module fijo
+
+// The fixed-point helpers of the simulation (crates/sim/src/fijo.rs) after its move to fixed
+// point: quantities and time at 10^-12, parts at 10^-6. A contract is over mathematical integers,
+// so `a * b / c` is exact in it at any size; the body is what must fit, and it has 128 bits.
+
+type Cantidad = u64 scale 12
+type Parte = u64 scale 6
+
+// `a * b / c`, rounded to the nearest, and the largest value if it does not fit. `por` there.
+// `b` is at most 2^63-1: a body's `u128` is proved up to 2^127-1, one bit short of two full
+// 64-bit factors. Every `b` the simulation passes is a scale (10^6, 10^12) or a part.
+op por(a: u64, b: u64 where value <= 9223372036854775807, c: u64 where value > 0) -> (r: u64)
+  ensures: (a * b + c / 2) / c <= 18446744073709551615 ==> r == (a * b + c / 2) / c
+  ensures: (a * b + c / 2) / c > 18446744073709551615 ==> r == 18446744073709551615
+
+// A part of a quantity: 10^-12 times 10^-6, brought back to 10^-12.
+op parte_de(total: Cantidad, parte: Parte where value <= 1.000000) -> (r: Cantidad)
+  ensures: r == truncate(total * parte, 12)
+  ensures: r <= total
+
+// What `cuantas` use in `dias` at `tasa` each a day; `cantidad` there. Three factors: millionths
+// times 10^-12 days, rounded to the nearest 10^-12. Written over the raw integers, because the
+// rounding is to the nearest and `truncate` rounds toward zero. The product of three 64-bit
+// values does not fit in 128 bits: the contract bounds two of them (a thousand a day, a million days).
+op cantidad(cuantas: u32, tasa: u64 where value <= 1000000000, dias: u64 where value <= 1000000000000000000) -> (r: u64)
+  ensures: (cuantas * tasa * dias + 500000) / 1000000 <= 18446744073709551615 ==> r == (cuantas * tasa * dias + 500000) / 1000000
+  ensures: (cuantas * tasa * dias + 500000) / 1000000 > 18446744073709551615 ==> r == 18446744073709551615

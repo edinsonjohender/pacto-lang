@@ -107,6 +107,34 @@ For the record: before noticing, I had run `cargo test -p sim` in the copy (60 p
 
 **[opinion]** For a person, a decimal type is a convenience at the point of writing code. Here the code is written by a model that is handed integers, so the type does nothing for the writer; its whole value is on the other side, for the person reading and writing contracts, who can no longer subtract millionths from thousandths without the tool saying so.
 
+## Addendum: multiply, then divide, at 10^-12
+
+Asked after this phase closed: the simulation's fixed point is now at 10^-12 for quantities and time and 10^-6 for parts, and its helpers (`razon`, `por`, `cantidad` in `fijo.rs`) multiply in 128 bits before dividing. Does a 64-bit language need a new operation for that?
+
+**[verified] No new operation is needed.** A contract is over mathematical integers, so `a * b / c` is exact in it at any size; only the body has to fit, and a body has `u128`. `docs/roadmap/spikes/hormiguero/fijo.pacto`:
+
+```
+accepted: fijo.por (9 obligations proved in 18 ms)          a * b / c, to the nearest, the largest value if it does not fit
+accepted: fijo.parte_de (5 obligations proved in 15 ms)     a quantity at 10^-12 times a part at 10^-6, with `truncate`
+accepted: fijo.cantidad (9 obligations proved in 15 ms)     three factors, to the nearest
+```
+
+Wrong bodies are refuted with values: `a * b / c` in 64 bits (`may overflow u64`, a = b = 2^64-1), and a 128-bit product cast to `u64` without the check (`may lose information`, a = 12297829382473034412, b = 3, c = 2).
+
+**[verified] One bit is missing.** A body's `u128` is proved up to 2^127-1, not 2^128-1 (a decision of the MVP: values are held as `i128`). The product of two unbounded `u64` needs the 128th bit, so `por(a: u64, b: u64, c)` as the simulation declares it is refused: `(a as u128) * (b as u128)` may overflow u128, with a = b = 2^64-1, which in Rust does not overflow. With `b <= 2^63-1` it is proved. The three options, with what each costs:
+
+| Option | Cost in the solver | Cost elsewhere |
+| --- | --- | --- |
+| Bound one factor in the contract (`b <= 2^63-1`, or the scaled types' own ceilings) | none measured: 18 ms | every caller proves the bound; the simulation's `b` is a scale or a part, so it holds |
+| Model `u128` to 2^128-1 | none expected: the bound is a constant in a comparison | values and literals are `i128` through the executor and the SMT printer; they would have to become wider. Not done |
+| Split the product by hand in 64-bit halves | not measured; the hard benchmark's `mul_div` is this kind of body | the body is long and the generator has to get carries right |
+
+**[opinion]** The first is enough for this simulation and is what the spike does. The second is the right fix and is a contained change. Smaller scales are not needed.
+
+Three factors (`cantidad`: how many, a rate, a time) do not fit in 128 bits unbounded; the simulation saturates there. In the contract two of them are bounded (a thousand a day, a million days) and the product fits. Rounding to the nearest is written out, `(x + 500000) / 1000000`, over the raw integers: `truncate` rounds toward zero, the limit already listed above.
+
+All products here have at least one factor that the contract bounds or are compared, not searched: the solver was never asked to invert a product of two unknowns. **[not verified]** Where it is, as in some bodies of the hard benchmark, I expect it to cost more; I did not measure that again here.
+
 ## State
 
 - Commit: local on `roadmap`, not pushed.
