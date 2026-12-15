@@ -38,6 +38,8 @@ const SYMBOLS: &[&str] =
 pub enum Tok {
     Ident(String),
     Int(u64),
+    /// `1.250`: the digits without the point, and how many came after it.
+    Dec(u64, u32),
     /// Text between double quotes, on one line.
     Str(String),
     Kw(&'static str),
@@ -150,8 +152,16 @@ impl Lexer {
     fn number(&mut self) -> Result<Tok, Diagnostic> {
         let span = self.span();
         let text = self.take_while(|c| c.is_ascii_digit() || c == '_');
-        let digits: String = text.chars().filter(|c| *c != '_').collect();
-        digits.parse::<u64>().map(Tok::Int).map_err(|_| Diagnostic::new("E0104", format!("`{text}` exceeds 2^64-1")).at(span))
+        let mut digits: String = text.chars().filter(|c| *c != '_').collect();
+        let too_large = |_| Diagnostic::new("E0104", format!("`{text}` exceeds 2^64-1")).at(span);
+        // A point is part of the number only with a digit right after it: `x.y` and `0 .. n` are not decimals.
+        if self.peek() != Some('.') || !self.chars.get(self.pos + 1).is_some_and(char::is_ascii_digit) {
+            return digits.parse::<u64>().map(Tok::Int).map_err(too_large);
+        }
+        self.bump();
+        let decimals = self.take_while(|c| c.is_ascii_digit());
+        digits.push_str(&decimals);
+        digits.parse::<u64>().map(|units| Tok::Dec(units, decimals.len() as u32)).map_err(too_large)
     }
 
     fn symbol(&mut self) -> Result<Tok, Diagnostic> {

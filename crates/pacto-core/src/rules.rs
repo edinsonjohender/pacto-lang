@@ -12,7 +12,8 @@ fn mentions(expr: &Expr, names: &[&str]) -> bool {
         ExprKind::Var(name) => names.contains(&name.as_str()),
         ExprKind::Unary(_, arg) => mentions(arg, names),
         ExprKind::Binary(_, lhs, rhs) => mentions(lhs, names) || mentions(rhs, names),
-        ExprKind::Int(_) | ExprKind::Bool(_) | ExprKind::Value => false,
+        ExprKind::Truncate(arg, _) => mentions(arg, names),
+        ExprKind::Int(_) | ExprKind::Bool(_) | ExprKind::Value | ExprKind::Decimal { .. } => false,
     }
 }
 

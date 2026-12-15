@@ -26,6 +26,7 @@ pub mod prompt;
 pub mod quota;
 pub mod rules;
 pub mod rustgen;
+pub mod scale;
 pub mod smt;
 pub mod store_rules;
 pub mod surface;
@@ -35,7 +36,11 @@ pub mod world;
 
 /// Text → checked IR, or every error found.
 pub fn compile(src: &str) -> Result<ir::Module, Vec<diag::Diagnostic>> {
-    let file = parser::parse(src).map_err(|error| vec![error])?;
+    let mut file = parser::parse(src).map_err(|error| vec![error])?;
+    let wrong = scale::resolve_alone(&mut file);
+    if !wrong.is_empty() {
+        return Err(wrong);
+    }
     let errors = check::check(&file);
     if errors.is_empty() {
         Ok(ir::lower(&file))

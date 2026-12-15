@@ -259,6 +259,7 @@ fn term(expr: &ast::Expr, subject: &str) -> Term {
         ExprKind::Var(name) => Term::Var(name.clone()),
         ExprKind::Unary(op, arg) => Term::Un { op: *op, arg: Box::new(term(arg, subject)) },
         ExprKind::Binary(op, lhs, rhs) => Term::bin(*op, term(lhs, subject), term(rhs, subject)),
+        ExprKind::Decimal { .. } | ExprKind::Truncate(..) => unreachable!("`scale::resolve` leaves integers only"),
     }
 }
 

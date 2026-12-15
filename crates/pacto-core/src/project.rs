@@ -88,6 +88,22 @@ fn parse_all(sources: &[Source]) -> Result<Parsed<'_>, Vec<Diagnostic>> {
         }
     }
     if errors.is_empty() {
+        scaled(files)
+    } else {
+        Err(errors)
+    }
+}
+
+/// Checks the scales of every file against the types of all of them, and leaves integers only.
+fn scaled(mut files: Parsed<'_>) -> Result<Parsed<'_>, Vec<Diagnostic>> {
+    let all: Vec<&ast::File> = files.iter().map(|(_, file)| file).collect();
+    let scales = crate::scale::Scales::declared(&all);
+    let hosts = crate::scale::answers(&all, &scales);
+    let mut errors = Vec::new();
+    for (source, file) in &mut files {
+        errors.extend(crate::scale::resolve(file, &scales, &hosts).into_iter().map(|error| error.in_file(&source.path)));
+    }
+    if errors.is_empty() {
         Ok(files)
     } else {
         Err(errors)

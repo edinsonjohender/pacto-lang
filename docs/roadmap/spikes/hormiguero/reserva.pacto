@@ -1,0 +1,22 @@
+module reserva
+
+// The colony's stored food, in thousand-millionths of a unit: the scale `Cantidad` has in the simulation.
+type Cantidad = u64 scale 9 where value <= 18_000_000_000.000000000
+
+// What the shop charges and gives back: whole units.
+type Precio = u64 where value <= 1_000_000_000
+
+// Pays `coste` from the reserve. If there is not enough, nothing is charged.
+op gastar(comida: Cantidad, coste: Precio) -> (queda: Cantidad)
+  ensures: queda == comida - truncate(coste, 9)
+  error: NoAlcanza when comida < truncate(coste, 9)
+
+// Gives food back, for example when a purchase is undone. The reserve never passes its ceiling.
+op devolver(comida: Cantidad, cantidad: Precio) -> (queda: Cantidad)
+  ensures: comida + truncate(cantidad, 9) <= 18_000_000_000.000000000 ==> queda == comida + truncate(cantidad, 9)
+  ensures: comida + truncate(cantidad, 9) > 18_000_000_000.000000000 ==> queda == 18_000_000_000.000000000
+
+// What the player sees: whole units, rounded down.
+op reserva(comida: Cantidad) -> (unidades: u64)
+  ensures: unidades == truncate(comida, 0)
+  ensures: truncate(unidades, 9) <= comida

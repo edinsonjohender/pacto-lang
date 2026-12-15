@@ -338,6 +338,10 @@ impl<'a> Checker<'a> {
                 Some(ty)
             }
             ExprKind::Binary(op, lhs, rhs) => self.binary(*op, lhs, rhs, scope),
+            ExprKind::Decimal { .. } | ExprKind::Truncate(..) => {
+                self.errors.push(Diagnostic::new("E0215", "a decimal reached the checker before its scale was resolved").at(expr.span));
+                None
+            }
         }
     }
 

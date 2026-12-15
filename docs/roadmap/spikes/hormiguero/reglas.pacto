@@ -1,0 +1,14 @@
+module reglas
+
+// Ages and terms, in million-millionths of a day: the scale `Dias` has in the simulation.
+type Dias = u64 scale 12 where value <= 1_000_000.000000000000
+
+// An hour of the day, in thousandths.
+type Hora = u32 scale 3 where value <= 24.000
+
+// What cannot be checked one rule at a time: that they fit together.
+op revisar(edad_forrajera: Dias, vida: Dias, amanece: Hora, anochece: Hora) -> (luz: Hora)
+  ensures: luz == anochece - amanece
+  never: luz == 0
+  error: NadieSale when edad_forrajera >= vida
+  error: SinDia when amanece >= anochece

@@ -21,10 +21,7 @@ fn specs(dir: &str) -> Vec<(String, String)> {
 }
 
 fn diagnose(src: &str) -> Vec<Diagnostic> {
-    match pacto_core::parser::parse(src) {
-        Ok(file) => pacto_core::check::check(&file),
-        Err(error) => vec![error],
-    }
+    pacto_core::compile(src).err().unwrap_or_default()
 }
 
 #[test]

@@ -18,7 +18,7 @@ file       := "module" IDENT item*
 item       := type | entity | capability | store | op | extern_op | atomic_op | error_decl
 name       := IDENT ("." IDENT)?               // `Amount`, or `money.Amount` from another module
 
-type       := "type" IDENT "=" BASE ("where" expr)?
+type       := "type" IDENT "=" BASE ("scale" INTEGER)? ("where" expr)?   // `scale 3`: a unit in thousandths
 type_ref   := (BASE | name) ("where" expr)?
 error_decl := "error" IDENT                    // an entry of the project's error catalog
 
@@ -56,7 +56,8 @@ cmp        := sum (("==" | "!=" | "<" | "<=" | ">" | ">=") sum)?
 sum        := prod (("+" | "-") prod)*
 prod       := unary (("*" | "/" | "%") unary)*
 unary      := ("!" | "-") unary | atom
-atom       := INTEGER | "true" | "false" | "value" | IDENT ("." IDENT)? | "(" expr ")"
+atom       := INTEGER | DECIMAL | "true" | "false" | "value" | IDENT ("." IDENT)? | "(" expr ")"
+            | "truncate" "(" expr "," INTEGER ")"     // DECIMAL: digits "." digits
                                                // `account.balance`: a field of a parameter that is an entity
 ```
 
@@ -71,6 +72,16 @@ atom       := INTEGER | "true" | "false" | "value" | IDENT ("." IDENT)? | "(" ex
 **Contract arithmetic.** Inside a contract, integers are mathematical integers: they do not overflow. `a + b == c` means exactly that. The implementation does use machine integers, and the verifier demands a proof that no operation overflows.
 
 **Division.** `/` and `%` truncate toward zero, as in Rust. A divisor that may be zero in a contract is error `E0502`.
+
+**Decimals.** `type Food = u64 scale 3` is a `u64` that counts thousandths. There is no decimal number underneath: `1.250` at scale 3 is the integer 1250, in the proof, in the prompt and in Rust. The scale is a rule on the text of a contract, checked before anything else (`E0215`):
+
+- A literal with a point has as many decimals as it shows: `1.250` has scale 3, `1.25` scale 2. A whole number has scale 0. Zero fits every scale.
+- `+`, `-`, `%` and comparisons need the same scale on both sides.
+- `*` gives the sum of the scales and `/` their difference, which cannot be negative.
+- `truncate(x, N)` brings `x` to scale N, toward zero: a division by a power of ten when N is smaller, a product when it is larger. It is the only way to change a scale, so every rounding is written down.
+- At most 18 decimals. A point is part of a number only between two digits; `account.balance` is still a field.
+
+What the generator and the verifier see is the contract after this: `taken == truncate(food * rate, 3)` reaches them as `taken == food * rate / 1000`.
 
 **Refined types.** `type Amount = u64 where value > 0` is `u64` plus a condition. On an input, the condition is an assumption for the implementation and an obligation for the caller. On an output, it is an obligation for the implementation.
 

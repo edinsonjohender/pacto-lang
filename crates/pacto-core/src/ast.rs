@@ -84,6 +84,8 @@ pub struct TypeRef {
 pub struct TypeDef {
     pub name: Name,
     pub base: Base,
+    /// How many decimals a unit of this type is divided into: 3 counts thousandths. 0 for a whole number.
+    pub scale: u32,
     pub refinement: Option<Expr>,
 }
 
@@ -312,4 +314,11 @@ pub enum ExprKind {
     Var(String),
     Unary(UnOp, Box<Expr>),
     Binary(BinOp, Box<Expr>, Box<Expr>),
+    /// `1.250`: 1250 units at scale 3. Gone after `scale::resolve`.
+    Decimal {
+        units: u64,
+        scale: u32,
+    },
+    /// `truncate(x, 3)`: `x` brought to scale 3, toward zero. Gone after `scale::resolve`.
+    Truncate(Box<Expr>, u32),
 }

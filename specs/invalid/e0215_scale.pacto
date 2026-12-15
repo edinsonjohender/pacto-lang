@@ -1,0 +1,8 @@
+module reserve
+
+type Food = u64 scale 3
+type Share = u32 scale 3
+
+// A product of two scaled values has six decimals: it cannot be taken from a value with three.
+op tax(food: Food, rate: Share) -> (kept: Food)
+  ensures: kept == food - food * rate

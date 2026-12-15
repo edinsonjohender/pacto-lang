@@ -5,6 +5,7 @@ use crate::diag::{Diagnostic, Span};
 use crate::lexer::{lex, Tok, Token};
 
 mod clauses;
+mod decimals;
 mod units;
 
 type Res<T> = Result<T, Diagnostic>;
@@ -63,6 +64,7 @@ impl Parser {
         let found = match self.peek() {
             Tok::Ident(name) => format!("`{name}`"),
             Tok::Int(value) => format!("`{value}`"),
+            Tok::Dec(units, scale) => format!("a decimal with {scale} digits ({units})"),
             Tok::Str(text) => format!("\"{text}\""),
             Tok::Kw(text) | Tok::Sym(text) => format!("`{text}`"),
             Tok::Eof => "end of file".to_string(),
@@ -171,7 +173,8 @@ impl Parser {
             let detail = format!("`{}` is not a base type", base_name.text);
             return Err(Diagnostic::new("E0206", detail).at(base_name.span));
         };
-        Ok(TypeDef { name, base, refinement: self.refinement()? })
+        let scale = self.scale()?;
+        Ok(TypeDef { name, base, scale, refinement: self.refinement()? })
     }
 
     /// `entity Name`, its fields, then its invariants.
@@ -329,6 +332,8 @@ impl Parser {
         let span = self.span();
         let kind = match self.peek().clone() {
             Tok::Int(value) => ExprKind::Int(value),
+            Tok::Dec(units, scale) => ExprKind::Decimal { units, scale },
+            Tok::Ident(word) if word == "truncate" && self.tokens[self.pos + 1].tok == Tok::Sym("(") => return self.truncate(),
             Tok::Kw("true") => ExprKind::Bool(true),
             Tok::Kw("false") => ExprKind::Bool(false),
             Tok::Kw("value") => ExprKind::Value,

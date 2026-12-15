@@ -1,0 +1,16 @@
+error[E0215]: scales differ
+  → `food` has scale 3 and `food * rate` has scale 6: bring one to the other with `truncate`
+  at e0215_scale.pacto:8:20
+
+
+[
+  {
+    "code": "E0215",
+    "title": "scales differ",
+    "detail": "`food` has scale 3 and `food * rate` has scale 6: bring one to the other with `truncate`",
+    "span": {
+      "line": 8,
+      "col": 20
+    }
+  }
+]
