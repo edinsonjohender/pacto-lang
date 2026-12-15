@@ -14,6 +14,7 @@ use syn::{Expr, Stmt};
 
 mod calls;
 mod expr;
+mod lists;
 mod loops;
 mod records;
 mod words;
@@ -94,7 +95,9 @@ fn ty_name(ty: Ty) -> String {
 
 /// A type written in the body. In a wrapping operation (`words`) every integer is a word, and none is signed.
 fn parse_ty(text: &str, words: bool) -> Res<Ty> {
-    let wide = IntType::WIDE.into_iter().find(|int| Base::Int(*int).name() == text).map(Ty::Int);
+    // A position or a length: 64 bits, as far as the proof goes; rustc keeps it apart from `u64`.
+    let size = (text == "usize").then_some(Ty::Int(IntType { bits: 64, signed: false }));
+    let wide = size.or_else(|| IntType::WIDE.into_iter().find(|int| Base::Int(*int).name() == text).map(Ty::Int));
     match wide.or_else(|| Base::parse(text).map(ty_of)).ok_or_else(|| outside(format!("type `{text}` is not supported")))? {
         Ty::Int(int) if words && int.signed => Err(outside(format!("`{text}`: a wrapping operation works on unsigned words"))),
         Ty::Int(int) if words => Ok(Ty::Word(int)),
@@ -232,6 +235,9 @@ impl<'a> Exec<'a> {
 
     /// Assigns to a variable or to one field of a record (`x` or `x.field`).
     fn assign(&mut self, target: &Expr, value: Value, state: &mut State) -> Res<()> {
+        if let Some((index, inner)) = lists::place(target) {
+            return self.write(index, &inner, vec![(String::new(), value)], state);
+        }
         self.assign_named(&show(target).replace(' ', ""), value, state)
     }
 
@@ -264,6 +270,7 @@ impl<'a> Exec<'a> {
             Expr::Match(matched) => {
                 self.matching(matched, state, false)?;
             }
+            Expr::MethodCall(call) if call.method == "push" => self.push(call, state)?,
             other => return Err(outside(format!("`{}` used as a statement", show(other)))),
         }
         Ok(())

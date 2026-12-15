@@ -6,6 +6,7 @@ use crate::world::World;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod entities;
+mod lists;
 mod observes;
 mod wrapping;
 
@@ -18,6 +19,8 @@ enum Ty {
     Bool,
     /// A parameter that is an entity: only its fields have values.
     Entity,
+    /// A parameter that is a list: it has a length and positions.
+    List,
 }
 
 impl Ty {
@@ -34,6 +37,7 @@ impl Ty {
             Ty::Bool => "boolean",
             Ty::Int => "integer",
             Ty::Entity => "an entity (name one of its fields)",
+            Ty::List => "a list (use `len`, a position or a bounded form)",
         }
     }
 }
@@ -54,6 +58,8 @@ struct Checker<'a> {
     catalog: Option<BTreeSet<&'a str>>,
     /// Whether what is being checked belongs to a `wrapping op`: only there do the bit operators exist.
     words: bool,
+    /// The lists in sight while an operation is checked, with how many values each holds at most.
+    lists: Option<BTreeMap<String, u32>>,
     errors: Vec<Diagnostic>,
 }
 
@@ -64,17 +70,20 @@ pub fn check(file: &File) -> Vec<Diagnostic> {
 
 /// Checks a file as part of a project: names may point to other modules.
 pub fn check_in(file: &File, world: &World) -> Vec<Diagnostic> {
-    let mut checker = Checker { file, world, catalog: world.catalog(), words: false, errors: Vec::new() };
+    let mut checker = Checker { file, world, catalog: world.catalog(), words: false, lists: None, errors: Vec::new() };
     checker.declare_types(file);
     checker.declare_entities(file);
+    checker.declare_lists(file);
     checker.unique(file.ops.iter().map(|op| &op.name), "operation");
     checker.unique(file.errors.iter(), "error");
     for op in &file.ops {
         checker.words = op.wrapping;
+        checker.lists = (!op.wrapping && !op.external).then(BTreeMap::new);
         checker.op(op);
         checker.uses(file, op);
         checker.wrapping(file, op);
         checker.words = false;
+        checker.lists = None;
     }
     for def in &file.atomics {
         let inputs = checker.params(&def.inputs);
@@ -110,7 +119,12 @@ impl<'a> Checker<'a> {
 
     fn declare_types(&mut self, file: &'a File) {
         self.unique(
-            file.types.iter().map(|def| &def.name).chain(file.entities.iter().map(|def| &def.name)).chain(&file.capabilities),
+            file.types
+                .iter()
+                .map(|def| &def.name)
+                .chain(file.entities.iter().map(|def| &def.name))
+                .chain(file.lists.iter().map(|def| &def.name))
+                .chain(&file.capabilities),
             "type",
         );
         for def in &file.types {
@@ -147,7 +161,7 @@ impl<'a> Checker<'a> {
     fn params(&mut self, params: &[Param]) -> BTreeMap<String, Option<Ty>> {
         let mut scope = BTreeMap::new();
         for param in params {
-            if self.entity_param(param, &mut scope) {
+            if self.list_param(param, &mut scope) || self.entity_param(param, &mut scope) {
                 continue;
             }
             // A parameter of unknown type enters untyped: it already has its error.
@@ -298,6 +312,12 @@ impl<'a> Checker<'a> {
                 Some(ty)
             }
             ExprKind::Binary(op, lhs, rhs) => self.binary(*op, lhs, rhs, scope),
+            ExprKind::Len(list) => self.len(list, expr, scope),
+            ExprKind::At { list, index, field } => self.at(list, index, field, expr, scope),
+            ExprKind::Fold { kind, var, from, to, filter, body } => {
+                let parts = lists::Parts { var, from, to, filter: filter.as_deref(), body };
+                self.fold(*kind, &parts, expr, scope)
+            }
             ExprKind::Decimal { .. } | ExprKind::Truncate(..) => {
                 self.errors.push(Diagnostic::new("E0215", "a decimal reached the checker before its scale was resolved").at(expr.span));
                 None
@@ -349,6 +369,9 @@ impl<'a> Checker<'a> {
             if left == Ty::Entity && right == Ty::Entity {
                 let detail = "entities are compared field by field";
                 self.errors.push(Diagnostic::new("E0214", detail).at(rhs.span));
+            } else if left == Ty::List && right == Ty::List {
+                let detail = "lists are compared by length and position by position, with `all`";
+                self.errors.push(Diagnostic::new("E0218", detail).at(rhs.span));
             } else if left != right {
                 let detail = format!("comparing {} with {}", left.name(), right.name());
                 self.errors.push(Diagnostic::new("E0203", detail).at(rhs.span));

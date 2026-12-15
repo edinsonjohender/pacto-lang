@@ -13,7 +13,7 @@ impl Parser {
         Ok(Op { external, wrapping: !external, ..op })
     }
 
-    fn word(&self, text: &str) -> bool {
+    pub(super) fn word(&self, text: &str) -> bool {
         matches!(self.peek(), Tok::Ident(word) if word == text)
     }
 

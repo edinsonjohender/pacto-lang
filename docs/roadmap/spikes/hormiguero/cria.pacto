@@ -1,0 +1,55 @@
+module cria
+
+// The brood of the simulation (`Cria` in crates/sim/src/lib.rs): batches of one age that advance
+// together, oldest first. There a batch is a pair in a `Vec<(Dias, u32)>`; here it is an entity in a
+// list of at most 16, the number the simulation spreads a population over (`REPARTO`).
+//
+// `cuantas` is `cuantas`, `meter` is `meter`, and `madurar` is `madurar`, here in its three steps:
+// `crecer` (every batch older, saturating), `listas` (how many at the front are done) and `salir`
+// (those leave, the rest move up). What `madurar` promises is what the simulation relies on:
+// nobody is lost and nobody appears.
+
+entity Tanda
+  edad: u64
+  cantidad: u32
+
+type Tandas = list of Tanda max 16
+
+op cuantas(tandas: Tandas) -> (total: u64)
+  ensures: total == sum(i in 0 .. len(tandas): tandas[i].cantidad)
+
+op meter(tandas: Tandas, nuevas: u32, ventana: u64) -> (despues: Tandas)
+  requires: len(tandas) < 16
+  requires: len(tandas) > 0 ==> tandas[len(tandas) - 1].cantidad + nuevas <= 4294967295
+  ensures: sum(i in 0 .. len(despues): despues[i].cantidad) == sum(i in 0 .. len(tandas): tandas[i].cantidad) + nuevas
+  ensures: len(despues) == len(tandas) || len(despues) == len(tandas) + 1
+  ensures: all(i in 0 .. len(tandas) - 1: despues[i].edad == tandas[i].edad && despues[i].cantidad == tandas[i].cantidad)
+  ensures: nuevas == 0 ==> len(despues) == len(tandas)
+  ensures: nuevas > 0 && len(tandas) > 0 && tandas[len(tandas) - 1].edad < ventana ==> len(despues) == len(tandas)
+  ensures: nuevas > 0 && (len(tandas) == 0 || tandas[len(tandas) - 1].edad >= ventana) ==> len(despues) == len(tandas) + 1
+  ensures: len(despues) == len(tandas) + 1 ==> despues[len(tandas)].edad == 0
+
+op crecer(tandas: Tandas, dias: u64) -> (despues: Tandas)
+  ensures: len(despues) == len(tandas)
+  ensures: all(i in 0 .. len(tandas): despues[i].cantidad == tandas[i].cantidad && despues[i].edad >= tandas[i].edad)
+  ensures: all(i in 0 .. len(tandas) where tandas[i].edad + dias <= 18446744073709551615: despues[i].edad == tandas[i].edad + dias)
+  ensures: all(i in 0 .. len(tandas) where tandas[i].edad + dias > 18446744073709551615: despues[i].edad == 18446744073709551615)
+
+op listas(tandas: Tandas, dura: u64) -> (n: u64)
+  ensures: n <= len(tandas)
+  ensures: all(i in 0 .. n: tandas[i].edad >= dura)
+  ensures: n < len(tandas) ==> tandas[n].edad < dura
+
+op salir(tandas: Tandas, n: u64) -> (despues: Tandas, fuera: u64)
+  requires: n <= len(tandas)
+  ensures: len(despues) == len(tandas) - n
+  ensures: all(i in 0 .. len(despues): despues[i].edad == tandas[i + n].edad && despues[i].cantidad == tandas[i + n].cantidad)
+  ensures: fuera == sum(i in 0 .. n: tandas[i].cantidad)
+  ensures: sum(i in 0 .. len(despues): despues[i].cantidad) == sum(i in n .. len(tandas): tandas[i].cantidad)
+
+op madurar(tandas: Tandas, dias: u64, dura: u64) -> (despues: Tandas, crecidas: u64)
+  uses: crecer, listas, salir
+  ensures: sum(i in 0 .. len(despues): despues[i].cantidad) + crecidas == sum(i in 0 .. len(tandas): tandas[i].cantidad)
+  ensures: len(despues) <= len(tandas)
+  ensures: len(despues) > 0 ==> despues[0].edad < dura
+  ensures: all(i in 0 .. len(despues): despues[i].edad >= dias)

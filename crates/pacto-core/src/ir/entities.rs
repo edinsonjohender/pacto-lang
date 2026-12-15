@@ -4,7 +4,7 @@ use super::*;
 use crate::world::Leaf;
 
 /// An invariant, with its field names replaced by what `rename` says.
-fn invariants(prefix: &str, entity: &ast::EntityDef, rename: &dyn Fn(&str) -> String) -> Vec<Clause> {
+pub(super) fn invariants(prefix: &str, entity: &ast::EntityDef, rename: &dyn Fn(&str) -> String) -> Vec<Clause> {
     // `task.kind` is a field of this entity through its field `task`.
     let is_field = |name: &str| entity.fields.iter().any(|field| Some(field.name.text.as_str()) == name.split('.').next());
     let place = |name: &str| if is_field(name) { rename(name) } else { name.to_string() };
@@ -17,7 +17,7 @@ fn invariants(prefix: &str, entity: &ast::EntityDef, rename: &dyn Fn(&str) -> St
 }
 
 /// The variable of one leaf. `named` turns a path of field names into what contracts call it.
-fn leaf_var(world: &World, leaf: &Leaf, parent: &str, named: &dyn Fn(&str) -> String) -> Var {
+pub(super) fn leaf_var(world: &World, leaf: &Leaf, parent: &str, named: &dyn Fn(&str) -> String) -> Var {
     let parent = match leaf.within.last() {
         Some(inner) => format!("{parent}.{}", inner.at),
         None => parent.to_string(),
@@ -26,7 +26,7 @@ fn leaf_var(world: &World, leaf: &Leaf, parent: &str, named: &dyn Fn(&str) -> St
 }
 
 /// The invariants of the entities held inside, each on the first variable of the entity it speaks of.
-fn inner_invariants(leaves: &[Leaf], vars: &mut [Var], parent: &str, named: &dyn Fn(&str) -> String) {
+pub(super) fn inner_invariants(leaves: &[Leaf], vars: &mut [Var], parent: &str, named: &dyn Fn(&str) -> String) {
     let mut done: Vec<&str> = Vec::new();
     for (index, leaf) in leaves.iter().enumerate() {
         for inner in &leaf.within {
@@ -40,7 +40,7 @@ fn inner_invariants(leaves: &[Leaf], vars: &mut [Var], parent: &str, named: &dyn
     }
 }
 
-fn within(leaf: &Leaf) -> Vec<Nested> {
+pub(super) fn within(leaf: &Leaf) -> Vec<Nested> {
     leaf.within.iter().map(|inner| Nested { at: inner.at.clone(), entity: inner.id() }).collect()
 }
 
@@ -52,7 +52,7 @@ pub(super) fn entity_vars(world: &World, home: &ast::File, entity: &ast::EntityD
     let leaves = world.leaves(home, entity);
     let mut vars: Vec<Var> = Vec::new();
     for leaf in &leaves {
-        let part = Part { slot: slot.to_string(), entity: entity_id.clone(), field: leaf.path.clone(), within: within(leaf) };
+        let part = Part { slot: slot.to_string(), entity: entity_id.clone(), field: leaf.path.clone(), within: within(leaf), positions: 0 };
         vars.push(Var { part: Some(part), ..leaf_var(world, leaf, &parent, &dotted) });
     }
     vars[0].refinements.extend(invariants(&parent, entity, &dotted));
@@ -67,7 +67,7 @@ pub(super) fn entity(world: &World, file: &ast::File, def: &ast::EntityDef) -> E
     let mut fields: Vec<Var> = Vec::new();
     for leaf in &leaves {
         // A field of the entity itself is a plain variable; one further in says through what it is reached.
-        let part = Part { slot: String::new(), entity: id.clone(), field: leaf.path.clone(), within: within(leaf) };
+        let part = Part { slot: String::new(), entity: id.clone(), field: leaf.path.clone(), within: within(leaf), positions: 0 };
         fields.push(Var { part: (!leaf.within.is_empty()).then_some(part), ..leaf_var(world, leaf, &id, &plain) });
     }
     inner_invariants(&leaves, &mut fields, &id, &plain);

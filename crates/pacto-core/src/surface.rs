@@ -10,7 +10,10 @@ use crate::ir::{self, Entity, Module, Operation, Var};
 use crate::rustgen::{self, GENERATED};
 use std::collections::BTreeSet;
 
+mod entities;
 mod units;
+
+use entities::entity_struct;
 pub use units::{ABORTED, UNAVAILABLE};
 
 /// The error the public surface returns for a call outside the contract.
@@ -35,68 +38,28 @@ fn public_type(var: &Var) -> String {
     }
 }
 
-/// The conditions every value of an entity meets, as run-time checks over `self`.
-fn entity_conditions(entity: &Entity) -> Vec<String> {
-    let read = |name: &str| (format!("self.{name}"), entity.fields.iter().any(|field| field.name == name && field.ty == Base::Bool));
-    let clauses = entity.fields.iter().flat_map(|field| &field.refinements).chain(&entity.invariants);
-    clauses.map(|clause| format!("            {},\n", guard::expr(&clause.term, &read))).collect()
-}
-
-/// `Debug` for an entity: derived, unless a field is secret; then that field is never printed.
-fn entity_debug(entity: &Entity) -> (&'static str, String) {
-    if !entity.fields.iter().any(|field| field.secret) {
-        return ("Debug, ", String::new());
-    }
-    // A field that is an entity prints itself, and hides its own secrets.
-    let shown = |member: &ir::Member| match member.entity.is_none() && member.vars[0].secret {
-        true => format!(".field(\"{}\", &\"[secret]\")", member.name),
-        false => format!(".field(\"{0}\", &self.{0})", member.name),
-    };
-    let fields: String = ir::members(&entity.fields.iter().collect::<Vec<_>>(), 0).iter().map(shown).collect();
-    let name = &entity.name;
-    let body = format!("f.debug_struct(\"{name}\"){fields}.finish()");
-    ("", format!("\nimpl std::fmt::Debug for {name} {{\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{\n        {body}\n    }}\n}}\n"))
-}
-
-/// An entity: fields nothing outside the crate can write, and a constructor that checks.
-fn entity_struct(entity: &Entity) -> String {
-    let name = &entity.name;
-    let doc: String = entity.invariants.iter().map(|clause| format!("/// invariant: {}\n", clause.text)).collect();
-    let home = entity.id.split('.').next().unwrap_or_default();
-    let vars: Vec<&Var> = entity.fields.iter().collect();
-    let members = ir::members(&vars, 0);
-    // A field that is an entity is a value of that entity: it was checked when it was built.
-    let secret = |member: &ir::Member| member.entity.is_none() && member.vars[0].secret;
-    let inside = |member: &ir::Member| member.entity.map_or_else(|| member.vars[0].ty.name(), |inner| rustgen::entity_path(home, inner));
-    let outside =
-        |member: &ir::Member| member.entity.map_or_else(|| public_type(member.vars[0]), |inner| rustgen::entity_path(home, inner));
-    let fields: String = members.iter().map(|member| format!("    pub(crate) {}: {},\n", member.name, inside(member))).collect();
-    let params: Vec<String> = members.iter().map(|member| format!("{}: {}", member.name, outside(member))).collect();
-    let unwrap = |member: &ir::Member| if secret(member) { format!("{0}: {0}.0", member.name) } else { member.name.to_string() };
-    let names: Vec<String> = members.iter().map(unwrap).collect();
-    let getter = |member: &ir::Member| {
-        let value = if secret(member) { format!("Secret(self.{})", member.name) } else { format!("self.{}", member.name) };
-        format!("\n    pub fn {}(&self) -> {} {{\n        {value}\n    }}\n", member.name, outside(member))
-    };
-    let getters: String = members.iter().map(getter).collect();
-    let (derive_debug, debug) = entity_debug(entity);
-    format!(
-        "{doc}#[derive({derive_debug}Clone, Copy, PartialEq, Eq)]\npub struct {name} {{\n{fields}}}\n\nimpl {name} {{\n    \
-         /// The only way to a `{name}` from outside this crate: `None` unless its conditions hold.\n    \
-         pub fn new({}) -> Option<Self> {{\n        let value = {name} {{ {} }};\n        value.holds().then_some(value)\n    }}\n\n    \
-         fn holds(&self) -> bool {{\n        guard::holds(&[\n{}        ])\n    }}\n{getters}}}\n{debug}",
-        params.join(", "),
-        names.join(", "),
-        entity_conditions(entity).concat()
-    )
-}
-
 /// How a contract variable of `op` reads in the Rust of a function that has it as a parameter.
 fn read<'a>(op: &'a Operation) -> impl Fn(&str) -> (String, bool) + 'a {
     move |name: &str| {
         let var = op.inputs.iter().chain(&op.outputs).find(|var| var.name == name);
-        (name.to_string(), var.is_some_and(|var| var.ty == Base::Bool))
+        let boolean = var.is_some_and(|var| var.ty == Base::Bool);
+        // A variable of a list is its length or what it holds at one position.
+        match var.and_then(|var| var.part.as_ref()).filter(|part| part.positions > 0) {
+            Some(part) if part.field == "len" => (format!("{}.len()", part.slot), boolean),
+            Some(part) => {
+                let (position, field) =
+                    part.field.split_once('.').map_or((part.field.as_str(), String::new()), |(at, field)| (at, format!(".{field}")));
+                (format!("{}[{position}]{field}", part.slot), boolean)
+            }
+            None => (name.to_string(), boolean),
+        }
     }
+}
+
+/// Whether nothing but a check at run time says a variable meets its type: a plain parameter, or a
+/// plain value held in a list. An entity was checked when it was built, wherever it is.
+fn unchecked(var: &Var) -> bool {
+    var.part.as_ref().is_none_or(|part| part.positions > 0 && part.within.is_empty() && part.field != "len")
 }
 
 /// A run-time check of contract conditions, as the lines of a `guard::holds(&[..])`.
@@ -180,7 +143,7 @@ fn entry(op: &Operation) -> String {
     params.extend(public_params(op, true));
     let granted: Vec<String> = op.grants.iter().map(|id| format!("{}::granted()", capability_path(id))).collect();
     let granted_types: Vec<String> = op.grants.iter().map(|id| capability_path(id)).collect();
-    let scalars = op.inputs.iter().filter(|var| var.part.is_none()).flat_map(|var| &var.refinements);
+    let scalars = op.inputs.iter().filter(|var| unchecked(var)).flat_map(|var| &var.refinements);
     let checks = conditions(op, scalars.chain(&op.requires));
     let refuse = match checks.is_empty() {
         true => String::new(),
@@ -237,7 +200,7 @@ fn external(op: &Operation) -> String {
     let unwrap = |slot: &ir::Slot| slot.entity.is_none() && slot.vars[0].secret;
     let opened: String = slots.iter().filter(|slot| unwrap(slot)).map(|slot| format!("    let {0} = {0}.0;\n", slot.name)).collect();
     let names: Vec<String> = slots.iter().map(|slot| slot.name.to_string()).collect();
-    let scalars = op.outputs.iter().filter(|var| var.part.is_none()).flat_map(|var| &var.refinements);
+    let scalars = op.outputs.iter().filter(|var| unchecked(var)).flat_map(|var| &var.refinements);
     let checks = conditions(op, scalars.chain(&op.ensures));
     let never = conditions(op, op.never.iter());
     let broken = format!("the host broke the contract of `{}`", op.id);
@@ -281,6 +244,8 @@ fn imports(module: &Module, from: &str) -> String {
 pub fn proved_module(module: &Module, bodies: &[String]) -> String {
     let function = |(op, body): (&Operation, &String)| format!("{}{}", rustgen::function(op, body), conversion(op));
     let mut items: Vec<String> = module.entities.iter().map(entity_struct).collect();
+    let listed = |list: &ir::List| rustgen::list_struct(&list.name, &rustgen::entity_path(&module.id, &list.element), list.max);
+    items.extend(module.lists.iter().map(listed));
     items.extend(module.capabilities.iter().map(capability));
     if !module.externals.is_empty() {
         items.push(host_trait(module));
@@ -296,6 +261,7 @@ pub fn proved_module(module: &Module, bodies: &[String]) -> String {
 /// `<module>`: what the shell can name. Types are the proved ones; operations are checked entries.
 pub fn public_module(module: &Module) -> String {
     let mut exported: Vec<String> = module.entities.iter().map(|entity| entity.name.clone()).collect();
+    exported.extend(module.lists.iter().map(|list| list.name.clone()));
     exported.extend(module.capabilities.iter().cloned());
     exported.extend(module.ops.iter().filter(|op| !op.errors.is_empty()).map(rustgen::error_enum_name));
     if !module.externals.is_empty() {

@@ -8,7 +8,9 @@ pub(super) struct Assigned(Vec<String>);
 
 impl Assigned {
     fn target(&mut self, left: &Expr) {
-        self.0.push(show(left).replace(' ', ""));
+        // A write at a position may change any position: the whole list.
+        let name = lists::place(left).map_or_else(|| show(left), |(index, _)| show(&index.expr));
+        self.0.push(name.replace(' ', ""));
     }
 
     /// Whether a variable is assigned: by its own name, or as a field of a record assigned whole.
@@ -23,6 +25,13 @@ impl<'ast> Visit<'ast> for Assigned {
         syn::visit::visit_expr_assign(self, node);
     }
 
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        if node.method == "push" {
+            self.target(&node.receiver);
+        }
+        syn::visit::visit_expr_method_call(self, node);
+    }
+
     fn visit_expr_binary(&mut self, node: &'ast syn::ExprBinary) {
         if is_compound(&node.op) {
             self.target(&node.left);
@@ -32,15 +41,17 @@ impl<'ast> Visit<'ast> for Assigned {
 }
 
 /// The `/// invariant:` and `/// decreases:` lines above a loop.
-pub(super) fn annotations(attrs: &[syn::Attribute], keyword: &str) -> Res<Vec<Term>> {
+pub(super) fn annotations(attrs: &[syn::Attribute], keyword: &str, state: &State) -> Res<Vec<Term>> {
+    let known = |name: &str| state.env.iter().rev().find(|(known, _)| known == name).map(|(_, value)| value.ty == Ty::Bool);
     let mut terms = Vec::new();
     for attr in attrs.iter().filter(|attr| attr.path().is_ident("doc")) {
         let syn::Meta::NameValue(meta) = &attr.meta else { continue };
         let Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(text), .. }) = &meta.value else { continue };
         let text = text.value();
         let Some(source) = text.trim().strip_prefix(keyword).and_then(|rest| rest.strip_prefix(':')) else { continue };
-        let term =
+        let mut term =
             ir::parse_term(source).map_err(|e| outside(format!("`{keyword}:{source}` is not a contract expression: {}", e.detail)))?;
+        ir::resolve(&mut term, &known).map_err(|detail| outside(format!("`{keyword}:{source}`: {detail}")))?;
         terms.push(term);
     }
     Ok(terms)
@@ -72,6 +83,15 @@ pub(super) fn contract(term: &Term, state: &State) -> Res<(String, bool)> {
             }
             (format!("({} {lhs} {rhs})", smt::operator(*op)), !op.is_arithmetic())
         }
+        Term::Ite { cond, then, other } => {
+            let ((cond, condition), (then, left), (other, right)) =
+                (contract(cond, state)?, contract(then, state)?, contract(other, state)?);
+            if !condition || left != right {
+                return Err(mismatch());
+            }
+            (format!("(ite {cond} {then} {other})"), left)
+        }
+        Term::Len(_) | Term::At { .. } | Term::Fold { .. } => contract(&ir::expand(term), state)?,
     })
 }
 
@@ -117,8 +137,8 @@ impl<'a> Exec<'a> {
             // Comparing two runs across a loop needs an invariant over both of them.
             return Err(outside("a loop in an operation that handles secrets"));
         }
-        let invariants = annotations(&looped.attrs, "invariant")?;
-        let [measure] = &annotations(&looped.attrs, "decreases")?[..] else {
+        let invariants = annotations(&looped.attrs, "invariant", state)?;
+        let [measure] = &annotations(&looped.attrs, "decreases", state)?[..] else {
             return Err(outside("a `while` loop needs exactly one `/// decreases: <expression>` line above it"));
         };
         let text = invariants.iter().map(Term::text).collect::<Vec<_>>().join(" && ");

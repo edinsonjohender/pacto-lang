@@ -199,7 +199,7 @@ fn benchmark_reports_the_metrics() {
     let outcome = commands::bench(&root().join("specs/valid"), &options);
     assert!(outcome.ok, "{}", outcome.text);
     let summary = &outcome.json["summary"];
-    assert_eq!(summary["operations"], 75);
+    assert_eq!(summary["operations"], 81);
     assert_eq!(summary["escalated"], 0);
     assert_eq!(summary["first_attempt_rate"], 0.49);
     assert_eq!(summary["mean_attempts"], 1.51);

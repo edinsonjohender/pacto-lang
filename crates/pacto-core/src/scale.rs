@@ -141,6 +141,15 @@ impl Env<'_> {
             ExprKind::Int(_) => return Some(0),
             ExprKind::Value => return self.value,
             ExprKind::Var(name) => return self.names.get(name.as_str()).copied(),
+            ExprKind::Len(_) => return Some(0),
+            // What a list holds is not followed here: a position fits any scale.
+            ExprKind::At { index, .. } => return self.fix(index).and(None),
+            ExprKind::Fold { from, to, filter, body, .. } => {
+                [from, to, body].into_iter().chain(filter).for_each(|part| {
+                    self.fix(part);
+                });
+                return None;
+            }
             ExprKind::Unary(UnOp::Neg, arg) => return self.fix(arg),
             ExprKind::Unary(UnOp::Not, arg) => return self.fix(arg).and(None),
             ExprKind::Binary(op, lhs, rhs) => return self.binary(*op, lhs, rhs),

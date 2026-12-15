@@ -3,18 +3,21 @@
 //! Every operation is self-contained (type aliases are already resolved) and every
 //! node has a stable identifier that does not depend on its position in the file.
 
-use crate::ast::{self, Base, BinOp, ExprKind, UnOp};
+use crate::ast::{self, Base, BinOp, ExprKind, Fold, UnOp};
 use crate::diag::Span;
 use crate::world::World;
 use serde::Serialize;
 
 mod entities;
+mod lists;
 mod terms;
 mod units;
 mod words;
 
 use entities::{entity, entity_vars};
 pub use entities::{members, Member};
+pub use lists::{expand, resolve};
+pub use terms::Term;
 pub use units::{Atomic, Excuse, Load, Observed, Quota, Run, Save, Store};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -23,6 +26,8 @@ pub struct Module {
     /// The entities the module declares. Absent from the serialized form when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entities: Vec<Entity>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lists: Vec<List>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub capabilities: Vec<String>,
     /// Operations with a contract and no implementation here: the shell supplies them.
@@ -61,6 +66,24 @@ pub struct Part {
     /// The entities passed through to reach the field, outermost first. Empty for a field of the parameter's own entity.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub within: Vec<Nested>,
+    /// For a parameter that is a list, how many positions it has; `entity` is then the list type and
+    /// `field` is `len`, a position (`3`) or a field at a position (`3.age`).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub positions: u32,
+}
+
+fn is_zero(count: &u32) -> bool {
+    *count == 0
+}
+
+/// A list type: up to `max` values of one type.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct List {
+    pub id: String,
+    pub name: String,
+    /// What it holds: a base type, or an entity as `module.Name`.
+    pub element: String,
+    pub max: u32,
 }
 
 /// An entity held as a field of another.
@@ -172,28 +195,6 @@ pub struct ErrorCase {
     pub when: Clause,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Term {
-    Int(u64),
-    Bool(bool),
-    Var(String),
-    /// A variable that is a machine word of so many bits.
-    Word {
-        name: String,
-        bits: u32,
-    },
-    Un {
-        op: UnOp,
-        arg: Box<Term>,
-    },
-    Bin {
-        op: BinOp,
-        lhs: Box<Term>,
-        rhs: Box<Term>,
-    },
-}
-
 impl Operation {
     /// The module that declares the operation.
     pub fn module(&self) -> &str {
@@ -231,6 +232,7 @@ fn term(expr: &ast::Expr, subject: &str) -> Term {
         ExprKind::Var(name) => Term::Var(name.clone()),
         ExprKind::Unary(op, arg) => Term::Un { op: *op, arg: Box::new(term(arg, subject)) },
         ExprKind::Binary(op, lhs, rhs) => Term::bin(*op, term(lhs, subject), term(rhs, subject)),
+        ExprKind::Len(..) | ExprKind::At { .. } | ExprKind::Fold { .. } => lists::term(expr, subject),
         ExprKind::Decimal { .. } | ExprKind::Truncate(..) => unreachable!("`scale::resolve` leaves integers only"),
     }
 }
@@ -272,9 +274,14 @@ fn vars(world: &World, file: &ast::File, op_id: &str, param: &ast::Param) -> Vec
         ast::TypeName::Alias(alias) => world.entity(file, alias),
         ast::TypeName::Base(_) => None,
     };
-    match entity {
-        Some((home, entity)) => entity_vars(world, home, entity, op_id, &param.name.text),
-        None => vec![scalar(world, file, op_id, param, &param.name.text)],
+    let list = match &param.ty.name {
+        ast::TypeName::Alias(alias) => world.list(file, alias),
+        ast::TypeName::Base(_) => None,
+    };
+    match (entity, list) {
+        (Some((home, entity)), _) => entity_vars(world, home, entity, op_id, &param.name.text),
+        (None, Some((home, def))) => lists::vars(world, home, def, op_id, &param.name.text),
+        (None, None) => vec![scalar(world, file, op_id, param, &param.name.text)],
     }
 }
 
@@ -320,7 +327,7 @@ fn operation(world: &World, file: &ast::File, op: &ast::Op) -> Operation {
     if op.wrapping {
         words::lifted(lowered)
     } else {
-        lowered
+        lists::resolved(lowered)
     }
 }
 
@@ -340,5 +347,6 @@ pub fn lower_in(file: &ast::File, world: &World) -> Module {
     let entities = file.entities.iter().map(|def| entity(world, file, def)).collect();
     let capabilities = file.capabilities.iter().map(|name| name.text.clone()).collect();
     let (stores, atomics) = (units::stores(world, file), units::atomics(world, file));
-    Module { id: file.module.text.clone(), entities, capabilities, externals: lowered(true), ops: lowered(false), stores, atomics }
+    let lists = file.lists.iter().map(|def| lists::list(world, file, def)).collect();
+    Module { id: file.module.text.clone(), entities, lists, capabilities, externals: lowered(true), ops: lowered(false), stores, atomics }
 }

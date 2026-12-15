@@ -1,0 +1,10 @@
+module lists
+
+entity Batch
+  age: u64
+  count: u32
+
+type Brood = list of Batch max 16
+
+op same(a: Brood, b: Brood) -> (r: bool)
+  ensures: r == (a == b)

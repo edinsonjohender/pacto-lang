@@ -3,7 +3,7 @@
 //! A proof covers the code Pacto generated. A value built by hand-written code is outside it, so the
 //! condition is evaluated instead, over integers wide enough that the arithmetic of a contract cannot wrap.
 
-use crate::ast::{BinOp, UnOp};
+use crate::ast::{BinOp, Fold, UnOp};
 use crate::ir::Term;
 
 /// The module every generated crate carries: three-valued evaluation over 128-bit integers.
@@ -115,6 +115,49 @@ pub(crate) fn holds(conditions: &[Truth]) -> bool {
 pub(crate) fn none(conditions: &[Truth]) -> bool {
     conditions.iter().all(|condition| *condition == Some(false))
 }
+
+/// What a list holds at a position; nothing (zero, or false) at or past its length.
+pub(crate) fn at<T: Default>(index: Int, len: usize, read: impl FnOnce(usize) -> T) -> Option<T> {
+    match usize::try_from(index?) {
+        Ok(position) if position < len => Some(read(position)),
+        _ => Some(T::default()),
+    }
+}
+
+/// The positions a bounded form visits: those in its range that a list can have.
+fn positions(from: Int, to: Int, most: i128) -> Option<std::ops::Range<i128>> {
+    Some(from?.max(0)..to?.min(most))
+}
+
+pub(crate) fn all(from: Int, to: Int, most: i128, each: impl Fn(i128) -> Truth) -> Truth {
+    for position in positions(from, to, most)? {
+        if !each(position)? {
+            return Some(false);
+        }
+    }
+    Some(true)
+}
+
+pub(crate) fn any(from: Int, to: Int, most: i128, each: impl Fn(i128) -> Truth) -> Truth {
+    for position in positions(from, to, most)? {
+        if each(position)? {
+            return Some(true);
+        }
+    }
+    Some(false)
+}
+
+pub(crate) fn sum(from: Int, to: Int, most: i128, each: impl Fn(i128) -> Int) -> Int {
+    let mut total: i128 = 0;
+    for position in positions(from, to, most)? {
+        total = total.checked_add(each(position)?)?;
+    }
+    Some(total)
+}
+
+pub(crate) fn count(from: Int, to: Int, most: i128, each: impl Fn(i128) -> Truth) -> Int {
+    sum(from, to, most, |position| Some(i128::from(each(position)?)))
+}
 ";
 
 /// How a contract variable reads in Rust, and whether it is a boolean.
@@ -127,6 +170,10 @@ fn is_bool(term: &Term, var: Lookup) -> bool {
         Term::Var(name) | Term::Word { name, .. } => var(name).1,
         Term::Un { op, .. } => *op == UnOp::Not,
         Term::Bin { op, .. } => !op.is_arithmetic(),
+        Term::Len(_) => false,
+        Term::At { boolean, .. } => *boolean,
+        Term::Fold { kind, .. } => matches!(kind, Fold::All | Fold::Any),
+        Term::Ite { then, .. } => is_bool(then, var),
     }
 }
 
@@ -170,6 +217,30 @@ pub fn expr(term: &Term, var: Lookup) -> String {
             // Logical operators take their right side lazily.
             let lazy = if op.is_logical() { "|| " } else { "" };
             format!("guard::{name}({}, {lazy}{})", expr(lhs, var), expr(rhs, var))
+        }
+        Term::Ite { cond, then, other } => {
+            let (cond, then, other) = (expr(cond, var), expr(then, var), expr(other, var));
+            format!("match {cond} {{ Some(true) => {then}, Some(false) => {other}, None => None }}")
+        }
+        Term::Len(list) => format!("guard::int({list}.len() as i128)"),
+        Term::At { list, index, field, boolean, .. } => {
+            let field = if field.is_empty() { String::new() } else { format!(".{field}") };
+            let cast = if *boolean { "" } else { " as i128" };
+            format!("guard::at({}, {list}.len(), |position| {list}[position]{field}{cast})", expr(index, var))
+        }
+        Term::Fold { kind, var: position, from, to, filter, body, positions } => {
+            // Inside, the position is a number like any other variable.
+            let inner = |name: &str| if name == position { (position.clone(), false) } else { var(name) };
+            let body = expr(body, &inner);
+            let each = match (filter.as_ref().map(|filter| expr(filter, &inner)), kind) {
+                (None, _) => body,
+                (Some(filter), Fold::All) => format!("guard::implies({filter}, || {body})"),
+                (Some(filter), Fold::Any | Fold::Count) => format!("guard::and({filter}, || {body})"),
+                (Some(filter), Fold::Sum) => {
+                    format!("match {filter} {{ Some(true) => {body}, Some(false) => guard::int(0), None => None }}")
+                }
+            };
+            format!("guard::{}({}, {}, {positions}, |{position}: i128| {each})", kind.word(), expr(from, var), expr(to, var))
         }
     }
 }

@@ -1,6 +1,6 @@
 //! Every module checked together, and how a name written in one of them finds its declaration.
 
-use crate::ast::{EntityDef, File, Op, Param, StoreDef, TypeDef, TypeName};
+use crate::ast::{EntityDef, File, ListDef, Op, Param, StoreDef, TypeDef, TypeName};
 use std::collections::BTreeSet;
 
 /// An entity held as a field of another: where, as a path of field names, and which.
@@ -60,6 +60,24 @@ impl<'a> World<'a> {
     pub fn entity(&self, from: &'a File, name: &str) -> Option<(&'a File, &'a EntityDef)> {
         let (file, bare) = self.home(from, name)?;
         file.entities.iter().find(|def| def.name.text == bare).map(|def| (file, def))
+    }
+
+    /// The declaration of a list type named in `from`, with the file that declares it.
+    pub fn list(&self, from: &'a File, name: &str) -> Option<(&'a File, &'a ListDef)> {
+        let (file, bare) = self.home(from, name)?;
+        file.lists.iter().find(|def| def.name.text == bare).map(|def| (file, def))
+    }
+
+    /// The plain values one position of a list holds: itself, or the plain fields of its entity.
+    pub fn element(&self, home: &'a File, def: &'a ListDef) -> Vec<Leaf<'a>> {
+        let entity = match &def.element.ty.name {
+            TypeName::Alias(alias) => self.entity(home, alias),
+            TypeName::Base(_) => None,
+        };
+        match entity {
+            Some((file, entity)) => self.leaves(file, entity),
+            None => vec![Leaf { path: String::new(), home, field: &def.element, within: Vec::new() }],
+        }
     }
 
     /// Every plain field of an entity, through its fields that are entities: `age`, `task.kind`.

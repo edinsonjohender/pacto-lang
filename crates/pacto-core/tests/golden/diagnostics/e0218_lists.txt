@@ -1,0 +1,16 @@
+error[E0218]: invalid use of a list
+  → lists are compared by length and position by position, with `all`
+  at e0218_lists.pacto:10:23
+
+
+[
+  {
+    "code": "E0218",
+    "title": "invalid use of a list",
+    "detail": "lists are compared by length and position by position, with `all`",
+    "span": {
+      "line": 10,
+      "col": 23
+    }
+  }
+]

@@ -15,11 +15,12 @@ Covers refined types, entities with invariants, operations and contracts, declar
 
 ```
 file       := "module" IDENT item*
-item       := type | entity | capability | store | op | extern_op | atomic_op | error_decl
+item       := type | list | entity | capability | store | op | extern_op | atomic_op | error_decl
 name       := IDENT ("." IDENT)?               // `Amount`, or `money.Amount` from another module
 
 type       := "type" IDENT "=" BASE ("scale" INTEGER)? ("where" expr)?   // `scale 3`: a unit in thousandths
 type_ref   := (BASE | name) ("where" expr)?
+list       := "type" IDENT "=" "list" "of" type_ref "max" INTEGER   // up to so many values: see "Lists"
 error_decl := "error" IDENT                    // an entry of the project's error catalog
 
 capability := "capability" IDENT               // something a caller has to hold
@@ -63,6 +64,10 @@ prod       := unary (("*" | "/" | "%") unary)*
 unary      := ("!" | "-") unary | atom
 atom       := INTEGER | DECIMAL | "true" | "false" | "value" | IDENT ("." IDENT)* | "(" expr ")"
             | "truncate" "(" expr "," INTEGER ")"     // DECIMAL: digits "." digits
+            | "len" "(" name ")"                      // how many values a list holds
+            | name "[" expr "]" ("." IDENT)*          // what it holds at a position, or a field of it
+            | fold "(" IDENT "in" sum ".." sum ("where" expr)? ":" expr ")"
+fold       := "all" | "any" | "sum" | "count"         // over the positions from the first up to, not including, the second
                                                // `account.balance`: a field of a parameter that is an entity
 ```
 
@@ -424,6 +429,34 @@ What the proof of a body cannot see is decided on the contract (`E0550`):
 - A call to any operation with effects counts as reaching the outside, not only a call to an external one: whether it is made, and every argument not marked secret, must not depend on a secret.
 
 Still trusted, not proved: that a host does not keep a secret it was handed and return it later through another operation, and how many times a caller asks for what `reveals` allows.
+
+## Lists
+
+```
+entity Batch
+  age: u64
+  count: u32
+
+type Brood = list of Batch max 16
+
+op how_many(brood: Brood) -> (total: u64)
+  ensures: total == sum(i in 0 .. len(brood): brood[i].count)
+
+op leave(brood: Brood, n: u64) -> (after: Brood, gone: u64)
+  requires: n <= len(brood)
+  ensures: len(after) == len(brood) - n
+  ensures: all(i in 0 .. len(after): after[i].age == brood[i + n].age && after[i].count == brood[i + n].count)
+  ensures: gone == sum(i in 0 .. n: brood[i].count)
+```
+
+- `list of T max N` is up to N values of `T`, in order; `T` is an integer or boolean type, with its `where`, or an entity. N is between 1 and 64. `list`, `of`, `max`, `len`, `in`, `all`, `any`, `sum` and `count` are words only where the grammar expects them.
+- A contract reads a list with `len(x)`, with a position `x[i]` or `x[i].field`, and with the four bounded forms. `all` and `any` are conditions; `sum` adds a number and `count` counts a condition, over the positions of the range that pass the `where`. The name of the position exists only inside the form, and the form has to read some list at it. There is no quantifier over anything else.
+- **A list is not one value to the verifier.** It is a length and one variable for each plain value at each position, and every form above unfolds into a formula over those: no quantifier, no induction, nothing the solver has to guess. This is why the size is part of the type, and why it is small. `sum` and `count` unfold into running totals, so that one more position is one more term.
+- What the type says of a value (`where`, the invariants of an entity) holds at the positions below the length. **A position at or past the length reads as zero, or false**, in a contract; reading it is not an error there. In a body it is: every position read or written must be proved to be below the length, and every `push` to find room (`E0522`).
+- A list is a parameter or a result of an ordinary operation. It is not a field of an entity, it is not held in a store, and `extern`, `wrapping` and `atomic` operations do not take one. Two lists are not compared with `==`: say `len(a) == len(b)` and `all`. All of these are `E0218`.
+- In Rust a list is a type Pacto generates, with a fixed number of places and no allocation: `Name::new()`, `.len()`, `x[i]` to read and to write, and `.push(value)`. It is copied like a number, so "the list before" and "the list after" are two values, as with entities.
+- A loop over a list says in its invariant, with the same forms, what holds of the positions already visited. A loop that changes a list in place also says that the others are as they were.
+- **Cost.** Every position is a variable and every form is as long as the list. A property of each position, and sums, are proved at 64 positions in under a second to a few seconds. A property that reads one list at a position that depends on two numbers (`brood[i + n]`, a shifted copy) costs about ten times more each time the size doubles: 0.1 s at 8, 0.7 s at 16, 8 s at 32, no answer in 10 s at 64.
 
 ## Loops in generated bodies
 

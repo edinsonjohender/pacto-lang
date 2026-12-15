@@ -9,7 +9,7 @@ use super::*;
 pub(super) type Fields = Vec<(String, Value)>;
 
 /// The record variable `name`, if one is in scope: its latest fields.
-fn record(name: &str, state: &State) -> Option<Fields> {
+pub(super) fn record(name: &str, state: &State) -> Option<Fields> {
     let prefix = format!("{name}.");
     let mut fields: Fields = Vec::new();
     for (known, value) in state.env.iter().rev() {
@@ -73,6 +73,7 @@ impl<'a> Exec<'a> {
             Expr::Paren(inner) => self.is_record(&inner.expr, state),
             Expr::Struct(_) => true,
             Expr::Path(_) | Expr::Field(_) => record(&show(expr).replace(' ', ""), state).is_some(),
+            Expr::Call(call) if self.empty_list(call).is_some() => true,
             Expr::Call(call) => self.callee(call).is_some_and(|op| matches!(&ir::slots(&op.outputs)[..], [slot] if slot.entity.is_some())),
             _ => false,
         }
@@ -81,6 +82,9 @@ impl<'a> Exec<'a> {
     /// The value of any expression: a record, or a plain value as a single unnamed field.
     pub(super) fn any(&mut self, expr: &Expr, state: &mut State) -> Res<Fields> {
         let missing = |what: &str| outside(format!("{what} without a value used as a value"));
+        if let Some((index, inner)) = lists::place(expr) {
+            return self.read(index, &inner, state);
+        }
         match expr {
             Expr::Paren(inner) => self.any(&inner.expr, state),
             Expr::If(branch) => self.branch(branch, state)?.ok_or_else(|| missing("`if`")),
@@ -100,6 +104,7 @@ impl<'a> Exec<'a> {
                 let name = show(expr).replace(' ', "");
                 record(&name, state).ok_or_else(|| outside(format!("`{name}` is not a record")))
             }
+            Expr::Call(call) if self.empty_list(call).is_some() => Ok(self.empty_list(call).unwrap_or_default()),
             Expr::Call(call) => match self.call(call, state)?.plain()? {
                 [one] => Ok(one.clone()),
                 many => Err(outside(format!("`{}` returns {} values; bind them with `let (a, b) = ..`", show(call), many.len()))),
@@ -141,6 +146,9 @@ impl<'a> Exec<'a> {
 
     /// Assigns a whole record to a record variable, field by field.
     pub(super) fn assign_record(&mut self, target: &Expr, fields: Fields, state: &mut State) -> Res<()> {
+        if let Some((index, inner)) = lists::place(target) {
+            return self.write(index, &inner, fields, state);
+        }
         let name = show(target).replace(' ', "");
         for (field, value) in fields {
             self.assign_named(&format!("{name}.{field}"), value, state)?;

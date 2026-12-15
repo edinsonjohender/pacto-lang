@@ -1,0 +1,56 @@
+module brood
+
+// The young of a colony, kept as batches that grow up together: a batch is so many of one age.
+// Oldest first. This is the brood of the ant simulation, where a batch was a pair in a vector.
+
+entity Batch
+  age: u64
+  count: u32
+
+type Brood = list of Batch max 16
+
+// How many there are in all.
+op how_many(brood: Brood) -> (total: u64)
+  ensures: total == sum(i in 0 .. len(brood): brood[i].count)
+
+// Newcomers join the youngest batch if it is recent enough; otherwise they start one.
+op add(brood: Brood, new: u32, window: u64) -> (after: Brood)
+  requires: len(brood) < 16
+  requires: len(brood) > 0 ==> brood[len(brood) - 1].count + new <= 4294967295
+  ensures: sum(i in 0 .. len(after): after[i].count) == sum(i in 0 .. len(brood): brood[i].count) + new
+  ensures: len(after) == len(brood) || len(after) == len(brood) + 1
+  ensures: all(i in 0 .. len(brood) - 1: after[i].age == brood[i].age && after[i].count == brood[i].count)
+  ensures: new == 0 ==> len(after) == len(brood)
+  ensures: new > 0 && len(brood) > 0 && brood[len(brood) - 1].age < window ==> len(after) == len(brood)
+  ensures: new > 0 && (len(brood) == 0 || brood[len(brood) - 1].age >= window) ==> len(after) == len(brood) + 1
+  ensures: len(after) == len(brood) + 1 ==> after[len(brood)].age == 0
+
+// Time passes for every batch. An age that would not fit stays at the largest one.
+op grow(brood: Brood, days: u64) -> (after: Brood)
+  ensures: len(after) == len(brood)
+  ensures: all(i in 0 .. len(brood): after[i].count == brood[i].count && after[i].age >= brood[i].age)
+  ensures: all(i in 0 .. len(brood) where brood[i].age + days <= 18446744073709551615: after[i].age == brood[i].age + days)
+  ensures: all(i in 0 .. len(brood) where brood[i].age + days > 18446744073709551615: after[i].age == 18446744073709551615)
+
+// How many batches at the front have lived `lasts`.
+op ripe(brood: Brood, lasts: u64) -> (n: u64)
+  ensures: n <= len(brood)
+  ensures: all(i in 0 .. n: brood[i].age >= lasts)
+  ensures: n < len(brood) ==> brood[n].age < lasts
+
+// The first `n` batches leave. The rest move up, in order.
+op leave(brood: Brood, n: u64) -> (after: Brood, gone: u64)
+  requires: n <= len(brood)
+  ensures: len(after) == len(brood) - n
+  ensures: all(i in 0 .. len(after): after[i].age == brood[i + n].age && after[i].count == brood[i + n].count)
+  ensures: gone == sum(i in 0 .. n: brood[i].count)
+  ensures: sum(i in 0 .. len(after): after[i].count) == sum(i in n .. len(brood): brood[i].count)
+
+// A stretch of time: every batch older, and those that have lived `lasts` grow up and leave.
+// Nobody is lost and nobody appears.
+op mature(brood: Brood, days: u64, lasts: u64) -> (after: Brood, grown: u64)
+  uses: grow, ripe, leave
+  ensures: sum(i in 0 .. len(after): after[i].count) + grown == sum(i in 0 .. len(brood): brood[i].count)
+  ensures: len(after) <= len(brood)
+  ensures: len(after) > 0 ==> after[0].age < lasts
+  ensures: all(i in 0 .. len(after): after[i].age >= days)

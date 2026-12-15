@@ -230,7 +230,15 @@ fn diagnose(obligation: Obligation, answer: Answer) -> Option<Diagnostic> {
         }
         Answer::Refuted(values) => values,
     };
-    let counterexample: BTreeMap<String, String> = obligation.labels.into_iter().zip(values.iter().map(|v| pretty(v))).collect();
+    let mut counterexample: BTreeMap<String, String> = obligation.labels.into_iter().zip(values.iter().map(|v| pretty(v))).collect();
+    // Of a list, only what it holds: the positions past its length say nothing.
+    let lengths: Vec<(String, usize)> =
+        counterexample.iter().filter_map(|(name, value)| Some((format!("{}.", name.strip_suffix(".len")?), value.parse().ok()?))).collect();
+    let past = |name: &str, (list, length): &(String, usize)| {
+        let position = name.strip_prefix(list.as_str()).and_then(|rest| rest.split('.').next()).and_then(|at| at.parse::<usize>().ok());
+        position.is_some_and(|at| at >= *length)
+    };
+    counterexample.retain(|name, _| !lengths.iter().any(|list| past(name, list)));
     Some(Diagnostic::new(obligation.code, obligation.detail).on(obligation.node).with_counterexample(counterexample))
 }
 
@@ -293,7 +301,17 @@ pub fn verify_counted(op: &Operation, body: &Body, solver: &dyn Prover) -> (Vec<
 fn defined(term: &Term) -> Option<String> {
     use crate::ast::BinOp::*;
     let Term::Bin { op, lhs, rhs } = term else {
-        return if let Term::Un { arg, .. } = term { defined(arg) } else { None };
+        return match term {
+            Term::Un { arg, .. } => defined(arg),
+            Term::Len(_) | Term::At { .. } | Term::Fold { .. } => defined(&crate::ir::expand(term)),
+            Term::Ite { cond, then, other } => {
+                let chosen = [(smt::term(cond), defined(then)), (smt::not(&smt::term(cond)), defined(other))];
+                let sides = chosen.into_iter().filter_map(|(when, side)| side.map(|side| format!("(=> {when} {side})")));
+                let parts: Vec<String> = defined(cond).into_iter().chain(sides).collect();
+                (!parts.is_empty()).then(|| smt::and(&parts))
+            }
+            _ => None,
+        };
     };
     let (left, right) = (defined(lhs), defined(rhs));
     // Logical operators short-circuit: the right side is evaluated only when needed.

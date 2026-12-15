@@ -7,12 +7,15 @@ use crate::ast::{Expr, ExprKind, File, Name, Op, Param, TypeName};
 use crate::diag::Diagnostic;
 use crate::world::World;
 
-fn mentions(expr: &Expr, names: &[&str]) -> bool {
+pub(crate) fn mentions(expr: &Expr, names: &[&str]) -> bool {
     match &expr.kind {
         ExprKind::Var(name) => names.contains(&name.as_str()),
         ExprKind::Unary(_, arg) => mentions(arg, names),
         ExprKind::Binary(_, lhs, rhs) => mentions(lhs, names) || mentions(rhs, names),
         ExprKind::Truncate(arg, _) => mentions(arg, names),
+        ExprKind::Len(list) => names.contains(&list.as_str()),
+        ExprKind::At { list, index, .. } => names.contains(&list.as_str()) || mentions(index, names),
+        ExprKind::Fold { from, to, filter, body, .. } => [from, to, body].into_iter().chain(filter).any(|part| mentions(part, names)),
         ExprKind::Int(_) | ExprKind::Bool(_) | ExprKind::Value | ExprKind::Decimal { .. } => false,
     }
 }

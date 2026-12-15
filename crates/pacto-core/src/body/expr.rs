@@ -103,6 +103,9 @@ pub(super) fn variable(path: &str, state: &State, words: bool) -> Res<Value> {
 
 impl<'a> Exec<'a> {
     pub(super) fn eval(&mut self, expr: &Expr, state: &mut State) -> Res<Value> {
+        if let Some((index, inner)) = lists::place(expr) {
+            return scalar(self.read(index, &inner, state)?, &show(expr));
+        }
         match expr {
             Expr::Lit(lit) => literal(&lit.lit, self.op.wrapping),
             Expr::Path(_) | Expr::Field(_) => variable(&show(expr).replace(' ', ""), state, self.op.wrapping),
@@ -111,7 +114,10 @@ impl<'a> Exec<'a> {
             Expr::Unary(unary) => self.unary(unary, state),
             Expr::Binary(binary) => self.binary(binary, state),
             Expr::Cast(cast) => self.cast(cast, state),
-            Expr::MethodCall(call) => self.method(call, state),
+            Expr::MethodCall(call) => match self.list_len(call, state) {
+                Some(length) => Ok(length),
+                None => self.method(call, state),
+            },
             Expr::If(_) | Expr::Block(_) | Expr::Match(_) => scalar(self.any(expr, state)?, &show(expr)),
             Expr::Macro(mac) => Err(forbidden(format!("macro `{}!`", show(&mac.mac.path)))),
             Expr::Unsafe(_) => Err(forbidden("`unsafe` block")),

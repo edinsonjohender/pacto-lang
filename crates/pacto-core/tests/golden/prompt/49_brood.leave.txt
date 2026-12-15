@@ -1,0 +1,85 @@
+You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.
+
+## Contract of `leave`
+where: len(brood) <= 16
+where: len(after) <= 16
+requires: n <= len(brood)
+ensures: len(after) == len(brood) - n
+ensures: all(i in 0 .. len(after): after[i].age == brood[i + n].age && after[i].count == brood[i + n].count)
+ensures: gone == sum(i in 0 .. n: brood[i].count)
+ensures: sum(i in 0 .. len(after): after[i].count) == sum(i in n .. len(brood): brood[i].count)
+
+## Rust signature
+pub fn leave(brood: Brood, n: u64) -> (Brood, u64)
+The values returned are, in this order: `(after, gone)`. The contract calls them by these names.
+
+## Records
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Batch {
+    pub age: u64,
+    pub count: u32,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Brood {
+    items: [Option<Batch>; 16],
+    len: usize,
+}
+
+#[allow(clippy::new_without_default, clippy::len_without_is_empty)]
+impl Brood {
+    pub fn new() -> Self {
+        Brood { items: [None; 16], len: 0 }
+    }
+
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    /// Panics if the list is full: a proved body never calls it then.
+    pub fn push(&mut self, value: Batch) {
+        self.items[self.len] = Some(value);
+        self.len += 1;
+    }
+}
+
+impl std::ops::Index<usize> for Brood {
+    type Output = Batch;
+
+    fn index(&self, at: usize) -> &Batch {
+        match &self.items[at] {
+            Some(value) => value,
+            None => panic!("position {at} is past the end of the list"),
+        }
+    }
+}
+
+impl std::ops::IndexMut<usize> for Brood {
+    fn index_mut(&mut self, at: usize) -> &mut Batch {
+        match &mut self.items[at] {
+            Some(value) => value,
+            None => panic!("position {at} is past the end of the list"),
+        }
+    }
+}
+
+Read a field as `account.balance`. Build a new value with a literal, `Name { field: value, ..other }`; a record has no methods. The contract names fields the same way, and its `where` lines include the invariants: assume them for every input, prove them for every output.
+
+## Rules
+- Write only the function body. The signature is fixed.
+- Contract arithmetic is over mathematical integers. Your code uses machine integers and must be provably free of overflow and division by zero on every path.
+- Allowed: `let` (annotate the type when the initializer is a bare literal), `let mut` and assignment, `if`/`else`, `return`, `+ - * / %`, comparisons, `&& || !`, `as` between integer types (`u128`/`i128` are available as intermediates, up to 2^127-1), `.min() .max() .abs_diff() .saturating_add() .saturating_sub()`, constants such as `u64::MAX`.
+- Forbidden: `unsafe`, macros (`panic!`, `unreachable!`, ...), `unwrap`/`expect`, `for`/`loop`/`break`/`continue`, calls to anything not listed under `Operations you may call`, and anything else not listed as allowed.
+- Several outputs are returned as a tuple in declared order.
+- `while` loops are allowed only with doc comments right above them that state what the verifier may assume:
+    /// invariant: i <= n && total == i * step
+    /// decreases: n - i
+    while i < n { .. }
+  Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.
+- Lists. A list type is given under `Records` with all it offers: `Name::new()` (empty), `.len()` (a `usize`), `list[i]` and `list[i].field` to read, the same on the left of `=` or `+=` to write, and `.push(value)`. Nothing else: no iterators, no `for`, no `pop`. A list is copied like a number: `let mut after = brood;`.
+  The verifier must prove that every position read or written is below `.len()`, and that every `push` finds room. Positions are `usize`: write `let mut i: usize = 0;` and convert what you read with `as`.
+  In a contract and in loop annotations: `len(list)`, `list[i]`, `list[i].field`, and the bounded forms `all(k in a .. b: cond)`, `any(k in a .. b: cond)`, `sum(k in a .. b: number)`, `count(k in a .. b: cond)`, each with an optional `where cond` before the colon. A loop over a list needs an invariant that says, with these forms, what holds of the positions already visited (`total == sum(k in 0 .. i: list[k].count)`), and of the list being built (`len(after) == i && all(k in 0 .. i: after[k].age == brood[k].age + 1)`). When you change a list in place, the invariant must also say that the positions not yet visited are as they were. If a value you write into a list has conditions (`where`), the invariant must carry them for the positions written so far.
+- At most 40 lines and cyclomatic complexity 10.
+
+## Output
+Answer with one JSON object and nothing else: {"body": "<the Rust body>"}
+If you believe the contract cannot be met, still give your best body and add "spec_change": "<what you would change and why>". Only a human can change the contract.

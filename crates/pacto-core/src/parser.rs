@@ -6,6 +6,7 @@ use crate::lexer::{lex, Tok, Token};
 
 mod clauses;
 mod decimals;
+mod lists;
 mod units;
 
 type Res<T> = Result<T, Diagnostic>;
@@ -118,6 +119,7 @@ impl Parser {
             module,
             errors: Vec::new(),
             types: Vec::new(),
+            lists: Vec::new(),
             entities: Vec::new(),
             capabilities: Vec::new(),
             ops: Vec::new(),
@@ -126,7 +128,7 @@ impl Parser {
         };
         loop {
             match self.peek() {
-                Tok::Kw("type") => file.types.push(self.type_def()?),
+                Tok::Kw("type") => self.type_item(&mut file)?,
                 Tok::Kw("entity") => file.entities.push(self.entity()?),
                 Tok::Kw("op") => file.ops.push(self.op()?),
                 Tok::Kw("extern") => file.ops.push(self.marked(true)?),
@@ -168,10 +170,7 @@ impl Parser {
         }
     }
 
-    fn type_def(&mut self) -> Res<TypeDef> {
-        self.expect_kw("type")?;
-        let name = self.ident("a type name")?;
-        self.expect_sym("=")?;
+    fn scalar_type(&mut self, name: Name) -> Res<TypeDef> {
         let base_name = self.ident("a base type")?;
         let Some(base) = Base::parse(&base_name.text) else {
             let detail = format!("`{}` is not a base type", base_name.text);
@@ -343,7 +342,7 @@ impl Parser {
             Tok::Kw("false") => ExprKind::Bool(false),
             Tok::Kw("value") => ExprKind::Value,
             // `account.balance`: a field of an entity is a variable with a dotted name.
-            Tok::Ident(_) => return self.path("a name").map(|name| Expr { kind: ExprKind::Var(name.text), span }),
+            Tok::Ident(_) => return self.named(),
             Tok::Sym("(") => {
                 self.bump();
                 let inner = self.expr()?;

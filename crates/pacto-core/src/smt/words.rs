@@ -88,6 +88,9 @@ fn over_words(op: BinOp, lhs: &(String, Kind), rhs: &(String, Kind)) -> (String,
 
 pub(super) fn typed(term: &Term) -> (String, Kind) {
     match term {
+        Term::Len(_) | Term::At { .. } | Term::Fold { .. } => typed(&crate::ir::expand(term)),
+        // Lists hold integers: a wrapping operation has none.
+        Term::Ite { cond, then, other } => (format!("(ite {} {} {})", typed(cond).0, typed(then).0, typed(other).0), Kind::Other),
         Term::Int(value) => (value.to_string(), Kind::Lit(i128::from(*value))),
         Term::Bool(value) => (value.to_string(), Kind::Other),
         Term::Var(text) => (name(text), Kind::Other),

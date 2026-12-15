@@ -41,6 +41,12 @@ const RULES: &str = "\
     while i < n { .. }
   Annotations use contract syntax over mathematical integers (`&&`, `||`, `!`, `==>`, comparisons, `+ - * / %`) and may name inputs and local variables. After the loop the verifier knows only the invariant and that the condition is false, so the invariant must say enough to prove the contract. It must hold on entry and after every turn. `decreases` must be non-negative while the loop runs and strictly smaller after every turn.";
 
+/// What a body does with a list, added to the rules of an operation that has one in sight.
+const LIST_RULES: &str = "
+- Lists. A list type is given under `Records` with all it offers: `Name::new()` (empty), `.len()` (a `usize`), `list[i]` and `list[i].field` to read, the same on the left of `=` or `+=` to write, and `.push(value)`. Nothing else: no iterators, no `for`, no `pop`. A list is copied like a number: `let mut after = brood;`.
+  The verifier must prove that every position read or written is below `.len()`, and that every `push` finds room. Positions are `usize`: write `let mut i: usize = 0;` and convert what you read with `as`.
+  In a contract and in loop annotations: `len(list)`, `list[i]`, `list[i].field`, and the bounded forms `all(k in a .. b: cond)`, `any(k in a .. b: cond)`, `sum(k in a .. b: number)`, `count(k in a .. b: cond)`, each with an optional `where cond` before the colon. A loop over a list needs an invariant that says, with these forms, what holds of the positions already visited (`total == sum(k in 0 .. i: list[k].count)`), and of the list being built (`len(after) == i && all(k in 0 .. i: after[k].age == brood[k].age + 1)`). When you change a list in place, the invariant must also say that the positions not yet visited are as they were. If a value you write into a list has conditions (`where`), the invariant must carry them for the positions written so far.";
+
 /// The rules of a wrapping operation: machine words, where the others have mathematical integers.
 const WORD_RULES: &str = "\
 - Write only the function body. The signature is fixed.
@@ -145,6 +151,9 @@ pub fn prompt(request: &Request) -> String {
         let order = if op.errors.len() > 1 { " When several error conditions hold, the first one declared wins." } else { "" };
         format!("\n- Return `Err({name}::<Name>)` exactly when the contract says so, and `Ok(..)` otherwise.{order}")
     };
+    let in_sight = || std::iter::once(op).chain(&op.uses).flat_map(|op| op.inputs.iter().chain(&op.outputs));
+    let lists = in_sight().any(|var| var.part.as_ref().is_some_and(|part| part.positions > 0));
+    let errors_rule = format!("{errors_rule}{}", if lists { LIST_RULES } else { "" });
     format!(
         "You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.\n\n\
          ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}{}{}\n## Rules\n{}{errors_rule}\n\

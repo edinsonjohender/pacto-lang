@@ -7,9 +7,10 @@
 #   grid.distance: only a == b changes branch, and both branches give 0.
 #   vault.is_expired: only seconds == issued changes, and there `seconds - issued > ttl` is false.
 #
-# Statements in another order, same behaviour (9): round_half_even, units_affordable,
-#   months_to_repay (two), accounts.withdraw, bank.move_money (three) and colony.tick move or swap
-#   statements that do not depend on each other and have no effects.
+# Statements in another order, same behaviour (16): round_half_even, units_affordable,
+#   months_to_repay (two), accounts.withdraw, bank.move_money (three), colony.tick, and in the
+#   brood how_many, add, grow and leave (four) move or swap statements that do not depend on each
+#   other and have no effects: in the brood, the `let` lines before a loop.
 #
 # Statements in another order, in operations with effects (4), allowed by the contract:
 #   ledger.post: the read moved before the check (a read is not a write), and the write swapped
@@ -33,7 +34,7 @@
 #   ledger.close has no `ensures` on what it returns for an empty ledger.
 #
 # None is a body that breaks its contract.
-384 mutants: 298 refuted by the solver, 60 rejected before it, 26 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1, "E0574": 1}
+453 mutants: 343 refuted by the solver, 77 rejected before it, 33 accepted; by the rules on effects: {"E0560": 7, "E0570": 2, "E0571": 1, "E0574": 1}
 payments.abs_amount line 1: `<` to `<=`
 payments.abs_amount line 1: 0 to 1
 payments.withdraw line 1: `>` to `>=`
@@ -60,3 +61,10 @@ bank.move_money line 7: moved to the start
 bank.move_money line 9: swapped with the line before
 bank.move_money line 9: moved to the start
 colony.tick line 7: swapped with the line before
+brood.how_many line 2: swapped with the line before
+brood.add line 5: moved to the start
+brood.grow line 2: swapped with the line before
+brood.leave line 2: swapped with the line before
+brood.leave line 3: swapped with the line before
+brood.leave line 3: moved to the start
+brood.leave line 10: moved to the start
