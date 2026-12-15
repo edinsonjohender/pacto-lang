@@ -1,0 +1,6 @@
+module rounding
+
+// Thousandths to cents for debts as well as credits. Ties go to the even cent, on both sides of zero.
+op round_half_even(milli: i64 where value >= -1_000_000_000_000_000 && value <= 1_000_000_000_000_000) -> (cents: i64)
+  ensures: cents * 10 - milli <= 5 && milli - cents * 10 <= 5
+  ensures: (cents * 10 - milli == 5 || milli - cents * 10 == 5) ==> cents % 2 == 0

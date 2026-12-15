@@ -11,6 +11,7 @@ error: Overflow when target + amount > 18446744073709551615
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransferError { InsufficientBalance, Overflow }
 pub fn transfer(source: u64, target: u64, amount: u64) -> Result<(u64, u64), TransferError>
+The values returned are, in this order: `(s, t)`. The contract calls them by these names.
 
 ## Rules
 - Write only the function body. The signature is fixed.

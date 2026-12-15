@@ -8,6 +8,7 @@ ensures: found == there && amount == stored
 
 ## Rust signature
 pub fn lookup<H: Host>(host: &mut H, id: u32) -> (bool, u64)
+The values returned are, in this order: `(found, amount)`. The contract calls them by these names.
 
 ## Effects
 This operation reaches the outside world only through `host`, its first parameter. Pass it as the first argument to every operation you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.

@@ -14,6 +14,7 @@ error: OutOfStock when first.on_hand - first.reserved < units || second.on_hand 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReservePairError { Closed, OutOfStock }
 pub fn reserve_pair(first: Shelf, second: Shelf, units: u32) -> Result<(Shelf, Shelf), ReservePairError>
+The values returned are, in this order: `(a, b)`. The contract calls them by these names.
 
 ## Records
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

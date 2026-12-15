@@ -11,6 +11,7 @@ error: InsufficientBalance when balance < amount
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WithdrawError { LimitExceeded, InsufficientBalance }
 pub fn withdraw(balance: u64, amount: u64, daily_limit: u64, withdrawn_today: u64) -> Result<(u64, u64), WithdrawError>
+The values returned are, in this order: `(new_balance, new_withdrawn)`. The contract calls them by these names.
 
 ## Rules
 - Write only the function body. The signature is fixed.

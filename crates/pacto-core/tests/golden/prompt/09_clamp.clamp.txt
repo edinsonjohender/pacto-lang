@@ -8,6 +8,7 @@ ensures: adjusted == (r != amount)
 
 ## Rust signature
 pub fn clamp(amount: u64, lowest: u64, highest: u64) -> (u64, bool)
+The values returned are, in this order: `(r, adjusted)`. The contract calls them by these names.
 
 ## Rules
 - Write only the function body. The signature is fixed.

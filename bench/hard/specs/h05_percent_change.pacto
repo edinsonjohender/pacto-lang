@@ -1,0 +1,8 @@
+module change
+
+type Price = u64 where value >= 1 && value <= 1_000_000_000_000
+
+// Change from one price to another in basis points, truncated toward zero. Negative when the price fell.
+op change_bp(old: Price, new: Price) -> (bp: i64)
+  ensures: new >= old ==> bp == (new - old) * 10_000 / old
+  ensures: new < old ==> bp == -((old - new) * 10_000 / old)

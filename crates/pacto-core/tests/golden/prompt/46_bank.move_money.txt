@@ -21,6 +21,7 @@ error: LimitExceeded when target.balance + amount > target.limit
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveMoneyError { InsufficientBalance, LimitExceeded }
 pub fn move_money(source: Account, target: Account, amount: u64) -> Result<(Account, Account, u64), MoveMoneyError>
+The values returned are, in this order: `(debited, credited, left)`. The contract calls them by these names.
 
 ## Records
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

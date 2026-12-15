@@ -8,6 +8,7 @@ ensures: tax == net * rate / 10000
 
 ## Rust signature
 pub fn add_tax(net: u64, rate: u64) -> (u64, u64)
+The values returned are, in this order: `(gross, tax)`. The contract calls them by these names.
 
 ## Rules
 - Write only the function body. The signature is fixed.

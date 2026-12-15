@@ -1,0 +1,6 @@
+module ratio
+
+// a * b / c for values up to 2^63 - 1: the product needs 128 bits, and the quotient may still not fit in 64.
+op mul_div(a: u64 where value <= 9_223_372_036_854_775_807, b: u64 where value <= 9_223_372_036_854_775_807, c: u64 where value > 0) -> (r: u64)
+  ensures: r == a * b / c
+  error: Overflow when a * b / c > 18_446_744_073_709_551_615

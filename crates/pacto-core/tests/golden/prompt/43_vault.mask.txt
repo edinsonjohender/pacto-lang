@@ -7,6 +7,7 @@ ensures: digits == 4
 
 ## Rust signature
 pub fn mask(pin: u32) -> (u32, u8)
+The values returned are, in this order: `(masked, digits)`. The contract calls them by these names.
 
 ## Secrets
 The inputs listed under `secret:` are secret. Nothing about them may be revealed. The verifier runs your code twice with different secrets and the same public inputs: every output not listed under `secret:`, which error is returned, whether an operation that takes `host` is called and every argument it receives that is not secret must come out the same. Do not branch on a secret to decide any of those. No loops.

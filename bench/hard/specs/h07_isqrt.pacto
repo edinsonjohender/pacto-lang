@@ -1,0 +1,6 @@
+module roots
+
+// Integer square root of a large number. Counting up from zero is correct and takes a million turns.
+op isqrt(n: u64 where value <= 1_000_000_000_000) -> (root: u64)
+  ensures: root * root <= n
+  ensures: n < (root + 1) * (root + 1)

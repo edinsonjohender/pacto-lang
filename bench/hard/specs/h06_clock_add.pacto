@@ -1,0 +1,5 @@
+module clock
+
+// Adds seconds to a time of day. What does not fit in the day is returned as whole days.
+op add_seconds(hour: u8 where value < 24, minute: u8 where value < 60, second: u8 where value < 60, add: u32) -> (h: u8 where value < 24, m: u8 where value < 60, s: u8 where value < 60, days: u32)
+  ensures: days * 86_400 + h * 3_600 + m * 60 + s == hour * 3_600 + minute * 60 + second + add

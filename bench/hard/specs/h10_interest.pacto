@@ -1,0 +1,12 @@
+module savings
+
+entity Account
+  balance: u64
+  limit: u64 where value <= 1_000_000_000_000
+  invariant: balance <= limit
+
+// Monthly interest in basis points, truncated. An account never goes over its limit: what does not fit is returned.
+op add_interest(account: Account, rate_bp: u64 where value <= 10_000) -> (after: Account, excess: u64)
+  ensures: after.limit == account.limit
+  ensures: after.balance + excess == account.balance + account.balance * rate_bp / 10_000
+  ensures: excess > 0 ==> after.balance == after.limit

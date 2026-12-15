@@ -240,3 +240,18 @@ The same page describes `{:extern}` as a way to link to external code and says n
 
 **R53. Dafny: body-less methods, `{:extern}`, ghost variables.** Not confirmed. The reference manual was fetched on 2026-12-14 but only its first part was read verbatim; sections 8.15.4 ("Body-less methods, functions, loops, and aggregate statements") and 11.1.4 (`{:extern}`) were not reached. The only verbatim sentence found: "Each language provides a basic Foreign Function Interface (through uses of `:extern`) and a supporting runtime library." Anything this project says about Dafny assuming the specification of a body-less method, or about ghost variables being erased, is from memory.
 <https://dafny.org/dafny/DafnyRef/DafnyRef>
+
+**R54. Kani: one harness at a time, and a global unwinding bound.** Confirmed (page read on 2026-12-15). "`--harness <name>`: By default, Kani checks all proof harnesses it finds. You can switch to checking a single harness using this flag." "`--default-unwind <n>`: Set a default global upper loop unwinding bound for proof harnesses." The page does not say whether the name is matched exactly or as a substring, and mentions no `--exact` flag.
+<https://model-checking.github.io/kani/usage.html>
+
+**R55. Kani: what it checks without being asked.** Confirmed (page read on 2026-12-15). The page gives examples, not a complete list: "we saw Kani spot two major kinds of failures: assertions and panics."; on `%` over an empty list, "will cause a division by zero"; an overflow is reported as "attempt to add with overflow". It also says: "Notably, Kani is not prioritizing all Rust-specific notions of undefined behavior."
+<https://model-checking.github.io/kani/tutorial-kinds-of-failure.html>
+
+**R56. Kani: loops need a bound.** Confirmed (page read on 2026-12-15). "We’re not able to handle code with “unbounded” loops." Without an unwind annotation: "the result is worse: non-termination. Kani simply doesn’t produce a result." "This is the purpose of the `kani::unwind` annotation."
+<https://model-checking.github.io/kani/tutorial-loop-unwinding.html>
+
+**R57. Kani: platforms.** Confirmed (page read on 2026-12-15). "Kani offers an easy installation option on three platforms:" x86_64-unknown-linux-gnu, x86_64-apple-darwin and aarch64-apple-darwin. "Other platforms are either not yet supported or require instead that you build from source". Windows is not mentioned on the page.
+<https://model-checking.github.io/kani/install-guide.html>
+
+**R58. Kani: stubbing.** Confirmed (page read on 2026-12-15; the address in R52 was wrong, this one loads). "Stubbing (or mocking) is an unstable feature". "Support for stubbing is currently **limited to functions and methods**." Enabled with "the `-Z stubbing` option".
+<https://model-checking.github.io/kani/reference/experimental/stubbing.html>

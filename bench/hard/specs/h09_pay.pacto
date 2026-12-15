@@ -1,0 +1,20 @@
+module wallet
+
+extern op read_balance(account: u32) -> (found: bool, balance: u64 where value <= 1_000_000_000)
+  effects: storage(read)
+
+extern op write_balance(account: u32, balance: u64 where value <= 1_000_000_000) -> (saved: bool)
+  effects: storage(write)
+
+// Pays a price plus a fee of 1% and one unit from an account. Nothing is written unless the payment can be made,
+// and `done` says whether the write was.
+op pay(account: u32, price: u64 where value >= 1 && value <= 1_000_000) -> (done: bool, paid: u64, left: u64)
+  uses: read_balance, write_balance
+  effects: storage
+  observes: found, balance = read_balance(account)
+  observes: saved = write_balance(account, balance - price - price / 100 - 1)
+  ensures: paid == price + price / 100 + 1
+  ensures: left == balance - paid
+  ensures: done == saved
+  error: UnknownAccount when !found
+  error: InsufficientFunds when balance < price + price / 100 + 1

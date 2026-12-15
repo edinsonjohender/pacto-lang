@@ -1,0 +1,14 @@
+module session
+
+extern op now() -> (seconds: u64 where value <= 4_000_000_000)
+  effects: time
+
+// A session can be renewed only while it is alive, and the new deadline counts from the clock, not from the old one.
+op renew(issued: u64 where value <= 4_000_000_000, ttl: u64 where value >= 1 && value <= 86_400) -> (deadline: u64)
+  uses: now
+  effects: time
+  observes: at = now()
+  ensures: deadline == at + ttl
+  never: deadline <= at
+  error: ClockWentBack when at < issued
+  error: Expired when at - issued > ttl

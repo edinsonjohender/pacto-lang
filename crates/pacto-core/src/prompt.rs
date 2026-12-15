@@ -126,6 +126,15 @@ fn boundaries(op: &Operation) -> String {
     text
 }
 
+/// The names of the outputs in the order the signature returns them: its types alone do not say.
+fn returned(op: &Operation) -> String {
+    let names: Vec<&str> = crate::ir::slots(&op.outputs).iter().map(|slot| slot.name).collect();
+    if names.len() < 2 {
+        return String::new();
+    }
+    format!("The values returned are, in this order: `({})`. The contract calls them by these names.\n", names.join(", "))
+}
+
 /// Minimal context: the contract of this operation and nothing about the rest of the project.
 pub fn prompt(request: &Request) -> String {
     let op = request.op;
@@ -139,11 +148,12 @@ pub fn prompt(request: &Request) -> String {
     };
     format!(
         "You are implementing one operation of a Pacto specification. A verifier, not a person, decides whether your code is accepted.\n\n\
-         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}{}\n## Rules\n{RULES}{errors_rule}\n\
+         ## Contract of `{}`\n{}\n\n## Rust signature\n{enum_text}{}\n{}{}{}{}\n## Rules\n{RULES}{errors_rule}\n\
          - At most {} lines and cyclomatic complexity {}.\n\n## Output\n{OUTPUT}\n{}",
         op.name,
         rustgen::contract(op).join("\n"),
         rustgen::signature(op),
+        returned(op),
         entities(op),
         boundaries(op),
         dependencies(op),

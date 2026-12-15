@@ -13,6 +13,7 @@ ensures: done ==> left == balance - amount
 
 ## Rust signature
 pub fn withdraw<H: Host>(host: &mut H, account: u32, amount: u64) -> (bool, u64)
+The values returned are, in this order: `(done, left)`. The contract calls them by these names.
 
 ## Effects
 This operation reaches the outside world only through `host`, its first parameter. Pass it as the first argument to every operation you call whose signature takes it: `callee(host, ..)`. Do nothing else with it. Two calls to the same operation may return different values.

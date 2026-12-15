@@ -7,6 +7,7 @@ ensures: first - other < 3
 
 ## Rust signature
 pub fn three_installments(total: u64) -> (u64, u64)
+The values returned are, in this order: `(first, other)`. The contract calls them by these names.
 
 ## Rules
 - Write only the function body. The signature is fixed.

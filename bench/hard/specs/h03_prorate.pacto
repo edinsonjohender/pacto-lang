@@ -1,0 +1,10 @@
+module prorate
+
+type Weight = u64 where value <= 1_000_000
+
+// Splits an amount in three by weight. Nothing is lost: the last part takes what rounding left.
+op split3(amount: u64 where value <= 1_000_000_000_000, w1: Weight, w2: Weight, w3: Weight) -> (p1: u64, p2: u64, p3: u64)
+  requires: w1 + w2 + w3 > 0
+  ensures: p1 == amount * w1 / (w1 + w2 + w3)
+  ensures: p2 == amount * w2 / (w1 + w2 + w3)
+  ensures: p1 + p2 + p3 == amount

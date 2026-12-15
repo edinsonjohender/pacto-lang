@@ -8,22 +8,29 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # The version the recorded results were produced with.
+  KANI_VERSION: 0.68.0
 
 jobs:
   kani:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Write the harnesses
-        run: cargo run --example kani_harness -- specs/valid fixtures "$RUNNER_TEMP/kani"
+        run: |
+          cargo run --example kani_harness -- specs/valid fixtures "$RUNNER_TEMP/kani"
+          cargo run --example kani_harness -- bench/hard/specs bench/hard/fixtures "$RUNNER_TEMP/kani-hard"
       - name: Install Kani
         run: |
-          cargo install --locked kani-verifier
+          cargo install --locked kani-verifier --version "$KANI_VERSION"
           cargo kani setup
           cd "$RUNNER_TEMP/kani" && cargo kani --version
       - name: Check every harness
-        run: bash scripts/kani.sh "$RUNNER_TEMP/kani" 120
+        run: bash scripts/kani.sh "$RUNNER_TEMP/kani" 120 900
+      - name: Check the hard benchmark
+        if: always()
+        run: bash scripts/kani.sh "$RUNNER_TEMP/kani-hard" 120 900
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
@@ -33,3 +40,5 @@ jobs:
             ${{ runner.temp }}/kani/results.tsv
             ${{ runner.temp }}/kani/skipped.tsv
             ${{ runner.temp }}/kani/harnesses.txt
+            ${{ runner.temp }}/kani-hard/results.tsv
+            ${{ runner.temp }}/kani-hard/skipped.tsv

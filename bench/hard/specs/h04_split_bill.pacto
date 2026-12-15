@@ -1,0 +1,6 @@
+module bill
+
+// Everyone pays the same, and the first person also pays the cents that do not divide.
+op split_bill(total: u64 where value <= 1_000_000_000, people: u64 where value >= 1 && value <= 100) -> (each: u64, first: u64)
+  ensures: first + each * (people - 1) == total
+  ensures: first >= each && first - each < people

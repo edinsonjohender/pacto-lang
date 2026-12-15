@@ -6,6 +6,7 @@ ensures: remainder < 100
 
 ## Rust signature
 pub fn to_units(cents: u64) -> (u64, u64)
+The values returned are, in this order: `(units, remainder)`. The contract calls them by these names.
 
 ## Rules
 - Write only the function body. The signature is fixed.

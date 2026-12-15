@@ -20,6 +20,7 @@ error: LimitExceeded when target.balance + amount > target.limit
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransferError { InsufficientBalance, LimitExceeded }
 pub fn transfer(source: Account, target: Account, amount: u64) -> Result<(Account, Account), TransferError>
+The values returned are, in this order: `(from, to)`. The contract calls them by these names.
 
 ## Records
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

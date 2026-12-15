@@ -10,6 +10,7 @@ error: OutOfStock when stock_a < quantity || stock_b < quantity
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReserveKitError { OutOfStock }
 pub fn reserve_kit(stock_a: u64, stock_b: u64, quantity: u64) -> Result<(u64, u64), ReserveKitError>
+The values returned are, in this order: `(left_a, left_b)`. The contract calls them by these names.
 
 ## Operations you may call
 You know only their contracts. Every call must provably meet the `requires` and `where` of the callee; you may rely on its `ensures`.

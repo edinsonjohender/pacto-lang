@@ -10,6 +10,10 @@ use pacto::ir::{self, Module, Operation, Var};
 use pacto_core::{guard, rustgen};
 use std::path::Path;
 
+/// The end of every harness name. Kani picks harnesses by a piece of their name: with this ending,
+/// `reserve` is no longer a piece of `reserve_kit`.
+const KEPT: &str = "_keeps_its_contract";
+
 /// Why an operation gets no harness, or `None` if it gets one.
 fn left_out(op: &Operation, body: &str) -> Option<&'static str> {
     let looped = |text: &str| ["while ", "for ", "loop "].iter().any(|word| text.contains(word));
@@ -78,7 +82,7 @@ fn harness(op: &Operation) -> String {
     } else {
         format!("    match {call} {{\n        Ok({pattern}) => {{\n            {checks}\n        }}\n{}    }}\n", failed(op, &vars))
     };
-    format!("#[kani::proof]\nfn {}() {{\n{inputs}    kani::assume(guard::holds({}));\n{judged}}}\n", op.name, list(&assumed, &vars))
+    format!("#[kani::proof]\nfn {}{KEPT}() {{\n{inputs}    kani::assume(guard::holds({}));\n{judged}}}\n", op.name, list(&assumed, &vars))
 }
 
 /// The accepted body of every operation of a module, or `None` if one is missing.
@@ -98,7 +102,7 @@ fn module_file(stem: &str, module: &Module, bodies: &[String], written: &mut Wri
         match left_out(op, body) {
             Some(reason) => written.skipped.push(format!("{}\t{reason}", op.id)),
             None => {
-                written.harnesses.push(format!("m_{stem}::proofs::{}", op.name));
+                written.harnesses.push(format!("m_{stem}::proofs::{}{KEPT}", op.name));
                 proofs.push_str(&harness(op));
             }
         }
