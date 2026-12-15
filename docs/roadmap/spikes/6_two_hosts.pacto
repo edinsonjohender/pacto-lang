@@ -1,0 +1,16 @@
+module step
+
+extern op now() -> (seconds: u64 where value <= 4_000_000_000)
+  effects: time
+
+extern op roll() -> (number: u64 where value < 1000)
+  effects: random
+
+op tick(last: u64 where value <= 4_000_000_000, chance: u64 where value <= 1000) -> (elapsed: u64, lays: bool)
+  uses: now, roll
+  effects: time, random
+  observes: at = now()
+  observes: dice = roll()
+  ensures: at >= last ==> elapsed == at - last
+  ensures: at < last ==> elapsed == 0
+  ensures: lays == (dice < chance)

@@ -1,0 +1,8 @@
+(set-logic QF_BV)
+(declare-const s (_ BitVec 64))
+(define-fun x1 () (_ BitVec 64) (bvxor s (bvlshr s #x000000000000000c)))
+(define-fun x2 () (_ BitVec 64) (bvxor x1 (bvshl x1 #x0000000000000019)))
+(define-fun x3 () (_ BitVec 64) (bvxor x2 (bvlshr x2 #x000000000000001b)))
+(assert (not (= s #x0000000000000000)))
+(assert (= x3 #x0000000000000000))
+(check-sat)

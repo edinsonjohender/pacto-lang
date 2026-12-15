@@ -1,0 +1,4 @@
+module rng
+
+op next(state: u64 where value > 0) -> (after: u64, number: u64)
+  ensures: after > 0

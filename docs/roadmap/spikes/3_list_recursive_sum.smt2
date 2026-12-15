@@ -1,0 +1,7 @@
+(define-fun-rec sum ((a (Array Int Int)) (n Int)) Int (ite (<= n 0) 0 (+ (sum a (- n 1)) (select a (- n 1)))))
+(declare-const a (Array Int Int))
+(declare-const len Int) (declare-const i Int) (declare-const total Int)
+(assert (and (>= i 0) (< i len) (<= len 10000)))
+(assert (= total (sum a i)))
+(assert (not (= (+ total (select a i)) (sum a (+ i 1)))))
+(check-sat)

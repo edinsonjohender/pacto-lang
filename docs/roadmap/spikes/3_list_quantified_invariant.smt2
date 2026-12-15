@@ -1,0 +1,7 @@
+(declare-const a (Array Int Int))
+(declare-const len Int) (declare-const k Int) (declare-const max Int)
+(assert (and (>= len 0) (<= len 10000) (>= k 0) (< k len)))
+(assert (forall ((j Int)) (=> (and (>= j 0) (< j k)) (<= (select a j) max))))
+(define-fun b () (Array Int Int) (store a k (ite (<= (select a k) max) (select a k) max)))
+(assert (not (forall ((j Int)) (=> (and (>= j 0) (< j (+ k 1))) (<= (select b j) max)))))
+(check-sat)

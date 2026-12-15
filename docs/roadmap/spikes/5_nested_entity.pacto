@@ -1,0 +1,12 @@
+module nest
+
+entity Task
+  kind: u8 where value <= 3
+  progress: u32
+
+entity Ant
+  age: u32
+  task: Task
+
+op work(ant: Ant) -> (after: Ant)
+  ensures: after.task.progress == ant.task.progress + 1

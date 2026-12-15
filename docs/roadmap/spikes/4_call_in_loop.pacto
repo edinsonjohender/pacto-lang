@@ -1,0 +1,10 @@
+module colony
+
+op feed_one(food: u64 where value <= 1_000_000, ration: u64 where value >= 1 && value <= 100) -> (left: u64)
+  ensures: food >= ration ==> left == food - ration
+  ensures: food < ration ==> left == food
+
+op feed_all(food: u64 where value <= 1_000_000, ants: u64 where value <= 1_000, ration: u64 where value >= 1 && value <= 100) -> (left: u64)
+  uses: feed_one
+  ensures: left <= food
+  ensures: food >= ants * ration ==> left == food - ants * ration

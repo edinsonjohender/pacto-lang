@@ -255,3 +255,34 @@ The same page describes `{:extern}` as a way to link to external code and says n
 
 **R58. Kani: stubbing.** Confirmed (page read on 2026-12-15; the address in R52 was wrong, this one loads). "Stubbing (or mocking) is an unstable feature". "Support for stubbing is currently **limited to functions and methods**." Enabled with "the `-Z stubbing` option".
 <https://model-checking.github.io/kani/reference/experimental/stubbing.html>
+
+**R59. Verus: mathematical collections.** Confirmed (page read on 2026-12-15). "The Verus libraries contain types `Seq<T>`, `Set<T>`, `ISet<T>`, `Map<Key, Value>`, and `IMap<Key, Value>`". "`Seq`, `Set`, and `Map` objects are always finite." The page does not describe how an executable `Vec` relates to a `Seq`; that it is seen through a view is from memory.
+<https://verus-lang.github.io/verus/guide/spec_lib.html>
+
+**R60. Verus: bit operations are a separate solver mode.** Confirmed (page read on 2026-12-15). "In its default prover mode, Verus treats bitwise operations like `&`, `|`, `^`, `<<` and `>>` as uninterpreted functions." "To handle these situations, Verus provides the specialized solver mode `bit_vector`." Assertions in that mode "do not include any ambient facts from the surrounding context", and "the bitvector solver cannot reason over _symbolic_ integer values."
+<https://verus-lang.github.io/verus/guide/bitvec.html>
+
+**R61. Verus: quantifiers need triggers.** Confirmed (page read on 2026-12-15). "We can’t expect the SMT solver to literally expand the `forall` into an infinite list of expressions." "A _trigger_ is simply an expression or set of expressions that the SMT solver uses as a pattern to match with."
+<https://verus-lang.github.io/verus/guide/forall.html>
+
+**R62. Verus: nonlinear arithmetic is off by default.** Confirmed (page read on 2026-12-15). "Verus _intentionally_ disables theories of nonlinear arithmetic in its default prover mode." Of the general-purpose way to prove such facts: "unfortunately it is somewhat unpredictable."
+<https://verus-lang.github.io/verus/guide/nonlinear.html>
+
+**R63. Z3: bit-vectors, and their cost next to integers.** Confirmed (page read on 2026-12-15). "The theory of bit-vectors allows modeling the precise semantics of unsigned and of signed two-complements arithmetic." Under "You can mix integers and bit-vectors.": "Note that reasoning in the combination has significant overhead".
+<https://microsoft.github.io/z3guide/docs/theories/Bitvectors>
+
+**R64. Z3: quantifiers.** Confirmed (page read on 2026-12-15). With quantifiers Z3 "is no longer a decision procedure for such formulas in general". "Quantifier reasoning is undecidable." "We call the matching problem E-matching."
+<https://microsoft.github.io/z3guide/docs/logic/Quantifiers>
+
+**R65. Z3: arrays.** Confirmed (page read on 2026-12-15). "The expression (select a i) returns the value stored at position i of the array a;" "(store a i v) returns a new array identical to a, but on position i it contains the value v."
+<https://microsoft.github.io/z3guide/docs/theories/Arrays>
+
+**R66. Dafny: sequences and bit-vector types.** Confirmed (pages read on 2026-12-15). "Sequences are a built-in Dafny type representing an ordered list." "Sequences are an immutable value type: they cannot be modified once they are created." From the reference manual, section 5.2.4: "Dafny includes a family of bit-vector types, each type having a specific, constant length". "Bit-vector values are always considered unsigned."
+<https://dafny.org/dafny/OnlineTutorial/Sequences> · <https://dafny.org/dafny/DafnyRef/DafnyRef>
+
+**R67. SPARK: containers made for proof, bounded and without allocation.** Confirmed (page read on 2026-12-15). "The formal containers are a variation of the standard containers with API changes that allow adding suitable contracts,". "Bounded definite formal containers can only contain definite objects". "They do not use dynamic allocation." On functional containers: "To model complex data structures, one often needs simpler, mathematical like containers."
+<https://docs.adacore.com/spark2014-docs/html/ug/en/source/spark_libraries.html>
+
+**R68. SPARK: fixed-point types.** Partly confirmed (page read on 2026-12-15). No sentence was found that says fixed-point types are supported. The list of limitations names only narrow cases: "a conversion between a fixed-point type and a floating-point type (unsupported-conv-fixed-float)" and "a multiplication or division between a fixed-point and a floating-point value (unsupported-op-fixed-float)". That the rest of fixed-point arithmetic is handled is an inference from that list, not a quote.
+<https://docs.adacore.com/spark2014-docs/html/ug/en/appendix/gnatprove_limitations.html>
+

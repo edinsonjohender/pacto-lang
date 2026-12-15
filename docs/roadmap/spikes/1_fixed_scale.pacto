@@ -1,0 +1,9 @@
+module economy
+
+// Thousandths of a unit of food: 1.250 is 1_250.
+type Milli = u64 where value <= 1_000_000_000_000
+
+op eat(food: Milli, ants: u64 where value <= 10_000_000, ration: Milli where value <= 1_000) -> (left: Milli, fed: u64)
+  ensures: fed <= ants
+  ensures: left + fed * ration == food
+  ensures: fed < ants ==> left < ration

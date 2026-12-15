@@ -1,0 +1,9 @@
+module step
+extern op roll() -> (number: u64 where value < 1000)
+  effects: random
+op two(chance: u64 where value <= 1000) -> (both: bool)
+  uses: roll
+  effects: random
+  observes: a = roll()
+  observes: b = roll()
+  ensures: both == (a < chance && b < chance)
