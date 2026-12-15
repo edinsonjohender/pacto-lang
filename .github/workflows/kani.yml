@@ -21,11 +21,17 @@ jobs:
         run: |
           cargo run --example kani_harness -- specs/valid fixtures "$RUNNER_TEMP/kani"
           cargo run --example kani_harness -- bench/hard/specs bench/hard/fixtures "$RUNNER_TEMP/kani-hard"
+          cargo run --example kani_harness -- bench/kani-control/specs bench/kani-control/fixtures "$RUNNER_TEMP/kani-control"
       - name: Install Kani
         run: |
           cargo install --locked kani-verifier --version "$KANI_VERSION"
           cargo kani setup
           cd "$RUNNER_TEMP/kani" && cargo kani --version
+      # Bodies broken on purpose: Kani has to refute all of them, or "verified" below means nothing.
+      - name: Kani refutes what is wrong
+        run: |
+          bash scripts/kani.sh "$RUNNER_TEMP/kani-control" 300 || true
+          test "$(grep -c "refuted" "$RUNNER_TEMP/kani-control/results.tsv")" -eq 3
       - name: Check every harness
         run: bash scripts/kani.sh "$RUNNER_TEMP/kani" 120 900
       - name: Check the hard benchmark
@@ -42,3 +48,4 @@ jobs:
             ${{ runner.temp }}/kani/harnesses.txt
             ${{ runner.temp }}/kani-hard/results.tsv
             ${{ runner.temp }}/kani-hard/skipped.tsv
+            ${{ runner.temp }}/kani-control/results.tsv

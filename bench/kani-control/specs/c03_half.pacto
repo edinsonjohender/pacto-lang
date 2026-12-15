@@ -1,0 +1,5 @@
+module payments
+
+// Thousandths to cents, rounding half up.
+op round_half_up(milli: u64 where value <= 1_000_000_000_000_000) -> (cents: u64)
+  ensures: cents == (milli + 5) / 10

@@ -1,0 +1,1 @@
+Ok(balance - amount)
