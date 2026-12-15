@@ -3,8 +3,9 @@
 use super::*;
 use crate::diag::Span;
 
-/// The most values a list may be declared to hold. Every position is a variable of the proof.
-pub const MOST: u32 = 64;
+/// The most values a list may be declared to hold. The proof does not depend on it; what does is
+/// the Rust a list becomes, which holds its values in place and is copied like a number.
+pub const MOST: u32 = 1024;
 
 /// The pieces of a bounded form.
 pub(super) struct Parts<'e> {

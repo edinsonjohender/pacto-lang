@@ -42,7 +42,8 @@ impl<'ast> Visit<'ast> for Assigned {
 
 /// The `/// invariant:` and `/// decreases:` lines above a loop.
 pub(super) fn annotations(attrs: &[syn::Attribute], keyword: &str, state: &State) -> Res<Vec<Term>> {
-    let known = |name: &str| state.env.iter().rev().find(|(known, _)| known == name).map(|(_, value)| value.ty == Ty::Bool);
+    let found = |(_, value): &(String, Value)| (matches!(value.ty, Ty::Bool | Ty::Bools(_)), element(value.ty).map_or(0, |(_, most)| most));
+    let known = |name: &str| state.env.iter().rev().find(|(known, _)| known == name).map(found);
     let mut terms = Vec::new();
     for attr in attrs.iter().filter(|attr| attr.path().is_ident("doc")) {
         let syn::Meta::NameValue(meta) = &attr.meta else { continue };
@@ -64,6 +65,37 @@ fn rounded(num: &Term, den: &Term, state: &State) -> Option<Res<String>> {
         Ok(((_, true), _) | (_, (_, true))) => None,
         Ok(((num, _), (den, _))) => Some(Ok(smt::nearest(&num, &den))),
         Err(error) => Some(Err(error)),
+    }
+}
+
+/// What a list in scope holds at a position.
+fn held(array: &str, index: &Term, state: &State) -> Res<(String, bool)> {
+    let found = state.env.iter().rev().find(|(known, _)| known == array);
+    let (_, value) = found.ok_or_else(|| outside(format!("`{array}` in a loop annotation is not a list in scope")))?;
+    Ok((smt::select(&value.smt, &contract(index, state)?.0), matches!(value.ty, Ty::Bools(_))))
+}
+
+/// A form over every position: the position is one more variable in scope, a number.
+fn over_positions(term: &Term, state: &State) -> Res<(String, bool)> {
+    let (Term::Quant { var, .. } | Term::Total { var, .. }) = term else { unreachable!("called on a form over positions") };
+    let mut inner = state.clone();
+    inner.env.push((var.clone(), Value { smt: smt::name(var), ty: Ty::Int(IntType { bits: 64, signed: false }) }));
+    match term {
+        Term::Quant { all, body, triggers, .. } => {
+            let triggers = triggers.iter().map(|trigger| contract(trigger, &inner).map(|(smt, _)| smt)).collect::<Res<Vec<_>>>()?;
+            Ok((smt::quantified(*all, var, &contract(body, &inner)?.0, &triggers), true))
+        }
+        Term::Total { from, to, body, .. } => {
+            let whole = match &**body {
+                Term::Select { array, index } if **index == Term::Var(var.clone()) => {
+                    state.env.iter().rev().find(|(known, _)| known == array).map(|(_, value)| value.smt.clone())
+                }
+                _ => None,
+            };
+            let (from, to, body) = (contract(from, state)?.0, contract(to, state)?.0, contract(body, &inner)?.0);
+            Ok((smt::total(var, &from, &to, &body, whole.as_deref()), false))
+        }
+        _ => unreachable!("called on a form over positions"),
     }
 }
 
@@ -103,6 +135,8 @@ pub(super) fn contract(term: &Term, state: &State) -> Res<(String, bool)> {
         }
         Term::Round { num, den } => (rounded(num, den, state).ok_or_else(mismatch)??, false),
         Term::Len(_) | Term::At { .. } | Term::Fold { .. } => contract(&ir::expand(term), state)?,
+        Term::Select { array, index } => held(array, index, state)?,
+        Term::Quant { .. } | Term::Total { .. } => over_positions(term, state)?,
     })
 }
 
@@ -116,12 +150,14 @@ impl<'a> Exec<'a> {
         for (name, value) in state.env.iter_mut().filter(|(name, _)| assigned.touches(name)) {
             let symbol = format!("{name}@{}", self.calls);
             value.smt = smt::name(&symbol);
-            if let Ty::Int(int) = value.ty {
-                self.body.facts.push(in_range(&value.smt, int));
+            self.body.facts.extend(typed(value));
+            self.body.fresh.push((symbol, sort_of(value.ty)));
+            match element(value.ty) {
+                Some((_, most)) => {
+                    shown.extend((0..most.min(lists::SHOWN)).map(|at| (lists::at(name, at), smt::select(&value.smt, &at.to_string()))))
+                }
+                None => shown.push((name.clone(), value.smt.clone())),
             }
-            let sort = if value.ty == Ty::Bool { smt::Sort::Bool } else { smt::Sort::Int };
-            self.body.fresh.push((symbol, sort));
-            shown.push((name.clone(), value.smt.clone()));
         }
         shown
     }

@@ -4,7 +4,10 @@ use crate::ast::Base;
 use crate::diag::Diagnostic;
 use crate::ir::{Clause, Operation, Term, Var};
 use crate::smt::{self, Answer, Prover, Query, Sort};
-use std::collections::BTreeMap;
+
+mod shown;
+
+pub(crate) use shown::{every_in_range, inputs_shown, shown};
 
 /// An implementation as the verifier sees it: its paths and its internal checks.
 /// Every expression is SMT over the inputs of the operation.
@@ -71,6 +74,8 @@ pub(crate) struct Obligation {
 
 pub fn sort(var: &Var) -> Sort {
     match var.ty {
+        Base::Bool if var.many() => Sort::Bools,
+        Base::Int(int) if var.many() => Sort::Ints(int),
         Base::Bool => Sort::Bool,
         Base::Int(int) if var.word => Sort::Bits(int.bits),
         Base::Int(_) => Sort::Int,
@@ -84,6 +89,9 @@ pub(crate) fn range(var: &Var) -> Option<String> {
         return None;
     }
     let name = smt::name(&var.name);
+    if var.many() {
+        return Some(every_in_range(&name, int));
+    }
     Some(format!("(and (>= {name} {}) (<= {name} {}))", smt::int(int.min()), int.max()))
 }
 
@@ -145,16 +153,15 @@ struct Builder<'a> {
 
 impl Builder<'_> {
     fn push(&mut self, code: &'static str, node: &str, detail: String, when: &[String], goal: String, outputs: &[String]) {
-        let extra: Vec<(String, String)> =
-            self.op.outputs.iter().zip(outputs).map(|(var, value)| (var.name.clone(), value.clone())).collect();
+        let extra: Vec<(String, String)> = self.op.outputs.iter().zip(outputs).flat_map(|(var, value)| shown(var, value)).collect();
         self.push_showing(code, node, detail, when, goal, &extra);
     }
 
     /// Like `push`, with extra labelled expressions to report in a counterexample.
     fn push_showing(&mut self, code: &'static str, node: &str, detail: String, when: &[String], goal: String, extra: &[(String, String)]) {
-        let inputs = self.op.inputs.iter().map(|var| var.name.clone());
-        let labels = inputs.clone().chain(extra.iter().map(|(label, _)| label.clone())).collect();
-        let show = inputs.map(|n| smt::name(&n)).chain(extra.iter().map(|(_, value)| value.clone())).collect();
+        let (inputs, asked) = inputs_shown(self.op);
+        let labels = inputs.into_iter().chain(extra.iter().map(|(label, _)| label.clone())).collect();
+        let show = asked.into_iter().chain(extra.iter().map(|(_, value)| value.clone())).collect();
         let query = Query { assumptions: when.to_vec(), goal, show };
         self.found.push(Obligation { code, node: node.to_string(), detail, query, labels });
     }
@@ -206,21 +213,6 @@ fn obligations(op: &Operation, body: &Body) -> Vec<Obligation> {
     builder.found
 }
 
-/// `18446744073709551615` → `2^64-1`: type limits read better this way.
-fn pretty(value: &str) -> String {
-    let Ok(number) = value.parse::<i128>() else { return value.to_string() };
-    for bits in [63u32, 64] {
-        let power = 1i128 << bits;
-        match number {
-            n if n == power => return format!("2^{bits}"),
-            n if n == power - 1 => return format!("2^{bits}-1"),
-            n if n == -power => return format!("-2^{bits}"),
-            _ => {}
-        }
-    }
-    value.to_string()
-}
-
 fn diagnose(obligation: Obligation, answer: Answer) -> Option<Diagnostic> {
     let values = match answer {
         Answer::Proved => return None,
@@ -230,15 +222,7 @@ fn diagnose(obligation: Obligation, answer: Answer) -> Option<Diagnostic> {
         }
         Answer::Refuted(values) => values,
     };
-    let mut counterexample: BTreeMap<String, String> = obligation.labels.into_iter().zip(values.iter().map(|v| pretty(v))).collect();
-    // Of a list, only what it holds: the positions past its length say nothing.
-    let lengths: Vec<(String, usize)> =
-        counterexample.iter().filter_map(|(name, value)| Some((format!("{}.", name.strip_suffix(".len")?), value.parse().ok()?))).collect();
-    let past = |name: &str, (list, length): &(String, usize)| {
-        let position = name.strip_prefix(list.as_str()).and_then(|rest| rest.split('.').next()).and_then(|at| at.parse::<usize>().ok());
-        position.is_some_and(|at| at >= *length)
-    };
-    counterexample.retain(|name, _| !lengths.iter().any(|list| past(name, list)));
+    let counterexample = shown::counterexample(obligation.labels, &values);
     Some(Diagnostic::new(obligation.code, obligation.detail).on(obligation.node).with_counterexample(counterexample))
 }
 
@@ -246,15 +230,28 @@ fn consts(op: &Operation) -> Vec<(String, Sort)> {
     op.inputs.iter().chain(&op.outputs).chain(crate::observe::vars(op)).map(|var| (var.name.clone(), sort(var))).collect()
 }
 
+/// The answer to a goal from the answers to its conditions: a counterexample to one is one to all.
+fn together(answers: Vec<Answer>) -> Answer {
+    let refuted = answers.iter().find(|answer| matches!(answer, Answer::Refuted(_))).cloned();
+    let proved = answers.iter().all(|answer| *answer == Answer::Proved);
+    refuted.unwrap_or(if proved { Answer::Proved } else { Answer::Unknown })
+}
+
 pub(crate) fn solve(consts: &[(String, Sort)], base: &[String], found: Vec<Obligation>, solver: &dyn Prover) -> Vec<Diagnostic> {
     if found.is_empty() {
         return Vec::new();
     }
-    let queries: Vec<Query> = found.iter().map(|o| o.query.clone()).collect();
-    let answers = match solver.prove(consts, base, &queries) {
-        Ok(answers) => answers,
+    // A goal about every position of a list is asked one condition at a time.
+    let parts: Vec<Vec<String>> = found.iter().map(|o| smt::conjuncts(&o.query.goal)).collect();
+    let asked = |(o, parts): (&Obligation, &Vec<String>)| {
+        parts.iter().map(|goal| Query { goal: goal.clone(), ..o.query.clone() }).collect::<Vec<_>>()
+    };
+    let queries: Vec<Query> = found.iter().zip(&parts).flat_map(asked).collect();
+    let mut answers = match solver.prove(consts, base, &queries) {
+        Ok(answers) => answers.into_iter(),
         Err(error) => return vec![error],
     };
+    let answers: Vec<Answer> = parts.iter().map(|parts| together(answers.by_ref().take(parts.len()).collect())).collect();
     let mut errors: Vec<Diagnostic> = Vec::new();
     for diagnostic in found.into_iter().zip(answers).filter_map(|(o, a)| diagnose(o, a)) {
         // The same contract can fail on several paths: the first is enough.
@@ -308,6 +305,13 @@ fn defined(term: &Term) -> Option<String> {
                 Some(smt::and(&parts))
             }
             Term::Len(_) | Term::At { .. } | Term::Fold { .. } => defined(&crate::ir::expand(term)),
+            Term::Select { index, .. } => defined(index),
+            Term::Quant { var, body, .. } => defined(body).map(|inside| smt::quantified(true, var, &inside, &[])),
+            Term::Total { var, from, to, body } => {
+                let inside = defined(body).map(|inside| smt::quantified(true, var, &inside, &[]));
+                let parts: Vec<String> = [defined(from), defined(to), inside].into_iter().flatten().collect();
+                (!parts.is_empty()).then(|| smt::and(&parts))
+            }
             Term::Ite { cond, then, other } => {
                 let chosen = [(smt::term(cond), defined(then)), (smt::not(&smt::term(cond)), defined(other))];
                 let sides = chosen.into_iter().filter_map(|(when, side)| side.map(|side| format!("(=> {when} {side})")));
@@ -345,8 +349,7 @@ impl Wellformed<'_> {
         for clause in clauses {
             if let Some(goal) = defined(&clause.term) {
                 let detail = format!("`{}` may divide by zero", clause.text);
-                let labels: Vec<String> = self.op.inputs.iter().map(|var| var.name.clone()).collect();
-                let show = labels.iter().map(|n| smt::name(n)).collect();
+                let (labels, show) = inputs_shown(self.op);
                 let query = Query { assumptions: self.known.clone(), goal, show };
                 self.found.push(Obligation { code: "E0502", node: clause.id.clone(), detail, query, labels });
             }

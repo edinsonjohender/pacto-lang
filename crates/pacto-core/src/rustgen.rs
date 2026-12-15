@@ -92,18 +92,10 @@ pub fn contract_doc(op: &Operation) -> String {
     contract(op).iter().map(|line| format!("/// {line}\n")).collect()
 }
 
-/// What the types of the parameters say, one line each. A list says once, of its first position,
-/// what holds at every one.
+/// What the types of the parameters say, one line each.
 fn refinements(op: &Operation) -> Vec<String> {
-    let first = |var: &&Var| {
-        var.part.as_ref().is_none_or(|part| part.positions == 0 || part.field == "len" || part.field.split('.').next() == Some("0"))
-    };
-    let every = |clause: &ir::Clause, var: &Var| match var.part.as_ref().filter(|part| part.positions > 0 && part.field != "len") {
-        Some(part) => format!("where: {}, and so at every position of `{}`", clause.text, part.slot),
-        None => format!("where: {}", clause.text),
-    };
-    let vars = op.inputs.iter().chain(&op.outputs).filter(first);
-    vars.flat_map(|var| var.refinements.iter().map(move |clause| every(clause, var))).collect()
+    let vars = op.inputs.iter().chain(&op.outputs);
+    vars.flat_map(|var| var.refinements.iter().map(|clause| format!("where: {}", clause.text))).collect()
 }
 
 /// The contract of an operation, one clause per line, self-contained.

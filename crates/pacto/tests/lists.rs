@@ -1,8 +1,9 @@
-//! Lists: a length and one variable per position, and contracts that unfold over them.
+//! Lists: a length and what is held, every position at once, and contracts that say things of every position.
 
 use pacto::commands::Options;
 use pacto::judge::{judge, Report};
 use pacto::limits::Limits;
+use pacto::smt::{self, Answer};
 use pacto::z3::Solver;
 use pacto::{assemble, init};
 
@@ -30,9 +31,10 @@ fn rejected(src: &str) -> Vec<String> {
 fn a_list_is_a_length_and_the_variables_of_every_position() {
     let module = pacto::compile(BROOD).unwrap();
     let op = module.ops.iter().find(|op| op.name == "how_many").unwrap();
-    let names: Vec<&str> = op.inputs.iter().take(5).map(|var| var.name.as_str()).collect();
-    assert_eq!(names, ["brood.len", "brood.0.age", "brood.0.count", "brood.1.age", "brood.1.count"]);
-    assert_eq!(op.inputs.len(), 1 + 16 * 2);
+    // What it holds is one variable per plain value, whatever the size: every position at once.
+    let names: Vec<&str> = op.inputs.iter().map(|var| var.name.as_str()).collect();
+    assert_eq!(names, ["brood.len", "brood.0.age", "brood.0.count"]);
+    assert!(op.inputs[1].many() && !op.inputs[0].many());
     assert_eq!(op.inputs[0].refinements[0].text, "len(brood) <= 16");
     assert_eq!(op.ensures[0].text, "total == sum(i in 0 .. len(brood): brood[i].count)");
     assert_eq!(pacto::rustgen::signature(op), "pub fn how_many(brood: Brood) -> u64");
@@ -43,9 +45,9 @@ fn a_list_is_a_length_and_the_variables_of_every_position() {
     let spec = BROOD.replace("count: u32", "count: u32 where value <= 1000");
     let module = pacto::compile(&spec).unwrap();
     let op = module.ops.iter().find(|op| op.name == "how_many").unwrap();
-    assert_eq!(op.inputs[6].refinements[0].text, "2 < len(brood) ==> brood[2].count <= 1000");
+    assert_eq!(op.inputs[2].refinements[0].text, "all(at in 0 .. len(brood): brood[at].count <= 1000)");
     let lines = pacto::rustgen::contract(op);
-    assert_eq!(lines[1], "where: 0 < len(brood) ==> brood[0].count <= 1000, and so at every position of `brood`");
+    assert_eq!(lines[1], "where: all(at in 0 .. len(brood): brood[at].count <= 1000)");
     assert_eq!(lines.len(), 3);
 }
 
@@ -67,10 +69,10 @@ fn a_position_read_or_written_has_to_exist() {
     let spec = BROOD.replace("  requires: len(brood) < 16\n", "");
     let report = run_in(&spec, "add", &fixture("add/2"));
     assert_eq!(found(&report)[0], ("E0522", "`after . push (Batch { age : 0 , count : new })` may not fit: the list holds at most 16"));
-    // A counterexample shows of a list only what it holds.
+    // A counterexample shows of a list only what it holds, and of that the first positions.
     let shown = report.errors[0].counterexample.as_ref().unwrap();
     assert_eq!(shown["brood.len"], "16");
-    assert!(shown.contains_key("brood.15.count"), "{shown:?}");
+    assert!(shown.contains_key("brood.7.count") && !shown.contains_key("brood.8.count"), "{shown:?}");
     let report = run_in(BROOD, "add", &fixture("add/1"));
     let shown = report.errors[0].counterexample.as_ref().unwrap();
     let held: usize = shown["brood.len"].parse().unwrap();
@@ -127,19 +129,86 @@ fn a_position_past_the_length_reads_as_nothing() {
 }
 
 #[test]
-fn sixty_four_positions_are_proved_where_no_position_depends_on_two_numbers() {
-    let spec = BROOD.replace("max 16", "max 64").replace("len(brood) < 16", "len(brood) < 64");
-    for path in ["how_many/1", "grow/1", "add/2"] {
+fn the_largest_list_is_proved_as_the_smallest_is() {
+    let spec = BROOD.replace("max 16", "max 1024").replace("len(brood) < 16", "len(brood) < 1024");
+    for path in ["how_many/1", "add/2", "grow/1", "ripe/2", "leave/2", "mature/1"] {
         let report = run_in(&spec, path.split('/').next().unwrap(), &fixture(path));
         assert!(report.errors.is_empty(), "{path}: {report:?}");
     }
+    // A wrong body is still shown wrong, with values.
+    let report = run_in(&spec, "add", &fixture("add/1"));
+    assert_eq!(report.errors[0].code, "E0520", "{report:?}");
+    assert!(report.errors[0].counterexample.is_some());
+}
+
+/// The same operation with every list a thousand times longer than the language allows today.
+fn stretched(op: &pacto::ir::Operation, most: u32) -> pacto::ir::Operation {
+    use pacto::ir::Term;
+    let mut op = op.clone();
+    for var in op.inputs.iter_mut().chain(&mut op.outputs) {
+        let Some(part) = var.part.as_mut().filter(|part| part.positions > 0) else { continue };
+        part.positions = most;
+        if part.field == "len" {
+            var.refinements[0].term = Term::bin(pacto::ast::BinOp::Le, Term::Len(part.slot.clone()), Term::Int(u64::from(most)));
+        }
+    }
+    op.uses = op.uses.iter().map(|used| stretched(used, most)).collect();
+    op
+}
+
+#[test]
+fn the_proof_does_not_depend_on_the_size() {
+    // The limit of the language is what the Rust of a list can hold, not what can be proved: here
+    // the same contracts are proved of lists of up to a million, which the checker would refuse.
+    let module = pacto::compile(&BROOD.replace("  requires: len(brood) < 16\n", "  requires: len(brood) < 1000000\n")).unwrap();
+    let solver = Solver::locate().unwrap();
+    for path in ["how_many/1", "add/2", "grow/1", "ripe/2", "leave/2", "mature/1"] {
+        let name = path.split('/').next().unwrap();
+        let op = stretched(module.ops.iter().find(|op| op.name == name).unwrap(), 1_000_000);
+        let report = judge(&op, &fixture(path), &solver, &Limits::default());
+        let proof: Vec<_> = report.errors.iter().filter(|e| e.code.starts_with("E05")).collect();
+        assert!(proof.is_empty(), "{path}: {proof:?}");
+    }
+}
+
+/// What the solver is told about totals, each proved from the definition: for no position, and for
+/// one position more given that it holds up to there. That is an induction, done here and not by the solver.
+#[test]
+fn what_the_solver_is_told_about_totals_is_true() {
+    let ints = |names: &str| names.split(' ').map(|name| format!("(declare-const {name} Int)\n")).collect::<String>();
+    let head =
+        format!("{}(declare-const a (Array Int Int))\n(declare-const b (Array Int Int))\n{}", smt::total_alone(), ints("j v lo mid hi"));
+    let written =
+        |hi: &str| format!("(= (sum! (store a j v) lo {hi}) (+ (sum! a lo {hi}) (ite (and (<= lo j) (< j {hi})) (- v (select a j)) 0)))");
+    let split = |hi: &str| format!("(= (sum! a lo {hi}) (+ (sum! a lo mid) (sum! a mid {hi})))");
+    let agree = "(forall ((k Int)) (=> (and (<= lo k) (< k hi)) (= (select a k) (select b k))))";
+    let same = |hi: &str| format!("(= (sum! a lo {hi}) (sum! b lo {hi}))");
+    let typed = "(forall ((k Int)) (and (>= (select a k) (- 128)) (<= (select a k) 4294967295)))";
+    let within = |hi: &str| format!("(and (>= (sum! a lo {hi}) (* (- 128) (- {hi} lo))) (<= (sum! a lo {hi}) (* 4294967295 (- {hi} lo))))");
+    // (what is known, what follows): the empty stretch, then one position more.
+    let steps = [
+        ("(<= hi lo)".to_string(), written("hi")),
+        (format!("(and (> hi lo) {})", written("(- hi 1)")), written("hi")),
+        ("(and (<= lo mid) (= hi mid))".to_string(), split("hi")),
+        (format!("(and (<= lo mid) (> hi mid) {})", split("(- hi 1)")), split("hi")),
+        ("(<= hi lo)".to_string(), same("hi")),
+        (format!("(and (> hi lo) {agree} {})", same("(- hi 1)")), same("hi")),
+        (format!("(and (= hi (+ lo 1)) {typed})"), within("hi")),
+        (format!("(and (> hi (+ lo 1)) {typed} {})", within("(- hi 1)")), within("hi")),
+    ];
+    let mut script = head;
+    for (known, follows) in &steps {
+        script.push_str(&format!("(push)\n(assert {known})\n(assert (not {follows}))\n(echo \"@@\")\n(check-sat)\n(pop)\n"));
+    }
+    let answers = Solver::locate().unwrap().run(script, 10_000, steps.len()).unwrap();
+    assert_eq!(answers, vec![Answer::Proved; steps.len()]);
 }
 
 #[test]
 fn what_a_list_cannot_be() {
     let head = "module m\n\nentity Batch\n  age: u64\n\ntype Brood = list of Batch max 8\n\n";
     let with = |rest: &str| rejected(&format!("{head}{rest}"));
-    assert!(with("type Wide = list of u8 max 65\n")[0].contains("between 1 and 64"));
+    assert!(with("type Wide = list of u8 max 1025\n")[0].contains("between 1 and 1024"));
     assert!(with("type Deep = list of Brood max 2\n")[0].contains("a list of lists"));
     assert!(with("entity Nest\n  brood: Brood\n")[0].contains("not a field"));
     assert!(with("extern op load(k: u64) -> (b: Brood)\n  effects: storage(read)\n")[0].contains("not a field, and not in an `extern`"));

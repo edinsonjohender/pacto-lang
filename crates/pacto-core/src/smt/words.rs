@@ -90,6 +90,18 @@ pub(super) fn typed(term: &Term) -> (String, Kind) {
     match term {
         Term::Len(_) | Term::At { .. } | Term::Fold { .. } => typed(&crate::ir::expand(term)),
         Term::Round { num, den } => (nearest(&typed(num).0, &typed(den).0), Kind::Other),
+        Term::Select { array, index } => (select(&name(array), &typed(index).0), Kind::Other),
+        Term::Quant { all, var, body, triggers } => {
+            let triggers: Vec<String> = triggers.iter().map(|trigger| typed(trigger).0).collect();
+            (quantified(*all, var, &typed(body).0, &triggers), Kind::Other)
+        }
+        Term::Total { var, from, to, body } => {
+            let whole = match &**body {
+                Term::Select { array, index } if **index == Term::Var(var.clone()) => Some(name(array)),
+                _ => None,
+            };
+            (total(var, &typed(from).0, &typed(to).0, &typed(body).0, whole.as_deref()), Kind::Other)
+        }
         // Lists hold integers: a wrapping operation has none.
         Term::Ite { cond, then, other } => (format!("(ite {} {} {})", typed(cond).0, typed(then).0, typed(other).0), Kind::Other),
         Term::Int(value) => (value.to_string(), Kind::Lit(i128::from(*value))),

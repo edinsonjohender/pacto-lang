@@ -178,6 +178,7 @@ fn is_bool(term: &Term, var: Lookup) -> bool {
         Term::Var(name) | Term::Word { name, .. } => var(name).1,
         Term::Un { op, .. } => *op == UnOp::Not,
         Term::Bin { op, .. } => !op.is_arithmetic(),
+        Term::Select { .. } | Term::Quant { .. } | Term::Total { .. } => unreachable!("a term is unfolded only for the proof"),
         Term::Len(_) => false,
         Term::At { boolean, .. } => *boolean,
         Term::Fold { kind, .. } => matches!(kind, Fold::All | Fold::Any),
@@ -232,6 +233,7 @@ pub fn expr(term: &Term, var: Lookup) -> String {
             format!("match {cond} {{ Some(true) => {then}, Some(false) => {other}, None => None }}")
         }
         Term::Round { num, den } => format!("guard::round({}, {})", expr(num, var), expr(den, var)),
+        Term::Select { .. } | Term::Quant { .. } | Term::Total { .. } => unreachable!("a term is unfolded only for the proof"),
         Term::Len(list) => format!("guard::int({list}.len() as i128)"),
         Term::At { list, index, field, boolean, .. } => {
             let field = if field.is_empty() { String::new() } else { format!(".{field}") };

@@ -1,5 +1,7 @@
 # Phase 16 report: small lists
 
+**Superseded in part by phase 18.** The unrolled encoding described here, one variable per position, is gone: a list is now an array in the proof. The language, the contracts and the Rust of a list are as described.
+
 `type Brood = list of Batch max 16` is a list of up to 16 batches. Contracts read it with `len`, a position, and four bounded forms (`all`, `any`, `sum`, `count`); bodies loop over it. The brood of the ant simulation, which was pairs in a vector, is now a contract with proved bodies.
 
 Marks used: **[verified]** I ran it and quote the output; **[opinion]** my judgment; **[not verified]** stated without a check.

@@ -41,8 +41,7 @@ pub(crate) fn unbounded(op: &Operation, body: &Body) -> Vec<Diagnostic> {
 }
 
 pub(crate) fn obligations(op: &Operation, body: &Body) -> Vec<Obligation> {
-    let labels: Vec<String> = op.inputs.iter().map(|var| var.name.clone()).collect();
-    let show: Vec<String> = labels.iter().map(|label| smt::name(label)).collect();
+    let (labels, show) = crate::verify::inputs_shown(op);
     let mut found = Vec::new();
     for quota in &op.quotas {
         let node = format!("{}.quota.{}", op.id, quota.effect);

@@ -33,6 +33,9 @@ enum Ty {
     Bool,
     /// Integer literal whose type is not fixed yet.
     Literal(i128),
+    /// What a list of at most so many holds, at every position at once: an array, in the proof.
+    Ints(IntType, u32),
+    Bools(u32),
 }
 
 #[derive(Debug, Clone)]
@@ -77,9 +80,40 @@ fn ty_of(base: Base) -> Ty {
     }
 }
 
+/// The type of what a list holds at one position, and how many positions the list has at most.
+fn element(ty: Ty) -> Option<(Ty, u32)> {
+    match ty {
+        Ty::Ints(int, most) => Some((Ty::Int(int), most)),
+        Ty::Bools(most) => Some((Ty::Bool, most)),
+        _ => None,
+    }
+}
+
+fn sort_of(ty: Ty) -> smt::Sort {
+    match ty {
+        Ty::Bool => smt::Sort::Bool,
+        Ty::Word(int) => smt::Sort::Bits(int.bits),
+        Ty::Ints(int, _) => smt::Sort::Ints(int),
+        Ty::Bools(_) => smt::Sort::Bools,
+        Ty::Int(_) | Ty::Literal(_) => smt::Sort::Int,
+    }
+}
+
+/// What the type of a value says of it, whatever it is.
+fn typed(value: &Value) -> Option<String> {
+    match value.ty {
+        Ty::Int(int) => Some(in_range(&value.smt, int)),
+        Ty::Ints(int, _) => Some(verify::every_in_range(&value.smt, int)),
+        _ => None,
+    }
+}
+
 /// The type of a variable of a signature: a word if its operation is proved over words.
 fn var_ty(var: &ir::Var) -> Ty {
+    let most = var.part.as_ref().map_or(0, |part| part.positions);
     match var.ty {
+        Base::Bool if var.many() => Ty::Bools(most),
+        Base::Int(int) if var.many() => Ty::Ints(int, most),
         Base::Int(int) if var.word => Ty::Word(int),
         base => ty_of(base),
     }
@@ -90,6 +124,7 @@ fn ty_name(ty: Ty) -> String {
         Ty::Int(int) | Ty::Word(int) => Base::Int(int).name(),
         Ty::Bool => "bool".to_string(),
         Ty::Literal(_) => "integer literal".to_string(),
+        Ty::Ints(..) | Ty::Bools(_) => "a list".to_string(),
     }
 }
 

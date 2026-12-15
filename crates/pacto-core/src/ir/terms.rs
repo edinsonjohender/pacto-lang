@@ -55,6 +55,26 @@ pub enum Term {
         then: Box<Term>,
         other: Box<Term>,
     },
+    /// Never written: what the variable `array` holds at a position. The variable is every position at once.
+    Select {
+        array: String,
+        index: Box<Term>,
+    },
+    /// Never written: `body` at every position `var`, or at some. `triggers` are the reads at `var`
+    /// that tell the solver which positions are worth looking at.
+    Quant {
+        all: bool,
+        var: String,
+        body: Box<Term>,
+        triggers: Vec<Term>,
+    },
+    /// Never written: `body` added up for `var` from `from` up to, not including, `to`.
+    Total {
+        var: String,
+        from: Box<Term>,
+        to: Box<Term>,
+        body: Box<Term>,
+    },
 }
 
 impl Term {
@@ -88,6 +108,7 @@ impl Term {
             }
             Term::Ite { cond, then, other } => Term::ite(cond.rename(to), then.rename(to), other.rename(to)),
             Term::Round { num, den } => Term::Round { num: Box::new(num.rename(to)), den: Box::new(den.rename(to)) },
+            Term::Select { .. } | Term::Quant { .. } | Term::Total { .. } => unreachable!("a term is unfolded last"),
             constant => constant.clone(),
         }
     }
@@ -159,6 +180,9 @@ impl Term {
             }
             Term::Ite { cond, then, other } => format!("(if {} then {} else {})", cond.text(), then.text(), other.text()),
             Term::Round { num, den } => format!("round({} / {})", num.text_at(9), den.text_at(10)),
+            Term::Select { array, index } => format!("{array}[{}]", index.text()),
+            Term::Quant { all, var, body, .. } => format!("{}({var}: {})", if *all { "all" } else { "any" }, body.text()),
+            Term::Total { var, from, to, body } => format!("sum({var} in {} .. {}: {})", from.text_at(4), to.text_at(4), body.text()),
         }
     }
 }

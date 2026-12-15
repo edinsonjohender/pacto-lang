@@ -66,8 +66,8 @@ pub struct Part {
     /// The entities passed through to reach the field, outermost first. Empty for a field of the parameter's own entity.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub within: Vec<Nested>,
-    /// For a parameter that is a list, how many positions it has; `entity` is then the list type and
-    /// `field` is `len`, a position (`3`) or a field at a position (`3.age`).
+    /// For a parameter that is a list, how many positions it has at most; `entity` is then the list
+    /// type and `field` is `len`, or what is held at every position: `0`, or `0.age` for a field.
     #[serde(skip_serializing_if = "is_zero")]
     pub positions: u32,
 }
@@ -175,6 +175,13 @@ pub struct Var {
     /// A machine word, in the proof of a wrapping operation: a bit-vector, not an integer.
     #[serde(skip_serializing_if = "is_false")]
     pub word: bool,
+}
+
+impl Var {
+    /// Whether the variable is what a list holds, at every position at once, and not one value.
+    pub fn many(&self) -> bool {
+        self.part.as_ref().is_some_and(|part| part.positions > 0 && part.field != "len")
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

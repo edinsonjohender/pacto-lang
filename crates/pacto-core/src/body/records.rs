@@ -61,7 +61,8 @@ impl<'a> Exec<'a> {
                 part.within.iter().find(|inner| is(&inner.entity)).and_then(|inner| part.field.strip_prefix(&format!("{}.", inner.at)));
             let Some(field) = inside.or_else(|| is(&part.entity).then_some(part.field.as_str())) else { continue };
             if !fields.iter().any(|(seen, _)| seen == field) {
-                fields.push((field.to_string(), var_ty(var)));
+                // An entity held in a list is declared by what the list holds: one value of it has the type of a position.
+                fields.push((field.to_string(), element(var_ty(var)).map_or(var_ty(var), |(ty, _)| ty)));
             }
         }
         (!fields.is_empty()).then_some(fields)

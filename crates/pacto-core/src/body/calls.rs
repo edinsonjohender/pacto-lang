@@ -126,9 +126,7 @@ impl<'a> Exec<'a> {
             for var in &seen.vars {
                 let symbol = format!("{}#{}.{}", op.name, self.calls, var.name);
                 symbols.push(smt::name(&symbol));
-                if let Ty::Int(int) = var_ty(var) {
-                    self.body.facts.push(in_range(&smt::name(&symbol), int));
-                }
+                self.body.facts.extend(typed(&Value { smt: smt::name(&symbol), ty: var_ty(var) }));
                 self.body.fresh.push((symbol, verify::sort(var)));
             }
             if let Some(host) = op.uses.iter().find(|used| used.id == seen.op && used.errors.is_empty()) {
@@ -151,9 +149,7 @@ impl<'a> Exec<'a> {
             for var in slot.vars {
                 let symbol = format!("{}#{}.{}", op.name, self.calls, var.name);
                 let value = Value { smt: smt::name(&symbol), ty: var_ty(var) };
-                if let Ty::Int(int) = value.ty {
-                    self.body.facts.push(in_range(&value.smt, int));
-                }
+                self.body.facts.extend(typed(&value));
                 self.body.fresh.push((symbol, verify::sort(var)));
                 fields.push((var.part.as_ref().map(|part| part.field.clone()).unwrap_or_default(), value));
             }

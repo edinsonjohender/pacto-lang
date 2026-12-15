@@ -90,8 +90,7 @@ fn too_many(host: &str, named: usize) -> String {
 }
 
 pub(crate) fn obligations(op: &Operation, body: &Body) -> Vec<Obligation> {
-    let labels: Vec<String> = op.inputs.iter().map(|var| var.name.clone()).collect();
-    let show: Vec<String> = labels.iter().map(|label| smt::name(label)).collect();
+    let (labels, show) = crate::verify::inputs_shown(op);
     let mut found = Vec::new();
     let mut push = |detail: String, goal: String| {
         let query = Query { assumptions: Vec::new(), goal, show: show.clone() };
