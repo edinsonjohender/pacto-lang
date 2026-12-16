@@ -90,3 +90,24 @@ fn precedence_matches_rust() {
     assert_eq!(*add, BinOp::Add);
     assert!(matches!(product.kind, ExprKind::Binary(BinOp::Mul, _, _)));
 }
+
+/// `store` and `wrapping` are words only where an item begins, so the fields of an entity end
+/// where one of them does. Without that, the `store` after an entity with no invariant was read
+/// as one more field and its name as that field's type. Every store in `specs/valid` follows an
+/// entity that has an invariant, which is why none of them caught it.
+#[test]
+fn an_item_may_follow_an_entity_that_states_no_invariant() {
+    let entity = "module m\ncapability Keeper\nentity Nest\n  balance: u64\n\n";
+    let store = format!("{entity}store nests(n: u32) -> Nest\n  needs: Keeper\n");
+    assert_eq!(diagnose(&store), vec![], "a store may follow it");
+    let wrapping = format!("{entity}wrapping op next(seed: u64) -> (out: u64)\n  ensures: out == seed\n");
+    assert_eq!(diagnose(&wrapping), vec![], "and so may a wrapping op");
+}
+
+/// The same words are ordinary names elsewhere, fields included.
+#[test]
+fn a_field_may_be_called_store_or_atomic_or_wrapping() {
+    let src =
+        "module m\nentity Thing\n  store: u64\n  atomic: u32\n  wrapping: u8\n\nop read(t: Thing) -> (n: u64)\n  ensures: n == t.store\n";
+    assert_eq!(diagnose(src), vec![]);
+}

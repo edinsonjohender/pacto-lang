@@ -185,7 +185,7 @@ impl Parser {
         self.expect_kw("entity")?;
         let name = self.ident("an entity name")?;
         let mut fields = vec![self.field()?];
-        while matches!(self.peek(), Tok::Ident(_)) {
+        while matches!(self.peek(), Tok::Ident(_)) && self.names_a_field() {
             fields.push(self.field()?);
         }
         let mut invariants = Vec::new();
@@ -198,6 +198,14 @@ impl Parser {
 
     fn field(&mut self) -> Res<Param> {
         self.typed("a field name")
+    }
+
+    /// Whether what comes next is a field and not the start of the next item. `store`, `wrapping`
+    /// and `atomic` are words only where an item starts, so any of them is also a fine field name:
+    /// what tells the two apart is the `:` a field has and an item does not. Without this, the
+    /// `store` after an entity is read as one more field and its name as that field's type.
+    fn names_a_field(&self) -> bool {
+        matches!(self.tokens.get(self.pos + 1).map(|next| &next.tok), Some(Tok::Sym(":")))
     }
 
     /// `name: type`, or `name: secret type`.
